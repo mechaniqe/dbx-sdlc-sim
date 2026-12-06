@@ -1,67 +1,79 @@
-# The AI-powered SDLC — local development handoff
+# The AI-powered SDLC
 
-**Baseline: single-player v0.10.8 | documentation v2.0 r0108 | configuration 1.2.0**
+A 45-minute facilitated workshop simulation. Each participant leads a delivery unit building the
+same Enterprise Document Portal through three phases: human-led, AI-assisted, then agentic. They
+staff people and autonomous agents, set responsibilities, process and governance, and compare
+delivery, cost and quality, rather than assuming AI wins. This repository holds the single-player
+standalone prototype: one offline HTML file, with no server or external AI service. AI behavior is
+simulated locally.
 
-This is a complete editable handoff of the existing standalone prototype, not a new gameplay release. The source, configuration, assets and original playable HTML are included. The build was reproduced byte-for-byte. The current release is the starting point for new development; historical builds and experimental engines are not production sources.
+**Current: v0.10.8** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
 
-## 1. Play immediately
+## Play
 
-Open `release/SDLC_Single_Player_v0.10.8.html` in a modern browser. No server, Node installation, API key, cloud account or external AI service is needed. AI behavior is simulated locally. The standalone app exposes its underlying state to the browser; it is not a secure multiplayer client.
+Open [release/SDLC_Single_Player_v0.10.8.html](release/SDLC_Single_Player_v0.10.8.html) in a modern
+browser. The standalone build exposes all state to the browser; it is not a secure multiplayer client.
 
-## 2. Develop locally
+## Develop
 
-Install Python 3 and Node.js (verified with Python 3.13.5 and Node 22.16.0). From the extracted pack:
+Requires Python 3 and Node.js (tested with Python 3.13, Node 22). The game itself is vanilla
+JavaScript/HTML/CSS with no runtime dependencies.
 
 ```sh
-cd source
-python build.py
+python tools/build.py          # -> dist/SDLC_Single_Player_v<VERSION>.html
 ```
 
-Open the resulting `source/SDLC_Single_Player_v0.10.8.html`, or serve it using `python -m http.server 8000` and open `http://localhost:8000/SDLC_Single_Player_v0.10.8.html`. Edit the source modules, not the generated standalone file. Rebuild after edits. No npm dependencies are required for the engine or the bundle. The source uses vanilla JavaScript, HTML and CSS. The build script assembles the configuration, engine, UI modules and embedded WebP art into one offline HTML file.
+Edit files in `src/`, never the built HTML, and rebuild after each change. Open the result directly,
+or serve it with `python -m http.server -d dist 8000`.
 
-To run browser tests or regenerate art, from the pack root:
+### Tests and tooling (one-time setup)
 
 ```sh
 python -m venv .venv
-```
-
-Activate on Windows PowerShell with ` .\.venv\Scripts\Activate.ps1` (without the leading space); on macOS/Linux use `source .venv/bin/activate`. Then:
-
-```sh
+.venv\Scripts\Activate.ps1                  # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
-python tools/check.py
+npm install                                 # Prettier (formatting only)
 ```
 
-The runner builds the current HTML and runs all seven Node test scripts and eight current browser test scripts. For engine-only checks use `python tools/check.py --engine-only`. For a system Chromium set `CHROMIUM_PATH` to its executable; `SDLC_NO_SANDBOX=1` is available for environments that require it (not recommended on ordinary workstations). Browser tests write screenshots under `source/test-output/`. Tests are sequential and fail with a nonzero exit code if any check fails. Dependencies are listed but not version-locked; the versions exercised during handoff are in `verification/environment.txt`.
+| Command | What it does |
+| --- | --- |
+| `python tools/check.py` | Build, then run all engine (Node) and browser (Playwright) tests |
+| `python tools/check.py --engine-only` | Build and engine tests only (fast, no browser) |
+| `npm run format` | Format JS/CSS/HTML/JSON (Prettier) and Python (Ruff) |
+| `npm run format:check` | Check formatting without writing |
 
-To regenerate assets, from `source/` run `python render_assets.py` then `python build.py`. The renderer requires NumPy, Pillow and SciPy. Existing artwork and `assets.js` are included, so regeneration is not needed for UI or engine development.
+Test screenshots and the scheduler's `batch_results.json` go to `test-output/` (gitignored). For a
+system Chromium set `CHROMIUM_PATH`; `SDLC_NO_SANDBOX=1` exists for containers/CI only.
 
-## 3. Where to work
+Art is pre-rendered and committed. To regenerate it, run `python tools/render_assets.py`, then
+rebuild. This needs NumPy, SciPy and Pillow.
 
-| Location | Contents |
-|---|---|
-| `release/` | Original standalone release; immutable reference |
-| `source/engine.js` | Deterministic simulation class `Lab`, commands, scheduling, defects, process and metrics |
-| `source/balance_config.json` | Numerical authority: economy, time, workloads, roles, AI, process and governance |
-| `source/scenarios.json` | Scripted strategy scenarios and seeds |
-| `source/app.html`, `app.js` | UI shell, interaction, dialogs, controls |
-| `source/desktop.css`, `fixed_mobile.css`, `mobile.css` | Responsive styling; inspect build.py for active stylesheet inputs |
-| `source/office.js`, `hybrid.js` | Isometric office, integrated agent slots and interaction overlays |
-| `source/insights_model.js`, `performance.js` | Performance and competency analytics, diagnostic presentation |
-| `source/assets/`, `assets.js`, `render_assets.py` | 65 rendered WebP assets, embedded manifest and procedural art generator |
-| `source/test_*.js`, `test_*.py` | Current engine and carried-forward browser tests |
-| `docs/` | Authoritative Markdown specifications, plus current handoff amendments |
-| `research/` | Calibration data and two reproducible 960-run responsibility experiments |
-| `reference/` | Selected implemented screenshots and actual playtest feedback |
-| `history/` | Original historical browser scripts and their referenced v0.10.4–v0.10.7 release HTMLs |
-| `verification/` | Fresh test output, original release hash, handoff environment |
+## Layout
 
-## 4. Read in this order
+| Path | Contents |
+| --- | --- |
+| `src/engine.js` | Deterministic simulation (`Lab`): commands, scheduling, defects, process, metrics. Runs in browser and Node |
+| `src/config/balance_config.json` | **Numerical authority**: economy, time, workloads, roles, AI, process, governance |
+| `src/config/scenarios.json` | Scripted strategy scenarios and seeds (used by tests and research) |
+| `src/app.html`, `src/app.js` | UI shell, interaction, dialogs, controls. `app.html` holds the build placeholders |
+| `src/desktop.css`, `src/fixed_mobile.css` | Responsive styling |
+| `src/office.js`, `src/hybrid.js` | Isometric office, agent devices, interaction overlays |
+| `src/insights_model.js`, `src/performance.js` | Performance and competency analytics, diagnostics |
+| `src/assets/`, `src/assets.js` | 65 rendered WebP sprites and their generated embedded manifest |
+| `tests/engine/` | Node engine tests (`test_*.js`) |
+| `tests/browser/` | Playwright UI tests (`test_*.py`), shared setup in `browser_helpers.py` |
+| `tools/` | `build.py`, `check.py`, `render_assets.py` |
+| `VERSION` | The build version; used by the build and the tests |
+| `docs/` | Design specifications: start with [docs/README.md](docs/README.md) |
+| `release/` | Frozen v0.10.8 build as delivered (sha256 in `verification/`). Do not edit |
+| `history/` | Earlier builds (v0.10.4–v0.10.7) and their original browser tests. Reference only |
+| `research/` | Calibration data and scheduling experiments. Not shipped code |
+| `reference/` | Screenshots and playtest feedback images |
+| `verification/` | Record of the original handoff test run (2026-12-06) |
 
-1. `docs/00_CURRENT_STATE_AND_NEXT_STEPS.md` — latest snapshot and prioritized local backlog.
-2. `docs/START_HERE.md`, then `01_GDD_v2.0.md`, `02_SDD_v2.0.md`, `03_TDD_v2.0.md`.
-3. `04_UI_UX_v2.0.md`, `05_Balance_v2.0.md`, `06_QA_v2.0.md`.
-4. `07_Multiplayer_v1.0.md`, `08_Workshop_v1.0.md`, `09_Roadmap_v2.0.md` for planned production work.
+## Where things stand
 
-Current code/config govern actual implementation; approved design documents govern intent. Later revision amendments supersede older conflicting descriptions. The studies are historical evidence, not shipped behavior. No parallel DOCX/PDF copies of the specifications are included. The next proposed major milestone is v0.11; first address v0.10.9 agent UX and complete playtesting.
+See [docs/00_CURRENT_STATE_AND_NEXT_STEPS.md](docs/00_CURRENT_STATE_AND_NEXT_STEPS.md). The next
+step is the v0.10.9 agent supervision UX, then playtesting before the v0.11 milestone. Multiplayer
+is planned but not implemented.

@@ -1,0 +1,127 @@
+# Changelog
+
+Newest first. Versions are the playable single-player build. "Engine unchanged" means
+`engine.js`, `balance_config.json` and `scenarios.json` were not modified. Entries for v0.9.4–v0.10.8
+were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
+survives only as amendments inside the specs in `docs/`.
+
+## Unreleased: repository reorganization (no gameplay changes)
+
+- Layout: `src/` (game), `tests/engine` and `tests/browser`, `tools/` (build, assets, checks),
+  `dist/` (gitignored build output). Version is set once in `VERSION`.
+- Source reformatted with Prettier/Ruff. Engine behavior verified identical over all 300
+  scenario × seed runs; screenshots pixel-identical apart from the random unit name.
+- Fixed `build.py` on Windows (UTF-8 input, LF output).
+- Removed unused `mobile.css` (never part of the build).
+- Rebuilt HTML is no longer byte-identical to `release/` (formatting); `release/` stays the frozen
+  v0.10.8 reference.
+
+## v0.10.8: Delivery unit name randomizer
+
+- Onboarding pre-fills an editable random unit name; dice button rerolls (never repeats the current
+  name); new session suggests a fresh name, restart keeps it; blank input falls back to a default.
+- Name generation is presentation-only and does not consume simulation randomness.
+- Engine unchanged. Tested: `test_random_name.py` at three resolutions; full regression not rerun at
+  the time (rerun and passed at handoff).
+
+## v0.10.7: Integrated office, four-agent cap
+
+- One integrated office: four independently selectable agent devices behind the rear desk row, one
+  per column, appearing in phase 3. Separate agent server room and view switchers removed.
+- Active autonomous agent cap reduced from eight to four; `aggressive_automation` scenario adapted.
+  Other balance parameters unchanged.
+
+## v0.10.6: Compact HUD and scene controls
+
+- One HUD row at ≥850 px, two below. Calendar shows week/day/hour plus a progress bar of elapsed
+  ticks (of 480). Play icon for Launch/Resume, pause icon for Pause, with accessible names.
+- Office focus and Activity become icon-only overlays; overview/workstation focus shown in the
+  agentic phase.
+- Engine unchanged. Tested in Chromium at 1366×768, 820×700, 667×375, 390×844, 320×568.
+
+## v0.10.5: Workforce configuration and compact workspace
+
+- Employee configuration becomes a two-tab editor (Responsibilities / Working style) with a shared
+  draft, conditional activity cards, phase-gated policy options and one Save/Cancel footer.
+- Staffing removal moved to the worker inspector action menu, with confirmation.
+- Desktop HUD one row at ≥1100 px; portrait HUD combines metrics and launch/pause on row two.
+  Redundant office title, occupancy label and human-zone heading hidden. Notices become a transient
+  six-second overlay.
+- Engine unchanged.
+
+## v0.10.4: Team inspector usability
+
+- Single desktop right-column scroll container; normal mouse wheel; scroll position kept across live
+  refresh.
+- Inspector is read-only (summary, capacity); the configure dialog owns editing and removal. Save
+  returns to the summary.
+- Engine and assets unchanged.
+
+## v0.10.3: Competency analytics (+ experimental backup study)
+
+- Insights → Capacity and Delivery health link to a competency report (also per employee), for the
+  current week and project-to-date.
+- Splits human execution/verification hours per stage into primary, other ≥70% reference, and <70%
+  reference. With ≥8 assessed hours and ≥25% below 70%, shows a provisional review prompt (no
+  penalty, no causal claim). Excludes coordination, overhead, supervision, knowledge, idle, process,
+  authorization and agents.
+- The 960-run regular/backup scheduling experiment is a separate engine fork in
+  `research/backup_study/`, not part of the playable build.
+- Engine unchanged from v0.10.2.
+
+## v0.10.2: Competency-based workforce
+
+- Responsibility checkboxes replace allocation sliders; legacy positive allocations normalize to 1.
+- Competency levels from manual rates: Expert ≥1, Proficient ≥0.85, Competent ≥0.70, Basic ≥0.50,
+  Limited >0. Knowledge and supervision are service assignments, not ranked skills.
+- New scheduler (heuristic, not an optimizer): keep active work and immediate self-review → service
+  supervision and accumulated coordination/knowledge demand → process jobs → globally match free
+  workers to flow-ordered tasks by stage competency (stable ID tie-break) → residual continuous
+  demand. Service backlog capped at 2 reference hours; batch threshold 0.8; coordination coverage
+  smoothed 0.85/0.15. One active duty per tick.
+- Actual capacity by employee and unit per week, including idle and human overhead.
+- No productivity, accuracy, budget, workload or AI coefficient changes. Automated human-led
+  benchmark: 9.70 releases / 96.03% value.
+
+## v0.10.1: Insights feedback
+
+- Pure `insightModel`: weekly history, spend projection (average rate, after 40 h; not a forecast),
+  prioritized waiting-work groups, phase-normalized first-release throughput, paid human capacity.
+- Chart dialog on short phones. Latent quality stays hidden until the final report (not a security
+  boundary in the standalone build).
+- Engine unchanged.
+
+## v0.10: Simulation balance and performance
+
+- Workload calibrated: 30 shared seeds × strategies × multipliers 1.0/1.4/1.7/2.0 (1,320 runs);
+  selected **1.7×** (see `research/calibration/calibration.txt`). Do not apply it again.
+- Engine telemetry, first-release deduplication, waiting-work classification; new Insights UI and
+  diagnostic dialogs. Diagnostics are snapshot classifications, not causal analysis.
+- No changes to deadline, budget, AI factors, process costs, governance or visuals.
+
+## v0.9.7: Hybrid delivery office
+
+- Team workspace shows human desks before phase 3, then a joint overview of human desks and agent
+  slots (side by side on desktop, stacked in portrait) with focus/overview buttons.
+- Selecting a worker highlights its current cross-type verification/approval relationship.
+- Engine, config, scenarios and assets unchanged.
+
+## v0.9.6: Dynamic office
+
+- 40 alternate seated poses (64 assets total): relaxed for idle/ready, hand-to-head for blocked.
+- Status-driven desk lighting, monitor activity, AI cyan light, rack LEDs, CI/Tests/CD indicators,
+  release confirmation effect. Reduced motion respected.
+- `render_assets.py --poses-only` regenerates poses and the manifest.
+- Engine unchanged.
+
+## v0.9.5: Rendered office and server room
+
+- 24 offline-rendered WebP assets (office, server room, rack, workstations) from a custom
+  NumPy/SciPy/Pillow renderer, embedded via `assets.js`; no network or WebGL.
+- Eight-slot agent server room (later replaced in v0.10.7).
+- Engine unchanged.
+
+## v0.9.4: Office visual finish
+
+- Presentation-only procedural SVG detail pass (flooring, windows, desks, characters, racks).
+- Engine unchanged.
