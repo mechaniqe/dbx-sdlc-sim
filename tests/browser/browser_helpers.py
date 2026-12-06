@@ -19,8 +19,12 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 
 def game_html():
-    """Contents of the current build (run tools/build.py first)."""
-    return BUILD.read_text(encoding='utf-8')
+    """Contents of the current build (run tools/build.py first), in test mode: the game then
+    draws its random unit names from a fixed seed, so runs and screenshots repeat (presentation
+    only; the simulation is seeded anyway). page.set_content() skips init scripts, so the flag is
+    written into the page itself."""
+    html = BUILD.read_text(encoding='utf-8')
+    return html.replace('<head>', '<head><script>window.__sdlcTestMode = true</script>', 1)
 
 
 def browser_options():

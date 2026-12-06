@@ -175,7 +175,19 @@ function switchTab(t) {
     .forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   if (lab) render();
 }
-// Presentation-only randomness; never consumes simulation RNG or changes its seed.
+// Presentation-only randomness; never consumes simulation RNG or changes its seed. Browser tests
+// set window.__sdlcTestMode before the page loads, which makes the names (and screenshots)
+// repeatable.
+const nameRandom = window.__sdlcTestMode ? seededRandom(1) : Math.random;
+function seededRandom(seed) {
+  // mulberry32
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 const unitNames = [
   'Atlas',
   'Orion',
@@ -230,7 +242,7 @@ function randomUnitName() {
   const input = $('alias'),
     previous = input.value.trim().toLowerCase(),
     choices = unitNames.filter(n => n.toLowerCase() !== previous);
-  input.value = choices[Math.floor(Math.random() * choices.length)];
+  input.value = choices[Math.floor(nameRandom() * choices.length)];
   return input.value;
 }
 $('randomName').onclick = randomUnitName;
