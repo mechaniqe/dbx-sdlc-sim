@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.10.8** · config 1.2.0 · updated 2026-12-06. A one-page snapshot; details are in the
+Build **v0.10.9** · config 1.2.0 · updated 2026-12-06. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -27,7 +27,9 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
   - Compact fixed-viewport shell with four tabs: Team, Project, Process, Insights. Compact HUD with
     timeline progress and play/pause icons; activity overlay.
   - Integrated isometric office with four agent devices in phase 3, plus a desk-grid fallback.
-  - Two-tab human editor (Responsibilities / Working style). The agent popup is still legacy UI.
+  - Two-tab editors for employees (Responsibilities / Working style) and agents (Working style /
+    Supervision). Agent supervision requests show why they wait (no qualified supervisor, busy,
+    queued, being resolved), with links to assign supervision; activation previews coverage.
   - Random editable unit name at onboarding.
   - Detail: [04_UI_UX.md](04_UI_UX.md).
 - **Insights:**
@@ -56,7 +58,9 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Known issues
 
-- **Agent supervision UX (playtest):** context-blocked agents don't explain whether a qualified
-  supervisor is missing or busy. This is the next work item (v0.10.9).
+- **Agent requests block human work too:** while an agent's request is open, no human can take
+  that stage of the feature, and the request survives the agent's deactivation. This is
+  existing engine behavior, now visible in the UI; whether it is intended needs a design decision
+  (see [09_ROADMAP.md](09_ROADMAP.md)).
 - **Stale config metadata and hard-coded scheduler constants:** see [02_SDD.md](02_SDD.md), "Known
   divergences".

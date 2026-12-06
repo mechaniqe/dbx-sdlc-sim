@@ -368,7 +368,7 @@ function render() {
           (ready.includes(f) && /awaiting|no feasible/i.test(f.reason))),
     );
   $('insight').innerHTML =
-    `<h2>${!launched ? 'Prepare your team' : end() ? 'Project complete or deadline reached' : blocked.length ? 'Attention needed' : 'Live operations'}</h2><p>${!launched ? 'Tap a vacant workstation to add a team member. Launch when your team is ready.' : end() ? 'Open Insights to see final results.' : blocked.length ? esc(blocked[0].name + ': ' + explain(blocked[0])) : 'Tap a team member to inspect their current work.'}</p><small>${h.length}/8 humans · ${a.length}/8 agents · ${pct(m.util)} human utilization</small>`;
+    `<h2>${!launched ? 'Prepare your team' : end() ? 'Project complete or deadline reached' : blocked.length ? 'Attention needed' : 'Live operations'}</h2><p>${!launched ? 'Tap a vacant workstation to add a team member. Launch when your team is ready.' : end() ? 'Open Insights to see final results.' : blocked.length ? esc(blocked[0].name + ': ' + explain(blocked[0])) : 'Tap a team member to inspect their current work.'}</p><small>${h.length}/8 humans · ${a.length}/${BASE.agents.active_limit} agents · ${pct(m.util)} human utilization</small>`;
   $('flow').innerHTML = BASE.project.stages
     .map((k, i) => {
       let fs = ready.filter(f => f.stage === i);
@@ -597,7 +597,7 @@ function inspect(id) {
     human = w.type === 'human',
     o = officeState(w);
   show(
-    `<div class="eyebrow">${human ? 'TEAM MEMBER' : 'AI INFRASTRUCTURE'}</div><div class="row"><h2>${esc(name(w))}</h2>${human && !end() ? `<details class="staff-menu"><summary aria-label="Employee actions">⋯</summary><button onclick="releaseMember('${id}')">Return to talent pool</button></details>` : ''}</div><p>${esc(status(w))}</p><div class="panel"><small>Current task</small><h3>${f ? esc(f.name) : /Setting up|Maintaining/.test(w.status) ? esc(w.status) : 'No active task'}</h3>${o.progress != null ? bar(o.progress) + `<small>${o.progress}% of current activity</small>` : ''}${o.ai ? '<small>✦ AI active in this assignment</small>' : ''}</div>${
+    `<div class="eyebrow">${human ? 'TEAM MEMBER' : 'AI INFRASTRUCTURE'}</div><div class="row"><h2>${esc(name(w))}</h2>${!end() ? `<details class="staff-menu"><summary aria-label="${human ? 'Employee' : 'Agent'} actions">⋯</summary><button onclick="releaseMember('${id}')">${human ? 'Return to talent pool' : 'Deactivate agent'}</button></details>` : ''}</div><p>${esc(launched && !human && openRequestCount(id) && w.status === 'Idle' ? officeState(w).task : status(w))}</p><div class="panel"><small>Current task</small><h3>${f ? esc(f.name) : /Setting up|Maintaining/.test(w.status) ? esc(w.status) : 'No active task'}</h3>${o.progress != null ? bar(o.progress) + `<small>${o.progress}% of current activity</small>` : ''}${o.ai ? '<small>✦ AI active in this assignment</small>' : ''}</div>${
       human
         ? `<small>${money(BASE.workforce.roles[w.role].weekly_cost_cents / 100)} / week${w.releaseApprover ? ' · Authorized release approver' : ''}</small><div class="panel">${Object.entries(
             w.allocations,
@@ -608,7 +608,11 @@ function inspect(id) {
                 `<div class="item row"><span>${label(k)}</span><b>${competencyBadge(w.role, k)}</b></div>`,
             )
             .join('')}</div>`
-        : ''
+        : `<small>${esc(label(w.stage))} ${w.fn === 'execution' ? 'execution' : 'review'} · reviewed by ${esc({ self: 'agent self-review', peer: 'independent human', agent: 'independent review agent' }[w.review[w.stage]?.owner] || 'n/a')}${w.review[w.stage]?.method === 'skip' ? ' (skip where permitted)' : ''}</small>${
+            launched && BASE.project.stages.includes(w.stage)
+              ? `<div class="panel"><h3>Supervision requests</h3>${agentRequestsHtml(id)}</div>${coverageHtml(w.stage)}`
+              : ''
+          }`
     }<button class="full" onclick="capacityDetails('${id}')">Actual capacity</button><button class="primary full" onclick="configureWorker('${id}')" ${end() ? 'disabled' : ''}>Configure ${human ? 'employee' : 'agent'}</button>`,
   );
 }
@@ -629,86 +633,20 @@ function releaseMember(id) {
   }
   if (end()) return;
   show(
-    `<h2>Return ${esc(name(w))}?</h2><p>${launched ? 'Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.' : 'This employee will be removed from your team immediately.'}</p><button class="primary full" id="confirmRelease">Confirm removal</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`,
+    w.type === 'agent'
+      ? `<h2>Deactivate ${esc(name(w))}?</h2><p>Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.</p>${openRequestCount(id) ? `<p class="small">Its ${openRequestCount(id)} open supervision request${openRequestCount(id) > 1 ? 's stay' : ' stays'} open until a qualified supervisor resolves ${openRequestCount(id) > 1 ? 'them' : 'it'}; that work cannot continue before then.</p>` : ''}<button class="primary full" id="confirmRelease">Confirm deactivation</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`
+      : `<h2>Return ${esc(name(w))}?</h2><p>${launched ? 'Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.' : 'This employee will be removed from your team immediately.'}</p><button class="primary full" id="confirmRelease">Confirm removal</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`,
   );
   $('confirmRelease').onclick = release;
 }
-function configureAgentLegacy(id) {
-  let w = worker(id);
-  if (!w) return;
-  let human = w.type === 'human',
-    ss = human
-      ? BASE.project.stages.filter(
-          k => (w.allocations[k] || w.allocations[k + '_execute'] || 0) > 0,
-        )
-      : [w.stage],
-    f = lab.features.find(x => x.worker === id);
-  show(
-    `<div class="eyebrow">${human ? 'HUMAN WORKSTATION' : 'AI INFRASTRUCTURE'}</div><h2>${esc(name(w))}</h2><p class="small">Configure responsibilities and work policies.</p>${human ? `<div id="allocForm"></div>${approvalField(w.role, w.releaseApprover)}<button id="applyAlloc" class="full">Save responsibilities</button>` : '<p class="small">Independent compute capacity. Context and exceptions may require human intervention.</p>'}${ss.length ? `<h3>Execution and verification</h3><label>Activity<select id="policyStage">${opts(ss)}</select></label>${human && phase() >= 2 ? `<label>Execution<select id="execMethod">${opts(['human', 'assisted', 'generated'], { human: 'Human-led', assisted: 'AI-assisted', generated: 'AI-generated' })}</select></label>` : ''}<label>Reviewer<select id="owner">${opts(human ? (phase() >= 3 ? ['self', 'peer', 'agent'] : ['self', 'peer']) : ['self', 'peer', 'agent'], { self: 'Original worker', peer: 'Independent qualified human', agent: 'Independent review agent' })}</select></label><label>Review method<select id="method"></select></label><button id="applyPolicy" class="full">Save work policy</button><p class="small">Internal review is separate from QA and mandatory release approval. New policies apply to work started afterward.</p>` : ''}<button id="release" class="full">${human ? 'Return to talent pool' : 'Deactivate agent'}</button>`,
-  );
-  if (human) {
-    allocationForm('allocForm', w.role, w.allocations);
-    $('applyAlloc').onclick = () => {
-      let a = readAlloc();
-      if (a && act({ op: 'set_allocations', worker: id, allocations: a })) {
-        if ($('releaseApprover'))
-          act({ op: 'set_release_approver', worker: id, enabled: $('releaseApprover').checked });
-        dialog.close();
-        inspect(id);
-      }
-    };
-  }
-  if (ss.length) {
-    function methods() {
-      let owner = $('owner').value,
-        ar =
-          phase() < 2
-            ? ['human', 'skip']
-            : owner === 'agent' || (!human && owner === 'self')
-              ? ['ai_only', 'skip']
-              : ['human', 'assisted', 'ai_only', 'skip'];
-      $('method').innerHTML = opts(ar, {
-        human: 'Human review',
-        assisted: 'AI-assisted human review',
-        ai_only: 'AI-only review',
-        skip: 'Skip where permitted',
-      });
-    }
-    function load() {
-      let k = $('policyStage').value,
-        r = w.review[k] || { owner: 'self', method: human ? 'human' : 'ai_only' };
-      $('owner').value = r.owner;
-      methods();
-      $('method').value = r.method;
-      if ($('execMethod')) $('execMethod').value = w.exec[k] || 'human';
-    }
-    $('policyStage').onchange = load;
-    $('owner').onchange = methods;
-    load();
-    $('applyPolicy').onclick = () => {
-      let stage = $('policyStage').value,
-        method = $('method').value,
-        owner = $('owner').value,
-        ex = $('execMethod')?.value;
-      if (ex && !act({ op: 'set_execution_method', worker: id, stage, method: ex })) return;
-      if (act({ op: 'set_review_policy', worker: id, stage, method, owner })) dialog.close();
-    };
-  }
-  $('release').onclick = () => releaseMember(id);
-  if (end())
-    $('content')
-      .querySelectorAll('button,input,select')
-      .forEach(e => (e.disabled = true));
-}
-
 function returnToWorker(id) {
   dialog.close();
   inspect(id);
 }
-function configureWorker(id) {
+function configureWorker(id, { focus = null } = {}) {
   const w = worker(id);
   if (!w || end()) return;
-  if (w.type !== 'human') return configureAgentLegacy(id);
+  if (w.type !== 'human') return configureAgent(id);
   const role = BASE.workforce.roles[w.role],
     keys = [
       ...Object.keys(role.productivity).filter(k => role.productivity[k] > 0),
@@ -780,7 +718,7 @@ function configureWorker(id) {
       body.innerHTML = `<p class="small">Choose what this employee can do. Work is assigned dynamically.</p>${keys
         .map(
           k =>
-            `<div class="editor-duty"><label class="editor-duty-head"><input type="checkbox" data-duty="${k}" ${d.enabled[k] ? 'checked' : ''}><span>${label(k)}${k === role.primary ? ' · Primary' : ''}</span>${competencyBadge(w.role, k)}</label>${
+            `<div class="editor-duty ${k === focus ? 'editor-focus' : ''}" data-duty-row="${k}"><label class="editor-duty-head"><input type="checkbox" data-duty="${k}" ${d.enabled[k] ? 'checked' : ''}><span>${label(k)}${k === role.primary ? ' · Primary' : ''}</span>${competencyBadge(w.role, k)}</label>${
               d.enabled[k] && BASE.project.stages.includes(k)
                 ? `<div class="editor-modes">${['execute', 'review', 'both']
                     .filter(
@@ -914,13 +852,16 @@ function configureWorker(id) {
     returnToWorker(id);
   };
   draw();
+  if (focus) body.querySelector('.editor-focus')?.scrollIntoView({ block: 'center' });
 }
 
 function addAgent() {
   if (phase() < 3 || end() || agents().length >= BASE.agents.active_limit) return;
   show(
-    `<h2>Activate autonomous agent</h2><label>Specialization<select id="agentStage">${opts([...BASE.project.stages, 'pm'])}</select></label><label>Function<select id="agentFn">${opts(['execution', 'verification'])}</select></label><p class="small">${money(BASE.economy.agent_active_tick_cents / 100)} per active hour plus ${money(BASE.economy.agent_compute_cents_per_hour / 100)} per compute hour. Review and supervision may require humans.</p><button id="activate" class="primary full">Activate</button>`,
+    `<h2>Activate autonomous agent</h2><label>Specialization<select id="agentStage">${opts([...BASE.project.stages, 'pm'])}</select></label><label>Function<select id="agentFn">${opts(['execution', 'verification'])}</select></label><p class="small">${money(BASE.economy.agent_active_tick_cents / 100)} per active hour plus ${money(BASE.economy.agent_compute_cents_per_hour / 100)} per compute hour. Review and supervision may require humans.</p><div id="agentCoverage"></div><button id="activate" class="primary full">Activate</button>`,
   );
+  $('agentStage').onchange = $('agentFn').onchange = activationCoverage;
+  activationCoverage();
   $('activate').onclick = () => {
     let stage = $('agentStage').value,
       fn = $('agentFn').value;
@@ -1119,8 +1060,7 @@ function explain(f) {
         .map(x => x.name + ' · ' + label(BASE.project.stages[f.stage]) + ' completion')
         .join(', ')
     );
-  if (f.request)
-    return 'Context blocked: allocate qualified human agent supervision to resolve the request.';
+  if (f.request) return supervisionExplain(f);
   if (f.ready > lab.tick) return 'Handoff scheduled';
   let eligible = lab.workers.filter(w => lab.eligible(w, f));
   if (!eligible.length) {

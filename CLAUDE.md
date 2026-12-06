@@ -53,6 +53,5 @@ README.md for layout and CHANGELOG.md for history.
 
 ## Status
 
-v0.10.8. Next: v0.10.9 agent supervision UX (docs/09_ROADMAP.md), then playtesting, then the
-v0.11 milestone. Specs in `docs/` describe the current state: edit them in place when behavior
+v0.10.9. Next: release validation and playtesting (docs/09_ROADMAP.md), then the v0.11 milestone. Specs in `docs/` describe the current state: edit them in place when behavior
 changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

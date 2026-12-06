@@ -1,6 +1,6 @@
 # Balancing & Economy
 
-Describes configuration **1.2.0** (`src/config/balance_config.json`), used by build v0.10.8. The
+Describes configuration **1.2.0** (`src/config/balance_config.json`), used by build v0.10.9. The
 config is the numerical authority. The tables below are a readable reference, not an alternative
 configuration. All values are provisional game values, not empirical, and are not yet validated by
 human playtests. The historical v1.0 configuration is not in this repository; tune only this one.
@@ -94,7 +94,8 @@ Benefits are suspended when maintenance falls more than 2 hours behind.
 - **v0.10.7:** active agent cap cut from 8 to 4, and the `aggressive_automation` scenario adapted.
 - **No numerical changes in:**
   - v0.10.1–v0.10.6;
-  - v0.10.8.
+  - v0.10.8;
+  - v0.10.9 (supervision UX and telemetry only).
 - **v0.10.3 backup study:** a separate 960-run study (two teams, four operating models, four
   policies, 30 paired seeds 201–230). Backup-only priority helped some strategies and hurt others,
   so it was not adopted. See `research/backup_study/`.

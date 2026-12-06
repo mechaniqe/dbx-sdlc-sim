@@ -1,6 +1,6 @@
 # Game Design Document
 
-Describes build v0.10.8. Design intent; for exact behavior, code and
+Describes build v0.10.9. Design intent; for exact behavior, code and
 `src/config/balance_config.json` are authoritative (see [README](README.md) for precedence).
 
 ## Vision

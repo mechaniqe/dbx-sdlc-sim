@@ -18,6 +18,8 @@ APP_MODULES = [
     'office.js',
     'hybrid.js',
     'insights_model.js',
+    'supervision_model.js',
+    'supervision.js',
     'performance.js',
 ]
 

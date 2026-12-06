@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.8, plus approved requirements and future production
+Describes the interface of build v0.10.9, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -100,8 +100,30 @@ internally.
 - **Working style:** AI execution and review methods by phase.
 - **Removal:** in the inspector's action menu, with confirmation. The staffing menu sits outside
   the configuration editor.
-- **Agent popup:** still the legacy UI. Modernizing it is planned for v0.10.9 (see
-  [09_ROADMAP.md](09_ROADMAP.md)).
+- **Agent inspector:** status (an idle agent with open requests shows "Awaiting supervision"),
+  its review policy, its open supervision requests, and the supervision coverage for its stage.
+  Deactivation is in the action menu (⋯), with a confirmation that warns when requests remain
+  open.
+- **Agent configuration:** the same modal shell as the employee editor, with two tabs:
+  - **Working style:** execution is fixed (autonomous agent). Reviewer: agent self-review,
+    independent qualified human, independent review agent, or skip where permitted. Methods:
+    AI-only for agent reviewers; human, AI-assisted or AI-only for a human reviewer.
+    Verification and coordination agents have no review policy.
+  - **Supervision:** open requests and coverage, read-only. Links are disabled while the
+    working-style draft has unsaved changes.
+
+## Team: agent supervision
+
+- **Request states** (shown per request and in the feature explanation): being resolved (by whom,
+  hours left), supervisor busy (with which task), queued behind other requests, budget blocked,
+  starting next hour, or no qualified supervisor (with the qualified roles and the team members
+  to assign). Eligibility comes from the config and engine state, not from profession labels.
+- **Coverage panel** for a stage: qualified roles, then assigned qualified supervisors with their
+  activity (**Open** → inspector), assigned but unqualified supervisors (**Configure**), and
+  qualified team members without the responsibility (**Assign**). Configure and Assign open the
+  employee editor with Agent supervision highlighted; saving uses the normal validation.
+- **Activation dialog:** shows the coverage for the selected specialization before activating.
+- Supervision is presented as distinct from artifact review and QA.
 
 ## Project: pipeline semantics
 

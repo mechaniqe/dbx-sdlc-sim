@@ -765,9 +765,11 @@ class Lab {
     let finished = [];
     for (const f of this.features)
       if (f.worker && this.missingDependencies(f).length) f.worker = null;
+    for (const f of this.features) f.supervisor = null;
     for (const w of this.workers) {
       w.used = 0;
       w.status = 'Idle';
+      w.supervising = null;
       w.blocked = !this.charge(
         w.type === 'human'
           ? c.workforce.roles[w.role].weekly_cost_cents / 40
@@ -841,6 +843,9 @@ class Lab {
           let rate = this.competency(w, c.project.stages[f.stage]);
           used = Math.min(h, f.request / rate);
           f.request -= used * rate;
+          // Telemetry only: who worked on which request this tick.
+          f.supervisor = w.id;
+          w.supervising = f.id;
           if (f.request < 1e-8) {
             f.request = 0;
             f.clarified = true;
@@ -877,10 +882,12 @@ class Lab {
             ) <
               c.agents.exception_coefficient * (1 - this.agentContext(f)))
         ) {
-          f.request =
-            this.agentContext(f) < c.agents.context_threshold
-              ? c.agents.clarification_work
-              : c.agents.exception_work;
+          let clarification = this.agentContext(f) < c.agents.context_threshold;
+          f.request = clarification ? c.agents.clarification_work : c.agents.exception_work;
+          // Telemetry only: request kind, size and the agent that raised it.
+          f.requestKind = clarification ? 'clarification' : 'exception';
+          f.requestWork = f.request;
+          f.requestBy = w.id;
           f.reason = 'Awaiting supervision';
           w.status = 'Context blocked';
           return 0;

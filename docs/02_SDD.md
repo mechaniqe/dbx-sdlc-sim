@@ -1,6 +1,6 @@
 # Simulation Design Document
 
-Describes the engine in build v0.10.8 (`src/engine.js`, config 1.2.0). This is the implementation
+Describes the engine in build v0.10.9 (`src/engine.js`, config 1.2.0). This is the implementation
 contract at a readable level. For exact formulas and edge cases, `engine.js` and
 `balance_config.json` are authoritative. Coefficients are simulated, not empirically calibrated.
 
@@ -109,6 +109,15 @@ results were mixed, so it was not adopted.
   they can also raise exceptions. Both need human supervision from a worker with the supervision
   service and stage competency ≥ 0.5. For example, Analysis can be supervised by BA (1.0), PM
   (0.75) or QA (0.5), but not by TL or DEV. Supervision is separate from artifact verification.
+  - The supervision rate is the worker's manual rate in the request's stage (`competency()`).
+    Each supervisor clears one request at a time, in flow order. Workers continuing an assigned
+    task finish it first, because existing assignments are kept before service duties.
+  - While a request is open, no worker (human or agent) can take that stage's work. The request
+    stays open if the agent that raised it is deactivated.
+  - **Telemetry (no effect on behavior):** `f.requestKind` (`clarification` or `exception`),
+    `f.requestWork` and `f.requestBy` record the open request; `f.supervisor` and
+    `w.supervising` record who worked on it in the last tick. `src/supervision_model.js` derives
+    coverage and request states from these and the config.
 
 ## Process jobs
 

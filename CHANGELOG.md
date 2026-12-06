@@ -5,7 +5,31 @@ Newest first. Versions are the playable single-player build. "Engine unchanged" 
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
-## Unreleased: repository reorganization (no gameplay changes)
+## v0.10.9: Agent supervision feedback
+
+From the playtest where an Analysis agent's requests stayed context-blocked. Reproduced in
+`test_supervision.js`: with the default team nobody holds Agent supervision.
+
+- Every open agent request shows its state: being resolved (by whom, hours left), supervisor busy
+  (with which task), queued, budget blocked, starting next hour, or no qualified supervisor (with
+  qualified roles and the team members to assign). Used in feature explanations, the Attention
+  panel and the agent inspector. Idle agents with open requests show "Awaiting supervision".
+- Supervision coverage panel per stage, also in the activation dialog. Links open the employee
+  inspector or the responsibilities editor with Agent supervision highlighted; normal validation
+  applies.
+- Agent configuration rebuilt on the employee editor's shell (Working style / Supervision tabs,
+  draft with Save/Cancel). Deactivation moved to the inspector's action menu with confirmation.
+  Switching to a human reviewer defaults to human review. Legacy agent popup removed.
+- Fixed the Attention panel's agent count (showed /8; cap is 4).
+- Engine: request and supervision telemetry only (`requestKind`, `requestWork`, `requestBy`,
+  `supervisor`, `supervising`); fingerprint unchanged. Config unchanged (1.2.0).
+- New modules `supervision_model.js` (pure) and `supervision.js` (presentation).
+- Specs: 00, 02, 03, 04, 05, 06, 09. Tests: `test_supervision.js`, `test_agent_supervision.py`
+  (1366×768, 390×844); full check 18/18.
+- Open questions recorded in `docs/09_ROADMAP.md`: open requests block human execution and
+  outlive their agent.
+
+### Repository reorganization (no gameplay changes)
 
 - Layout: `src/` (game), `tests/engine` and `tests/browser`, `tools/` (build, assets, checks),
   `dist/` (gitignored build output). Version is set once in `VERSION`.

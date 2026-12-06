@@ -7,12 +7,13 @@ delivery, cost and quality, rather than assuming AI wins. This repository holds 
 standalone prototype: one offline HTML file, with no server or external AI service. AI behavior is
 simulated locally.
 
-**Current: v0.10.8** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
+**Current: v0.10.9** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
 
 ## Play
 
-Open [release/SDLC_Single_Player_v0.10.8.html](release/SDLC_Single_Player_v0.10.8.html) in a modern
-browser. The standalone build exposes all state to the browser; it is not a secure multiplayer client.
+Build with `python tools/build.py` and open `dist/SDLC_Single_Player_v<VERSION>.html` in a modern
+browser. The last frozen delivery is
+[release/SDLC_Single_Player_v0.10.8.html](release/SDLC_Single_Player_v0.10.8.html). The standalone build exposes all state to the browser; it is not a secure multiplayer client.
 
 ## Develop
 
@@ -75,5 +76,5 @@ rebuild. This needs NumPy, SciPy and Pillow.
 ## Where things stand
 
 See [docs/00_CURRENT_STATE.md](docs/00_CURRENT_STATE.md) and [docs/09_ROADMAP.md](docs/09_ROADMAP.md).
-The next step is the v0.10.9 agent supervision UX, then playtesting before the v0.11 milestone. Multiplayer
+The next step is release validation and playtesting before the v0.11 milestone. Multiplayer
 is planned but not implemented.

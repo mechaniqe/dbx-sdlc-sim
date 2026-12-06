@@ -1905,3 +1905,54 @@ body:has(#play:not(:disabled)) .working-person {
     animation: none !important;
   }
 }
+
+/* Agent supervision (v0.10.9) */
+.editor-duty.editor-focus {
+  border-color: #f3cc78;
+  box-shadow: 0 0 0 1px #f3cc78;
+}
+.coverage {
+  border: 1px solid #344c63;
+  background: #1c2e40;
+  border-radius: 10px;
+  margin: 8px 0;
+  padding: 10px;
+}
+.coverage[data-coverage='warn'] {
+  border-color: #b9824a;
+}
+.coverage-state {
+  font-size: 12px;
+  font-weight: 700;
+}
+.coverage[data-coverage='ok'] .coverage-state {
+  color: #6fdc9f;
+}
+.coverage[data-coverage='warn'] .coverage-state {
+  color: #f3cc78;
+}
+.supervisor {
+  gap: 8px;
+  align-items: center;
+}
+.supervisor > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.small-action {
+  min-height: 44px;
+  padding: 0 12px;
+  flex: none;
+}
+.agent-request .request-state {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f3cc78;
+}
+.agent-request[data-state='resolving'] .request-state {
+  color: #64dfc1;
+}
+.agent-request[data-state='none'] .request-state {
+  color: #ff8288;
+}

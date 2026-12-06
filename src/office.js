@@ -39,6 +39,9 @@ function officeState(w) {
                 : /context|exception/i.test(s)
                   ? 'context'
                   : 'idle';
+  // An idle agent whose requests await a human supervisor is waiting, not free.
+  const requests = w.type === 'agent' && key === 'idle' ? openRequestCount(w.id) : 0;
+  if (requests) key = 'context';
   let progress = f
     ? Math.round(clamp(1 - f.remaining / Math.max(f.initialWork, 1e-9), 0, 1) * 100)
     : null;
@@ -52,8 +55,9 @@ function officeState(w) {
   );
   return {
     key,
-    task:
-      key === 'idle'
+    task: requests
+      ? `Awaiting supervision · ${requests} request${requests > 1 ? 's' : ''}`
+      : key === 'idle'
         ? 'No eligible work'
         : s.includes(' · ')
           ? s.split(' · ').slice(1).join(' · ')

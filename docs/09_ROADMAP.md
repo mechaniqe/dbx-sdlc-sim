@@ -1,46 +1,26 @@
 # Roadmap & Backlog
 
-Current build: v0.10.8. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.10.9. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
-## Next: v0.10.9, agent supervision feedback (P0)
+## Open design questions from v0.10.9
 
-**Problem (from user playtest):**
+v0.10.9 made agent supervision visible (see [04_UI_UX.md](04_UI_UX.md) and
+[CHANGELOG](../CHANGELOG.md)). It reproduced the playtest: with the default team nobody holds Agent
+supervision, so all of the Analysis agent's requests wait indefinitely. Two engine behaviors
+surfaced that need a decision before any change (change control applies):
 
-- The Analysis agent was active, but the Search, Approvals and Reporting agents stayed
-  context-blocked.
-- Agent review was set to "independent qualified human".
-- Screenshots are in `reference/playtest-feedback/`.
+- **An open agent request blocks the feature for humans too.** The work can't fall back to a
+  qualified human executor while the request waits.
+- **Requests outlive their agent.** Deactivating the agent leaves its requests open; the work
+  continues only after a supervisor clears them.
 
-**Engine behavior:** clearing a clarification request needs an eligible human holding the
-**supervision** service. Independent artifact review is a separate mechanism. For Analysis, the
-config permits BA (1.0), PM (0.75) and QA (0.50) at the minimum competency of 0.50; TL and DEV
-cannot supervise it. The screenshots don't show whether supervision was unassigned or just busy.
+- **One agent can raise requests on every ready feature in its stage within the same hour**
+  (raising a request uses no capacity). This is why one missing supervisor stalled all three
+  wave-3 features at once.
 
-**Scope:**
-
-1. Show outstanding clarification requests and the affected features. Distinguish "no qualified
-   supervisor" from "qualified supervisor busy". Derive eligibility from the actual config and
-   engine state, not from static profession labels.
-2. Show supervision coverage when activating or configuring agents. Link to the relevant employee
-   inspector and configuration without bypassing responsibility validation.
-3. Modernize the agent Working-style UI to match the human editor where it applies. Keep the
-   agent-specific constraints, independent human review, phase availability and governance. Make
-   deactivation a separate action from policy editing.
-4. Add regression tests for each of these cases:
-   - no qualified supervisor;
-   - an assigned qualified supervisor resolves the request;
-   - a busy qualified supervisor;
-   - a supervisor below threshold or with unrelated competency;
-   - independent review still pending after clarification;
-   - no fifth agent;
-   - mobile interaction.
-
-   Each test must verify that real progress resumes once the request is cleared.
-
-**Constraints:** no automatic supervision, hidden extra capacity or artificial penalties unless
-separately approved. Don't conflate clarification with review or QA, and don't infer collaboration
-pairs without real telemetry.
+Check in playtests whether supervision coverage is now discoverable enough, or needs an earlier
+prompt (for example in the phase 3 announcement).
 
 ## Release validation before any workshop (P0)
 

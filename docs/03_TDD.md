@@ -1,6 +1,6 @@
 # Technical Design Document
 
-Describes the implementation of build v0.10.8, plus the integration boundary for the planned
+Describes the implementation of build v0.10.9, plus the integration boundary for the planned
 production architecture.
 
 ## Delivered architecture
@@ -17,6 +17,8 @@ including the art, is embedded, and the file opens offline.
 | `office.js` | Office presentation adapter: maps worker status and observable assignments to sprites, SVG overlays and the desk grid |
 | `hybrid.js` | Integrated office composition: agent devices (phase 3), combined status counts, selection-scoped cross-type review/approval links |
 | `insights_model.js` | Pure analytics: `insightModel` (history, projections, waiting groups, phase accounting) and `competencyModel` (competency-use bands). Node-testable |
+| `supervision_model.js` | Pure supervision diagnostics: `supervisionCoverage` (who can and does supervise a stage) and `supervisionRequests` (open requests with a waiting state). Node-testable |
+| `supervision.js` | Supervision presentation: request explanations, coverage panel, agent editor, activation coverage preview |
 | `performance.js` | Insights presentation: diagnostics, phase results, quality & costs, capacity and competency dialogs |
 | `desktop.css`, `fixed_mobile.css` | Responsive layout (desktop/tablet ≥601 px, portrait ≤600 px) |
 | `assets/`, `assets.js` | 65 pre-rendered WebP sprites; generated base64 manifest `OFFICE_ASSETS` |
@@ -29,7 +31,7 @@ including the art, is embedded, and the file opens offline.
 - `/*CONFIG*/` → the globals `BASE` and `SCENARIOS`.
 - `/*ENGINE*/` → `engine.js`.
 - `/*APP*/` → the UI modules, concatenated in this order: `app.js`, `assets.js`, `office.js`,
-  `hybrid.js`, `insights_model.js`, `performance.js`.
+  `hybrid.js`, `insights_model.js`, `supervision_model.js`, `supervision.js`, `performance.js`.
 
 The output is `dist/SDLC_Single_Player_v<VERSION>.html`. All scripts share one global scope:
 there are no modules, so names can collide across files.
@@ -53,7 +55,8 @@ or network dependency. Live state is drawn on top as SVG/CSS overlays.
   feature released on the current tick, and only while running. A rerender in the same tick may
   replay it. It is not engine telemetry.
 - Cross-type links are computed from the current feature producer and assigned worker. No
-  supervision or support edges are inferred, because the engine does not record them.
+  supervision or support edges are drawn in the office. Supervision state is shown in panels,
+  from the engine's request telemetry (see [02_SDD.md](02_SDD.md)), never inferred.
 - All operational animation stops when paused or when reduced motion is requested.
 - The latent defect state must never be exposed before the final report.
 
