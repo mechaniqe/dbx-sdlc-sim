@@ -1,6 +1,6 @@
 # Simulation Design Document
 
-Describes the engine in build v0.10.9 (`src/engine.js`, config 1.2.0). This is the implementation
+Describes the engine in build v0.10.10 (`src/engine.js`, config 1.2.0). This is the implementation
 contract at a readable level. For exact formulas and edge cases, `engine.js` and
 `balance_config.json` are authoritative. Coefficients are simulated, not empirically calibrated.
 
@@ -112,11 +112,15 @@ results were mixed, so it was not adopted.
   - The supervision rate is the worker's manual rate in the request's stage (`competency()`).
     Each supervisor clears one request at a time, in flow order. Workers continuing an assigned
     task finish it first, because existing assignments are kept before service duties.
-  - While a request is open, no worker (human or agent) can take that stage's work. The request
-    stays open if the agent that raised it is deactivated.
-  - **Telemetry (no effect on behavior):** `f.requestKind` (`clarification` or `exception`),
-    `f.requestWork` and `f.requestBy` record the open request; `f.supervisor` and
-    `w.supervising` record who worked on it in the last tick. `src/supervision_model.js` derives
+  - While a request is open, no agent can take that stage's work. A free human eligible for it
+    can take it over: starting the task withdraws the request (`handover` event). One agent can
+    raise requests on every ready feature in its stage in the same tick, since raising one uses
+    no capacity.
+  - Deactivating (releasing) an agent withdraws the requests it raised (`f.requestBy`), each
+    logged as a `handover` event.
+  - **Telemetry (no effect on behavior):** `f.requestKind` (`clarification` or `exception`) and
+    `f.requestWork` record the open request; `f.supervisor` and `w.supervising` record who
+    worked on it in the last tick. `src/supervision_model.js` derives
     coverage and request states from these and the config.
 
 ## Process jobs

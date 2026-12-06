@@ -53,6 +53,7 @@ function supervisionCoverage(lab, stage) {
 //   queued     qualified supervisors are clearing other requests
 //   busy       qualified supervisors are finishing other assigned work first
 //   next       a qualified supervisor is free and should pick it up next hour
+// executors lists the people who may take the task over instead (withdrawing the request).
 function supervisionRequests(lab) {
   const ready = lab.features.filter(f => f.request > 0 && !f.released);
   return ready.map(f => {
@@ -78,6 +79,7 @@ function supervisionRequests(lab) {
       agent: f.requestBy || null,
       state,
       resolver: resolver?.id || null,
+      executors: lab.workers.filter(w => w.type === 'human' && lab.eligible(w, f)).map(w => w.id),
       coverage: cov,
     };
   });

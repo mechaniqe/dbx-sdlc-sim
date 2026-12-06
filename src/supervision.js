@@ -1,4 +1,4 @@
-// Agent supervision presentation (v0.10.9). Reads supervisionCoverage/supervisionRequests;
+// Agent supervision presentation (v0.10.9, takeover v0.10.10). Reads supervisionCoverage/supervisionRequests;
 // never changes simulation state except through validated commands (act).
 const requestKindNames = { clarification: 'Clarification request', exception: 'Exception' };
 const stageAgents = { ba: 'BA', arch: 'AR', dev: 'DEV', qa: 'QA', deploy: 'RL', pm: 'PM' };
@@ -18,10 +18,19 @@ function requestFor(f) {
   return supervisionRequests(lab).find(r => r.id === f.id) || null;
 }
 
+// Who may take the task over instead of waiting (a person start withdraws the request).
+function takeoverText(r) {
+  return r.executors.length
+    ? ` ${r.executors.map(who).join(' or ')} can take the task over when free.`
+    : '';
+}
 // One-sentence explanation of why a request is (not) being cleared. Plain text.
 function supervisionExplain(f) {
   const r = requestFor(f);
   if (!r) return 'Awaiting agent supervision.';
+  return supervisionReason(r) + (r.state === 'resolving' ? '' : takeoverText(r));
+}
+function supervisionReason(r) {
   const cov = r.coverage,
     stage = label(r.stage),
     kind = requestKindNames[r.kind];
@@ -42,7 +51,7 @@ function supervisionExplain(f) {
     case 'next':
       return `${kind} waiting: a qualified supervisor is available and should start next hour.`;
   }
-  let text = `${kind} blocked: no qualified supervisor. ${stage} requests are cleared by a ${roleList(cov.qualifiedRoles)} with Agent supervision.`;
+  let text = `${kind} waiting: no qualified supervisor. ${stage} requests are cleared by a ${roleList(cov.qualifiedRoles)} with Agent supervision.`;
   if (cov.unqualified.length)
     text += ` Assigned supervisors are not qualified for ${stage}: ${cov.unqualified.map(s => who(s.id)).join(', ')}.`;
   text += cov.candidates.length
@@ -130,7 +139,9 @@ function agentRequestsHtml(id) {
           // "No qualified supervisor" is explained once, by the coverage panel below.
           r.state !== 'none'
             ? `<p class="small">${esc(supervisionExplain(lab.features.find(f => f.id === r.id)))}</p>`
-            : ''
+            : takeoverText(r)
+              ? `<p class="small">${esc(takeoverText(r).trim())}</p>`
+              : ''
         }</div>`,
     )
     .join('');

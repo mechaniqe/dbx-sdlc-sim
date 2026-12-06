@@ -5,6 +5,28 @@ Newest first. Versions are the playable single-player build. "Engine unchanged" 
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.10: Agent requests no longer hold work hostage
+
+Resolves two of the three open questions from v0.10.9 (decided 2026-12-06).
+
+- **Human takeover:** an open agent request now blocks only agents. A free person eligible to
+  execute or verify that stage can take the task over; the request is withdrawn and logged
+  (`handover`). Missing supervision now leaves the agent idle instead of stalling the feature.
+- **Withdrawal on deactivation:** deactivating an agent withdraws its open requests (logged);
+  the work returns to normal scheduling. `requestBy` is now used by the engine, no longer
+  telemetry only.
+- **Kept as is:** one agent can still raise requests on every ready feature in the same hour.
+  Limiting it to one open request was tested and rejected: with a supervisor, value fell from 83
+  to 75 because the other features went to slower humans instead of waiting for the agent.
+- UI: request explanations name who can take the task over; the deactivation confirmation says
+  open requests are withdrawn.
+- Evidence (30 seeds, `traditional_balanced` + Analysis agent with independent human review at
+  tick 240): mean value 65 → 84 without a supervisor (same as the human-only team), 66 → 84 when
+  the agent is deactivated at tick 270, 83 → 84 with the BA supervising. Scenario fingerprint
+  unchanged (`52700b99…`): no scripted scenario hits either case. Config unchanged (1.2.0).
+- Specs: 00, 01, 02, 04, 05, 06, 09. Tests: `test_supervision.js` (takeover, agent-only
+  Analysis cases, deactivation), `test_agent_supervision.py`.
+
 ## v0.10.9: Agent supervision feedback
 
 From the playtest where an Analysis agent's requests stayed context-blocked. Reproduced in

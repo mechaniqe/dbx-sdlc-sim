@@ -1,5 +1,7 @@
-// Agent supervision (v0.10.9): requests are cleared only by qualified humans holding the
-// supervision responsibility; the diagnostics model must say why a request is waiting.
+// Agent supervision: requests are cleared only by qualified humans holding the supervision
+// responsibility; the diagnostics model must say why a request is waiting. Since v0.10.10 a free
+// qualified person may take the task over (withdrawing the request), and deactivating an agent
+// withdraws its requests.
 const assert = require('node:assert/strict'),
   { Lab } = require('../../src/engine'),
   { supervisionCoverage, supervisionRequests } = require('../../src/supervision_model'),
@@ -7,6 +9,9 @@ const assert = require('node:assert/strict'),
   scenarios = require('../../src/config/scenarios.json');
 const base = (scenarios.scenarios || scenarios).find(s => s.id === 'traditional_balanced');
 const WAVE3 = ['search', 'approvals', 'reporting'];
+// Nobody but the agent can execute Analysis (the BA only verifies), so requests cannot be
+// bypassed by a human takeover.
+const AGENT_ONLY = { p: { pm: 1 }, b: { ba_review: 1 } };
 
 // Playtest setup: default team, Analysis execution agent with independent human review.
 function playtest(seed, allocations = {}) {
@@ -44,9 +49,22 @@ const steps = (l, n, until = () => false) => {
 }
 
 for (let seed = 1; seed <= 5; seed++) {
-  // 1. No qualified supervisor: requests stay open, nobody supervises implicitly.
+  // 1. Default team, no supervisor: a free qualified person takes the work over and the
+  //    agent's request is withdrawn; nobody supervises implicitly.
   {
     const l = playtest(seed);
+    steps(l, 120, () => WAVE3.every(id => feature(l, id).stage > 0));
+    for (const id of WAVE3) assert(feature(l, id).stage > 0, `seed ${seed} ${id} stuck`);
+    assert(
+      l.events.some(e => e.type === 'handover' && /agent request withdrawn/.test(e.message)),
+      `seed ${seed}: no takeover logged`,
+    );
+    assert(!l.workers.some(w => w.supervising), 'supervision happened without a supervisor');
+  }
+
+  // 1b. No supervisor and no person who can take over: requests stay open.
+  {
+    const l = playtest(seed, AGENT_ONLY);
     steps(l, 40);
     const r = supervisionRequests(l);
     assert.deepEqual(r.map(x => x.id).sort(), WAVE3.slice().sort(), `seed ${seed}`);
@@ -62,6 +80,7 @@ for (let seed = 1; seed <= 5; seed++) {
   // 2. Supervision held only by unrelated or below-threshold competency.
   {
     const l = playtest(seed, {
+      ...AGENT_ONLY,
       t: { arch: 1, deploy: 1, supervision: 1 }, // Technical Lead: no Analysis competency
       d: { dev: 1, supervision: 1 },
     });
@@ -81,7 +100,7 @@ for (let seed = 1; seed <= 5; seed++) {
 
   // 3. An assigned qualified supervisor clears requests and real progress resumes.
   {
-    const l = playtest(seed, { b: { ba: 1, supervision: 1 } });
+    const l = playtest(seed, { ...AGENT_ONLY, b: { ba_review: 1, supervision: 1 } });
     let seen = new Set();
     steps(l, 80, () => {
       for (const x of supervisionRequests(l))
@@ -96,7 +115,7 @@ for (let seed = 1; seed <= 5; seed++) {
 
 // 4. A qualified supervisor busy with assigned work finishes it first.
 {
-  const l = playtest(1);
+  const l = playtest(1, AGENT_ONLY);
   steps(l, 100, () => l.features.some(f => f.worker === 'q' && f.remaining > 2));
   const task = l.features.find(f => f.worker === 'q');
   assert(task, 'QA engineer never picked up a task');
@@ -132,7 +151,24 @@ for (let seed = 1; seed <= 5; seed++) {
   assert(f.stage > 0, 'review never completed after a reviewer was assigned');
 }
 
-// 6. No fifth agent.
+// 6. Deactivating the agent withdraws its requests; the work returns to normal scheduling.
+{
+  const l = playtest(1, AGENT_ONLY);
+  steps(l, 40);
+  assert.equal(supervisionRequests(l).length, 3);
+  assert(l.command({ op: 'deactivate_agent', worker: 'A1' }));
+  assert.equal(supervisionRequests(l).length, 0);
+  for (const id of WAVE3) assert.equal(feature(l, id).request, 0);
+  assert.equal(
+    l.events.filter(e => /agent deactivated; supervision request withdrawn/.test(e.message)).length,
+    3,
+  );
+  assert(l.command({ op: 'set_allocations', worker: 'p', allocations: { pm: 1, ba: 1 } }));
+  steps(l, 120, () => WAVE3.every(id => feature(l, id).stage > 0));
+  for (const id of WAVE3) assert(feature(l, id).stage > 0, `${id} stuck after deactivation`);
+}
+
+// 7. No fifth agent.
 {
   const l = playtest(1);
   for (let i = 2; i <= 4; i++)
@@ -142,5 +178,5 @@ for (let seed = 1; seed <= 5; seed++) {
 }
 
 console.log(
-  'PASS: supervision coverage, no/unqualified/busy/assigned supervisor, review after clarification, agent cap',
+  'PASS: supervision coverage, takeover, no/unqualified/busy/assigned supervisor, review after clarification, deactivation, agent cap',
 );

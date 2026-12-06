@@ -1,5 +1,6 @@
-"""v0.10.9 agent supervision UX: coverage on activation, request states, agent editor,
-assigning supervision through the validated employee editor, separate deactivation, cap."""
+"""Agent supervision UX (v0.10.9; takeover and withdrawal v0.10.10): coverage on activation,
+request states, agent editor, assigning supervision through the validated employee editor,
+separate deactivation that withdraws requests, cap."""
 
 from browser_helpers import OUT, browser_options, game_html
 from playwright.sync_api import sync_playwright
@@ -67,9 +68,15 @@ with sync_playwright() as p:
             '{"owner":"peer","method":"human"}'
         )
 
-        # Playtest reproduction: three wave-3 features blocked, no qualified supervisor.
+        # Playtest reproduction: three wave-3 features wait, no qualified supervisor. Only the
+        # agent executes Analysis here (the BA verifies), so nobody can take the work over.
         if page.locator('dialog').is_visible():
             page.click('#close')
+        page.evaluate(
+            "lab.command({op:'set_allocations',worker:humans().find(w=>w.role==='pm').id,"
+            "allocations:{pm:1}});lab.command({op:'set_allocations',"
+            "worker:humans().find(w=>w.role==='ba').id,allocations:{ba_review:1}});render()"
+        )
         page.evaluate('advance(8)')
         blocked = page.evaluate(
             "supervisionRequests(lab).map(r=>r.id+':'+r.state+':'+r.agent).sort().join(',')"
@@ -79,6 +86,7 @@ with sync_playwright() as p:
         )
         text = page.evaluate("explain(lab.features.find(f=>f.id==='search'))")
         assert 'no qualified supervisor' in text and 'Business Analyst · desk 2' in text, text
+        assert 'take the task over' not in text, text
         assert page.locator('#scene .server-slot').first.get_attribute('data-state') == 'context'
         page.evaluate(f"inspect('{agent}')")
         assert page.locator('.agent-request[data-state=none]').count() == 3

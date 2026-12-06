@@ -7,7 +7,7 @@ delivery, cost and quality, rather than assuming AI wins. This repository holds 
 standalone prototype: one offline HTML file, with no server or external AI service. AI behavior is
 simulated locally.
 
-**Current: v0.10.9** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
+**Current: v0.10.10** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
 
 ## Play
 

@@ -634,7 +634,7 @@ function releaseMember(id) {
   if (end()) return;
   show(
     w.type === 'agent'
-      ? `<h2>Deactivate ${esc(name(w))}?</h2><p>Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.</p>${openRequestCount(id) ? `<p class="small">Its ${openRequestCount(id)} open supervision request${openRequestCount(id) > 1 ? 's stay' : ' stays'} open until a qualified supervisor resolves ${openRequestCount(id) > 1 ? 'them' : 'it'}; that work cannot continue before then.</p>` : ''}<button class="primary full" id="confirmRelease">Confirm deactivation</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`
+      ? `<h2>Deactivate ${esc(name(w))}?</h2><p>Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.</p>${openRequestCount(id) ? `<p class="small">Its ${openRequestCount(id)} open supervision request${openRequestCount(id) > 1 ? 's are' : ' is'} withdrawn; that work returns to the queue for qualified people or agents.</p>` : ''}<button class="primary full" id="confirmRelease">Confirm deactivation</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`
       : `<h2>Return ${esc(name(w))}?</h2><p>${launched ? 'Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.' : 'This employee will be removed from your team immediately.'}</p><button class="primary full" id="confirmRelease">Confirm removal</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`,
   );
   $('confirmRelease').onclick = release;

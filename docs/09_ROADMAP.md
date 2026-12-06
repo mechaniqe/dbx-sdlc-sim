@@ -1,26 +1,17 @@
 # Roadmap & Backlog
 
-Current build: v0.10.9. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.10.10. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
-## Open design questions from v0.10.9
+## Agent supervision: check in playtests
 
-v0.10.9 made agent supervision visible (see [04_UI_UX.md](04_UI_UX.md) and
-[CHANGELOG](../CHANGELOG.md)). It reproduced the playtest: with the default team nobody holds Agent
-supervision, so all of the Analysis agent's requests wait indefinitely. Two engine behaviors
-surfaced that need a decision before any change (change control applies):
+v0.10.9 made agent supervision visible, and v0.10.10 stopped open requests from blocking people
+and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in playtests:
 
-- **An open agent request blocks the feature for humans too.** The work can't fall back to a
-  qualified human executor while the request waits.
-- **Requests outlive their agent.** Deactivating the agent leaves its requests open; the work
-  continues only after a supervisor clears them.
-
-- **One agent can raise requests on every ready feature in its stage within the same hour**
-  (raising a request uses no capacity). This is why one missing supervisor stalled all three
-  wave-3 features at once.
-
-Check in playtests whether supervision coverage is now discoverable enough, or needs an earlier
-prompt (for example in the phase 3 announcement).
+- whether supervision coverage is discoverable enough, or needs an earlier prompt (for example in
+  the phase 3 announcement);
+- whether players notice an agent idling for lack of supervision now that the work flows to
+  people instead of stalling.
 
 ## Release validation before any workshop (P0)
 

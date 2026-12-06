@@ -1,6 +1,6 @@
 # Game Design Document
 
-Describes build v0.10.9. Design intent; for exact behavior, code and
+Describes build v0.10.10. Design intent; for exact behavior, code and
 `src/config/balance_config.json` are authoritative (see [README](README.md) for precedence).
 
 ## Vision
@@ -97,7 +97,8 @@ integration, automated testing, continuous delivery and workflow automation.
   all matter.
 - **Agents (phase 3):** specialized by activity and function.
   - They need adequate context, and humans must handle their clarification and exception requests
-    (supervision). Supervision is separate from artifact review.
+    (supervision). Supervision is separate from artifact review. Without it the agent waits, and
+    a free qualified person can take the task over instead.
   - Execution agents have a limit on unverified output.
 - Conventional automation and AI are distinct, complementary mechanisms. AI never grants a
   competency that wasn't assigned.

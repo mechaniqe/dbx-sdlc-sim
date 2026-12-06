@@ -183,6 +183,12 @@ class Lab {
       case 'release_worker':
         if (w) {
           this.workers = this.workers.filter(v => v !== w);
+          // A deactivated agent's open supervision requests are withdrawn with it.
+          for (const f of this.features)
+            if (f.request > 0 && f.requestBy === w.id) {
+              f.request = 0;
+              this.log('handover', `${f.name}: agent deactivated; supervision request withdrawn`);
+            }
           for (const f of this.features)
             if (f.worker === w.id) {
               f.worker = null;
@@ -863,7 +869,8 @@ class Lab {
               !this.workers.some(v => v.id === f.worker && this.eligible(v, f))) &&
             this.eligible(w, f) &&
             this.duty(w, f) === duty &&
-            !f.request,
+            // An open agent request blocks other agents, not a qualified person taking over.
+            (!f.request || w.type === 'human'),
         );
         if (!f) return 0;
         if (
@@ -884,13 +891,17 @@ class Lab {
         ) {
           let clarification = this.agentContext(f) < c.agents.context_threshold;
           f.request = clarification ? c.agents.clarification_work : c.agents.exception_work;
-          // Telemetry only: request kind, size and the agent that raised it.
+          // Request kind and size are telemetry; requestBy also lets deactivation withdraw it.
           f.requestKind = clarification ? 'clarification' : 'exception';
           f.requestWork = f.request;
           f.requestBy = w.id;
           f.reason = 'Awaiting supervision';
           w.status = 'Context blocked';
           return 0;
+        }
+        if (f.request) {
+          f.request = 0;
+          this.log('handover', `${f.name}: taken over by a person; agent request withdrawn`);
         }
         if (f.remaining === null) this.start(w, f);
         else if (f.fn === 'execution' && f.producer !== w.id) {
@@ -972,7 +983,7 @@ class Lab {
       !done.has(f.id) &&
       !occupied.has(f.id) &&
       (!f.worker || f.worker === w.id) &&
-      !f.request &&
+      (!f.request || w.type === 'human') &&
       this.eligible(w, f) &&
       duties(w).includes(this.duty(w, f));
     const take = (w, d, f = null) => {
@@ -1019,7 +1030,7 @@ class Lab {
         .filter(w => canTake(w, f))
         .sort((a, b) => score(b, f) - score(a, f) || a.id.localeCompare(b.id));
       for (const w of candidates) {
-        if (take(w, this.duty(w, f), f) || f.request) break;
+        if (take(w, this.duty(w, f), f)) break;
       }
     }
     for (const w of [...available])

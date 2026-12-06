@@ -14,7 +14,7 @@ All specs describe the **current** build (v0.10.8) as a single coherent text. Hi
 | [06_QA.md](06_QA.md) | Test suite, validation status, pre-workshop checklist |
 | [07_MULTIPLAYER.md](07_MULTIPLAYER.md) | Proposed server architecture and protocol (not implemented) |
 | [08_WORKSHOP.md](08_WORKSHOP.md) | Facilitator guide and session plan |
-| [09_ROADMAP.md](09_ROADMAP.md) | Next work (v0.10.9), milestones, backlog, change control |
+| [09_ROADMAP.md](09_ROADMAP.md) | Next work, milestones, backlog, change control |
 
 ## Rules
 

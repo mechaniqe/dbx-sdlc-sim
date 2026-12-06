@@ -1,6 +1,6 @@
 # Technical Design Document
 
-Describes the implementation of build v0.10.9, plus the integration boundary for the planned
+Describes the implementation of build v0.10.10, plus the integration boundary for the planned
 production architecture.
 
 ## Delivered architecture
