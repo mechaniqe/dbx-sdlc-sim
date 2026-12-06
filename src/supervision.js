@@ -1,5 +1,30 @@
 // Agent supervision presentation (v0.10.9, takeover v0.10.10). Reads supervisionCoverage/supervisionRequests;
 // never changes simulation state except through validated commands (act).
+import BASE from './config/balance_config.json';
+import { registerActions } from './actions.js';
+import {
+  $,
+  act,
+  bar,
+  competencyBadge,
+  configureWorker,
+  dialog,
+  end,
+  err,
+  esc,
+  inspect,
+  label,
+  lab,
+  money,
+  name,
+  returnToWorker,
+  roles,
+  show,
+  slots,
+  worker,
+} from './app.js';
+import { supervisionCoverage, supervisionRequests } from './supervision_model.js';
+
 const requestKindNames = { clarification: 'Clarification request', exception: 'Exception' };
 const stageAgents = { ba: 'BA', arch: 'AR', dev: 'DEV', qa: 'QA', deploy: 'RL', pm: 'PM' };
 
@@ -25,7 +50,7 @@ function takeoverText(r) {
     : '';
 }
 // One-sentence explanation of why a request is (not) being cleared. Plain text.
-function supervisionExplain(f) {
+export function supervisionExplain(f) {
   const r = requestFor(f);
   if (!r) return 'Awaiting agent supervision.';
   return supervisionReason(r) + (r.state === 'resolving' ? '' : takeoverText(r));
@@ -70,7 +95,7 @@ const requestStateNames = {
 };
 
 // Supervision coverage for one stage, with links into the (validated) employee editor.
-function coverageHtml(stage, { links = true } = {}) {
+export function coverageHtml(stage, { links = true } = {}) {
   if (!BASE.project.stages.includes(stage))
     return '<p class="small">Coordination agents do not raise supervision requests.</p>';
   const cov = supervisionCoverage(lab, stage),
@@ -78,7 +103,7 @@ function coverageHtml(stage, { links = true } = {}) {
   const person = (s, note, action) =>
     `<div class="item row supervisor" data-supervisor="${esc(s.id)}"><span>${esc(who(s.id))}<small>${competencyBadge(s.role, stage)}${note ? ' · ' + esc(note) : ''}</small></span>${
       action && links && !end()
-        ? `<button class="small-action" onclick="openSupervisorConfig('${s.id}','${action === 'Open' ? 'inspect' : 'configure'}')">${action}</button>`
+        ? `<button class="small-action" data-action="openSupervisorConfig" data-id="${esc(s.id)}" data-mode="${action === 'Open' ? 'inspect' : 'configure'}">${action}</button>`
         : ''
     }</div>`;
   const activity = s =>
@@ -127,9 +152,10 @@ function openSupervisorConfig(id, mode = 'configure') {
   if (mode === 'inspect') inspect(id);
   else configureWorker(id, { focus: 'supervision' });
 }
+registerActions({ openSupervisorConfig: d => openSupervisorConfig(d.id, d.mode) });
 
 // Outstanding requests raised by one agent.
-function agentRequestsHtml(id) {
+export function agentRequestsHtml(id) {
   const rs = supervisionRequests(lab).filter(r => r.agent === id);
   if (!rs.length) return '<p class="small">No open supervision requests.</p>';
   return rs
@@ -146,12 +172,12 @@ function agentRequestsHtml(id) {
     )
     .join('');
 }
-function openRequestCount(id) {
+export function openRequestCount(id) {
   return lab.features.filter(f => f.request > 0 && !f.released && f.requestBy === id).length;
 }
 
 // Agent editor: same modal shell as the employee editor, agent-specific options only.
-function configureAgent(id, tab = 'style') {
+export function configureAgent(id, tab = 'style') {
   const w = worker(id);
   if (!w || w.type !== 'agent' || end()) return;
   const stage = w.stage,
@@ -260,7 +286,7 @@ function configureAgent(id, tab = 'style') {
 }
 
 // Live coverage preview in the activation dialog.
-function activationCoverage() {
+export function activationCoverage() {
   const box = $('agentCoverage');
   if (!box) return;
   const stage = $('agentStage').value,

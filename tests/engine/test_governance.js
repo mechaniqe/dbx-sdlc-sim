@@ -1,6 +1,6 @@
-const assert = require('node:assert/strict'),
-  { Lab } = require('../../src/engine'),
-  c = require('../../src/config/balance_config.json');
+import assert from 'node:assert/strict';
+import { Lab } from '../../src/engine.js';
+import c from '../../src/config/balance_config.json' with { type: 'json' };
 for (let seed = 1; seed <= 30; seed++) {
   const l = new Lab(
     c,

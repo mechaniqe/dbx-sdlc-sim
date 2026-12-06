@@ -1,49 +1,25 @@
-"""Assemble src/ into one offline HTML file: dist/SDLC_Single_Player_v<VERSION>.html
+"""Build the game into one offline HTML file: dist/SDLC_Single_Player_v<VERSION>.html
 
-app.html contains placeholder comments that are replaced with the stylesheets,
-the JSON config, the engine and the UI modules (in the order below).
+Thin wrapper around the Vite build (vite.config.js, the same as `npm run build`), so
+`python tools/build.py` and tools/check.py keep working. Needs `npm install` once.
 """
 
 from pathlib import Path
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'src'
 VERSION = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
 OUT = ROOT / 'dist' / f'SDLC_Single_Player_v{VERSION}.html'
-
-# UI modules concatenated into /*APP*/, in load order.
-APP_MODULES = [
-    'app.js',
-    'assets.js',
-    'office.js',
-    'hybrid.js',
-    'insights_model.js',
-    'supervision_model.js',
-    'supervision.js',
-    'performance.js',
-]
-
-
-def read(rel):
-    return (SRC / rel).read_text(encoding='utf-8')
+VITE = ROOT / 'node_modules' / 'vite' / 'bin' / 'vite.js'
 
 
 def build():
-    html = read('app.html')
-    html = html.replace('/*FIXED_MOBILE*/', read('fixed_mobile.css'))
-    html = html.replace('/*DESKTOP*/', read('desktop.css'))
-    html = html.replace(
-        '/*CONFIG*/',
-        'const BASE='
-        + read('config/balance_config.json')
-        + ';const SCENARIOS='
-        + read('config/scenarios.json')
-        + ';',
-    )
-    html = html.replace('/*ENGINE*/', read('engine.js'))
-    html = html.replace('/*APP*/', '\n'.join(read(m) for m in APP_MODULES))
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(html, encoding='utf-8', newline='\n')
+    if not VITE.exists():
+        sys.exit('Vite is not installed: run `npm install` first.')
+    result = subprocess.run(['node', str(VITE), 'build', '--logLevel', 'warn'], cwd=ROOT)
+    if result.returncode or not OUT.exists():
+        sys.exit(f'Build failed (exit {result.returncode}).')
     return OUT
 
 

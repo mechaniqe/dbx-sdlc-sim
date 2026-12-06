@@ -1,6 +1,6 @@
-const assert = require('node:assert/strict'),
-  { Lab } = require('../../src/engine'),
-  c = require('../../src/config/balance_config.json');
+import assert from 'node:assert/strict';
+import { Lab } from '../../src/engine.js';
+import c from '../../src/config/balance_config.json' with { type: 'json' };
 const make = (workers, seed = 1) => new Lab(c, { initial_workers: workers, commands: [] }, seed);
 const lead = { id: 'lead', role: 'tech_lead', allocations: { deploy: 100 } },
   qa = { id: 'qa', role: 'qa', allocations: { qa: 100 }, releaseApprover: true };

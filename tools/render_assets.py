@@ -419,7 +419,7 @@ def write_manifest():
         for p in sorted(A.glob('*.webp'))
     }
     (P / 'assets.js').write_text(
-        'const OFFICE_ASSETS=' + json.dumps(manifest, separators=(',', ':')) + ';\n',
+        'export const OFFICE_ASSETS=' + json.dumps(manifest, separators=(',', ':')) + ';\n',
         encoding='utf-8',
         newline='\n',
     )
@@ -429,6 +429,9 @@ def write_manifest():
 if __name__ == '__main__':
     import sys
 
+    if '--manifest-only' in sys.argv:  # rebuild src/assets.js from the committed sprites
+        write_manifest()
+        sys.exit(0)
     if '--poses-only' in sys.argv:
         from concurrent.futures import ProcessPoolExecutor
 

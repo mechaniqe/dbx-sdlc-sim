@@ -1,7 +1,8 @@
-const assert = require('node:assert/strict'),
-  { Lab } = require('../../src/engine'),
-  c = require('../../src/config/balance_config.json'),
-  suite = require('../../src/config/scenarios.json');
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { Lab } from '../../src/engine.js';
+import c from '../../src/config/balance_config.json' with { type: 'json' };
+import suite from '../../src/config/scenarios.json' with { type: 'json' };
 const rows = [];
 for (const s of suite.scenarios) {
   let v = 0,
@@ -31,8 +32,8 @@ for (const s of suite.scenarios) {
     mean_spend: spent / suite.seeds.length,
   });
 }
-require('fs').writeFileSync(
-  require('path').join(__dirname, '../../test-output/batch_results.json'),
+writeFileSync(
+  new URL('../../test-output/batch_results.json', import.meta.url),
   JSON.stringify(rows, null, 2),
 );
 // Reproduce a single cross-functional developer with simultaneous eligible work.

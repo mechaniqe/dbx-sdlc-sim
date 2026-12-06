@@ -21,10 +21,10 @@ with sync_playwright() as p:
         field.fill('Custom Team')
         page.click('#join')
         assert page.locator('#name').inner_text() == 'Custom Team'
-        page.evaluate('restartDialog(true)')
+        page.evaluate('__sdlc.restartDialog(true)')
         page.click('#confirmRestart')
         assert page.locator('#name').inner_text() == 'Custom Team'
-        page.evaluate('restartDialog(false)')
+        page.evaluate('__sdlc.restartDialog(false)')
         page.click('#confirmRestart')
         assert field.input_value() not in ('', 'Custom Team')
         field.fill('   ')

@@ -2,11 +2,11 @@
 // responsibility; the diagnostics model must say why a request is waiting. Since v0.10.10 a free
 // qualified person may take the task over (withdrawing the request), and deactivating an agent
 // withdraws its requests.
-const assert = require('node:assert/strict'),
-  { Lab } = require('../../src/engine'),
-  { supervisionCoverage, supervisionRequests } = require('../../src/supervision_model'),
-  c = require('../../src/config/balance_config.json'),
-  scenarios = require('../../src/config/scenarios.json');
+import assert from 'node:assert/strict';
+import { Lab } from '../../src/engine.js';
+import { supervisionCoverage, supervisionRequests } from '../../src/supervision_model.js';
+import c from '../../src/config/balance_config.json' with { type: 'json' };
+import scenarios from '../../src/config/scenarios.json' with { type: 'json' };
 const base = (scenarios.scenarios || scenarios).find(s => s.id === 'traditional_balanced');
 const WAVE3 = ['search', 'approvals', 'reporting'];
 // Nobody but the agent can execute Analysis (the BA only verifies), so requests cannot be

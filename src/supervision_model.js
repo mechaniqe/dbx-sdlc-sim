@@ -3,7 +3,7 @@
    stage rate (lab.competency) is at least agents.supervision_min_competency can clear a request. */
 
 // Who could supervise agent requests in a stage, and who actually is set up to.
-function supervisionCoverage(lab, stage) {
+export function supervisionCoverage(lab, stage) {
   const min = lab.c.agents.supervision_min_competency,
     humans = lab.workers.filter(w => w.type === 'human'),
     rate = w => lab.competency(w, stage),
@@ -54,7 +54,7 @@ function supervisionCoverage(lab, stage) {
 //   busy       qualified supervisors are finishing other assigned work first
 //   next       a qualified supervisor is free and should pick it up next hour
 // executors lists the people who may take the task over instead (withdrawing the request).
-function supervisionRequests(lab) {
+export function supervisionRequests(lab) {
   const ready = lab.features.filter(f => f.request > 0 && !f.released);
   return ready.map(f => {
     const stage = lab.c.project.stages[f.stage],
@@ -84,5 +84,3 @@ function supervisionRequests(lab) {
     };
   });
 }
-
-if (typeof module !== 'undefined') module.exports = { supervisionCoverage, supervisionRequests };

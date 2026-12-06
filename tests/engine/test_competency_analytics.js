@@ -1,8 +1,8 @@
-const assert = require('node:assert/strict');
-const { Lab } = require('../../src/engine'),
-  { competencyModel } = require('../../src/insights_model'),
-  c = require('../../src/config/balance_config.json'),
-  suite = require('../../src/config/scenarios.json');
+import assert from 'node:assert/strict';
+import { Lab } from '../../src/engine.js';
+import { competencyModel } from '../../src/insights_model.js';
+import c from '../../src/config/balance_config.json' with { type: 'json' };
+import suite from '../../src/config/scenarios.json' with { type: 'json' };
 const synthetic = {
   c,
   capacityHistory: {

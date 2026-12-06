@@ -1,4 +1,27 @@
 // Performance presentation; latent defects remain hidden before deadline.
+import { registerActions } from './actions.js';
+import {
+  $,
+  bar,
+  capacityDetails,
+  desktopMedia,
+  dialog,
+  end,
+  esc,
+  label,
+  lab,
+  launched,
+  mobileDetails,
+  money,
+  pct,
+  render,
+  roles,
+  show,
+  switchTab,
+} from './app.js';
+import { extensible } from './hooks.js';
+import { competencyModel, insightModel } from './insights_model.js';
+
 const performanceNames = {
   dependency: 'Dependency bottleneck',
   context: 'Agent clarification backlog',
@@ -60,9 +83,8 @@ function phaseReport() {
       .join('')
   );
 }
-const performanceRender = render;
-render = function () {
-  performanceRender();
+function renderPerformance(prev) {
+  prev();
   if (!lab) return;
   let m = lab.metrics(),
     report = $('report');
@@ -75,13 +97,13 @@ render = function () {
     ['Mean lead time', m.meanLeadTime == null ? '—' : m.meanLeadTime.toFixed(0) + 'h'],
     ['Human utilization', pct(m.util)],
   ];
-  report.innerHTML = `<h2>${end() ? 'Final evaluation' : 'Delivery performance'}</h2><div class="metrics">${cells.map(([k, v]) => `<div class="metric"><small>${k}</small><b>${v}</b></div>`).join('')}</div>${chart}<div class="performance-actions"><button onclick="showPerformance('diagnostics')">Delivery health</button><button onclick="showPerformance('phase')">Phase results</button><button onclick="showPerformance('quality')">Quality & costs</button>${end() ? '<button onclick="exportRun()">Export report</button>' : ''}</div><div class="desktop-only performance-inline"><h3>Delivery health</h3>${performanceDiagnostics()}</div>`;
+  report.innerHTML = `<h2>${end() ? 'Final evaluation' : 'Delivery performance'}</h2><div class="metrics">${cells.map(([k, v]) => `<div class="metric"><small>${k}</small><b>${v}</b></div>`).join('')}</div>${chart}<div class="performance-actions"><button data-action="showPerformance" data-mode="diagnostics">Delivery health</button><button data-action="showPerformance" data-mode="phase">Phase results</button><button data-action="showPerformance" data-mode="quality">Quality & costs</button>${end() ? '<button data-action="exportRun">Export report</button>' : ''}</div><div class="desktop-only performance-inline"><h3>Delivery health</h3>${performanceDiagnostics()}</div>`;
   if (desktopMedia.matches) {
     let side = $('desktopInsights');
-    side.innerHTML = `<div class="row"><h2>Delivery details</h2><button onclick="showPerformance('phase')">Phases</button><button onclick="showPerformance('quality')">Quality</button></div>${phaseReport()}<button class="full" onclick="mobileDetails('events','Recent events')">Events / decisions</button>`;
+    side.innerHTML = `<div class="row"><h2>Delivery details</h2><button data-action="showPerformance" data-mode="phase">Phases</button><button data-action="showPerformance" data-mode="quality">Quality</button></div>${phaseReport()}<button class="full" data-action="mobileDetails" data-id="events" data-title="Recent events">Events / decisions</button>`;
   }
-};
-function showPerformance(mode) {
+}
+const showPerformance = extensible(function (mode) {
   let m = lab.metrics();
   show(
     mode === 'diagnostics'
@@ -117,7 +139,7 @@ function showPerformance(mode) {
             .join('') +
           (end() ? '' : '<p>Undetected defects and final quality are revealed at deadline.</p>'),
   );
-}
+});
 // v0.10.1: live decision feedback, compact charts and actionable inspection.
 function trendChart(d) {
   const W = 320,
@@ -140,7 +162,7 @@ function issueRows(d, limit = Infinity) {
       .slice(0, limit)
       .map(
         g =>
-          `<button class="ins-issue" onclick="showIssue('${g.kind}')"><span><b>${esc(performanceNames[g.kind])}</b><small>${esc(performanceAdvice[g.kind])}</small></span><strong>${g.items.length} ›</strong></button>`,
+          `<button class="ins-issue" data-action="showIssue" data-kind="${esc(g.kind)}"><span><b>${esc(performanceNames[g.kind])}</b><small>${esc(performanceAdvice[g.kind])}</small></span><strong>${g.items.length} ›</strong></button>`,
       )
       .join('') || '<p class="small">No non-handoff waiting work in the latest observation.</p>'
   );
@@ -149,10 +171,10 @@ function showIssue(k) {
   let d = insightModel(lab),
     g = d.issues.find(x => x.kind === k);
   show(
-    `<h2>${esc(performanceNames[k])}</h2><p>${esc(performanceAdvice[k])}</p>${g ? g.items.map(x => `<button class="full" onclick="featureDetails('${x.id}')">${esc(lab.features.find(f => f.id === x.id)?.name)} · ${esc(label(x.stage))} ›</button>`).join('') : '<p>This issue has cleared in the latest observation.</p>'}<p class="small">Based on the latest completed tick; not a prediction.</p><button class="full" onclick="dialog.close();switchTab('project')">Open project</button>`,
+    `<h2>${esc(performanceNames[k])}</h2><p>${esc(performanceAdvice[k])}</p>${g ? g.items.map(x => `<button class="full" data-action="featureDetails" data-id="${esc(x.id)}">${esc(lab.features.find(f => f.id === x.id)?.name)} · ${esc(label(x.stage))} ›</button>`).join('') : '<p>This issue has cleared in the latest observation.</p>'}<p class="small">Based on the latest completed tick; not a prediction.</p><button class="full" data-action="openProject">Open project</button>`,
   );
 }
-function feedbackSummary(d) {
+const feedbackSummary = extensible(function (d) {
   if (!launched)
     return '<b>Ready to launch</b><small>Build your team and plan process investments to begin collecting feedback.</small>';
   if (end())
@@ -162,11 +184,11 @@ function feedbackSummary(d) {
   if (d.issues.length)
     return `<b class="ins-warn">${esc(performanceNames[d.issues[0].kind])}</b><small>${d.waiting} feature${d.waiting === 1 ? '' : 's'} waiting (excluding handoffs). ${esc(performanceAdvice[d.issues[0].kind])}</small>`;
   return '<b>Delivery in progress</b><small>No waiting-work bottleneck observed. Monitor delivery and spending trends.</small>';
-}
+});
 function compactPhase(d) {
   return `<h3>Phase comparison</h3><p class="small">First releases per 40h; phases have different durations.</p><div class="ins-phases">${d.phases.map((p, i) => `<div><small>${['Human-led', 'AI-assisted', 'Agentic'][i]}</small><b>${p.rate === null ? '—' : p.rate.toFixed(1)}</b><small>${p.ticks ? p.firstReleases + ' first releases · ' + money(p.spend) : 'Not started'}</small></div>`).join('')}</div>`;
 }
-function capacityDetail(d) {
+const capacityDetail = extensible(function (d) {
   let week = Math.max(0, Math.floor(Math.max(0, lab.tick - 1) / 40)),
     groups = { human: {}, agent: {} };
   for (let row of Object.values(lab.capacityHistory))
@@ -201,9 +223,8 @@ function capacityDetail(d) {
       .join('') +
     '<p class="small">Human and agent hours are separate. Rework overlaps work hours and must not be added to them.</p>'
   );
-}
-const previousShowPerformance = showPerformance;
-showPerformance = function (mode) {
+});
+function showPerformanceInsights(prev, mode) {
   let d = insightModel(lab);
   if (mode === 'diagnostics')
     show(
@@ -216,13 +237,12 @@ showPerformance = function (mode) {
     show(
       '<h2>Delivery trajectory</h2>' +
         trendChart(d) +
-        `<p>Time elapsed ${pct(d.elapsed)} · Budget spent ${pct(d.spent)} · Available value ${pct(d.m.value)}.</p><p>Spend projection: ${d.projected === null ? 'Available after 40h' : money(d.projected) + ' at the average observed spending rate.'}</p><p class="small">The diagonal is a linear reference, not a delivery target or forecast. Scope arrives in waves and work is not linear.</p><button class="full" onclick="mobileDetails('history','Delivery history')">Delivery history</button><button class="full" onclick="mobileDetails('events','Recent events')">Recent events</button>`,
+        `<p>Time elapsed ${pct(d.elapsed)} · Budget spent ${pct(d.spent)} · Available value ${pct(d.m.value)}.</p><p>Spend projection: ${d.projected === null ? 'Available after 40h' : money(d.projected) + ' at the average observed spending rate.'}</p><p class="small">The diagonal is a linear reference, not a delivery target or forecast. Scope arrives in waves and work is not linear.</p><button class="full" data-action="mobileDetails" data-id="history" data-title="Delivery history">Delivery history</button><button class="full" data-action="mobileDetails" data-id="events" data-title="Recent events">Recent events</button>`,
     );
-  else previousShowPerformance(mode);
-};
-const prevInsightsRender = render;
-render = function () {
-  prevInsightsRender();
+  else prev(mode);
+}
+function renderInsights(prev) {
+  prev();
   if (!lab) return;
   let d = insightModel(lab),
     m = d.m,
@@ -246,11 +266,11 @@ render = function () {
     ],
     ['Human utilization', pct(m.util), 'Cumulative paid hours'],
   ];
-  report.innerHTML = `<div class="ins-title"><h2>${end() ? 'Final evaluation' : 'Delivery performance'}</h2><small>${end() ? 'Deadline reached' : launched ? 'Live feedback' : 'Preparation'}</small></div><div class="ins-feedback">${feedbackSummary(d)}</div><div class="metrics ins-metrics">${metrics.map(([k, v, n]) => `<div class="metric"><small>${k}</small><b>${v}</b><small class="ins-sub">${n}</small></div>`).join('')}</div>${trendChart(d)}<div class="ins-mobile-health"><div class="row"><b>Delivery health</b><small>${d.waiting} waiting</small></div>${issueRows(d, 1)}</div><div class="performance-actions"><button onclick="showPerformance('diagnostics')">Delivery health</button><button onclick="showPerformance('phase')">Phase results</button><button onclick="showPerformance('quality')">Quality & costs</button><button onclick="showPerformance('capacity')">Capacity</button><button onclick="showPerformance('trend')">Trend details</button>${end() ? '<button onclick="exportRun()">Export report</button>' : ''}</div>`;
+  report.innerHTML = `<div class="ins-title"><h2>${end() ? 'Final evaluation' : 'Delivery performance'}</h2><small>${end() ? 'Deadline reached' : launched ? 'Live feedback' : 'Preparation'}</small></div><div class="ins-feedback">${feedbackSummary(d)}</div><div class="metrics ins-metrics">${metrics.map(([k, v, n]) => `<div class="metric"><small>${k}</small><b>${v}</b><small class="ins-sub">${n}</small></div>`).join('')}</div>${trendChart(d)}<div class="ins-mobile-health"><div class="row"><b>Delivery health</b><small>${d.waiting} waiting</small></div>${issueRows(d, 1)}</div><div class="performance-actions"><button data-action="showPerformance" data-mode="diagnostics">Delivery health</button><button data-action="showPerformance" data-mode="phase">Phase results</button><button data-action="showPerformance" data-mode="quality">Quality & costs</button><button data-action="showPerformance" data-mode="capacity">Capacity</button><button data-action="showPerformance" data-mode="trend">Trend details</button>${end() ? '<button data-action="exportRun">Export report</button>' : ''}</div>`;
   if (desktopMedia.matches)
     $('desktopInsights').innerHTML =
-      `<div class="ins-title"><h2>Delivery health</h2><small>${d.waiting} waiting</small></div><div class="ins-issues">${issueRows(d, 3)}</div><button class="full ins-more" onclick="showPerformance('diagnostics')">Inspect all issues</button>${compactPhase(d)}<div class="ins-side-note"><b>Budget outlook</b><small>${d.projected === null ? 'Estimate after 40h' : money(d.projected) + ' projected at average spend rate'} · ${money(lab.balance / 100)} remaining</small></div><button class="full ins-more" onclick="mobileDetails('events','Recent events')">Recent events</button>`;
-};
+      `<div class="ins-title"><h2>Delivery health</h2><small>${d.waiting} waiting</small></div><div class="ins-issues">${issueRows(d, 3)}</div><button class="full ins-more" data-action="showPerformance" data-mode="diagnostics">Inspect all issues</button>${compactPhase(d)}<div class="ins-side-note"><b>Budget outlook</b><small>${d.projected === null ? 'Estimate after 40h' : money(d.projected) + ' projected at average spend rate'} · ${money(lab.balance / 100)} remaining</small></div><button class="full ins-more" data-action="mobileDetails" data-id="events" data-title="Recent events">Recent events</button>`;
+}
 
 function competencyWeek() {
   return Math.floor(Math.max(0, lab.tick - 1) / 40);
@@ -283,10 +303,9 @@ function competencyNote(c) {
 function showCompetency(period = 'week', id = null) {
   const week = period === 'all' ? null : competencyWeek(),
     c = competencyModel(lab, week, id);
-  const safeId =
-    id === null ? 'null' : JSON.stringify(id).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const idAttr = id === null ? '' : ` data-id="${esc(id)}"`;
   show(
-    `<h2>${id === null ? 'Team' : 'Employee'} competency use</h2><div class="row"><button onclick="showCompetency('week',${safeId})" ${period === 'week' ? 'disabled' : ''}>Current week</button><button onclick="showCompetency('all',${safeId})" ${period === 'all' ? 'disabled' : ''}>Project to date</button></div><p class="small">${week === null ? 'Project to date' : 'Week ' + (week + 1) + ' to date'} · human execution and verification hours only</p>${competencySummary(c)}${competencyNote(c)}${
+    `<h2>${id === null ? 'Team' : 'Employee'} competency use</h2><div class="row"><button data-action="showCompetency" data-period="week"${idAttr} ${period === 'week' ? 'disabled' : ''}>Current week</button><button data-action="showCompetency" data-period="all"${idAttr} ${period === 'all' ? 'disabled' : ''}>Project to date</button></div><p class="small">${week === null ? 'Project to date' : 'Week ' + (week + 1) + ' to date'} · human execution and verification hours only</p>${competencySummary(c)}${competencyNote(c)}${
       c.totals.hours
         ? `<h3>By activity</h3>${Object.entries(c.stages)
             .map(
@@ -297,36 +316,33 @@ function showCompetency(period = 'week', id = null) {
             .sort((a, b) => b.low - a.low || b.hours - a.hours)
             .map(
               w =>
-                `<div class="item"><div class="row"><b>${esc(roles[w.role] || w.role)} · ${esc(w.id)}</b><b>${w.hours.toFixed(1)}h</b></div><small>Primary ${competencyShare(w.primary, w.hours)} · Below 70% ${competencyShare(w.low, w.hours)} · Reference ${competencyShare(w.reference, w.hours)}</small>${id === null ? `<button class="full" onclick="showCompetency('${period}',${JSON.stringify(w.id).replace(/&/g, '&amp;').replace(/"/g, '&quot;')})">Inspect employee</button>` : ''}</div>`,
+                `<div class="item"><div class="row"><b>${esc(roles[w.role] || w.role)} · ${esc(w.id)}</b><b>${w.hours.toFixed(1)}h</b></div><small>Primary ${competencyShare(w.primary, w.hours)} · Below 70% ${competencyShare(w.low, w.hours)} · Reference ${competencyShare(w.reference, w.hours)}</small>${id === null ? `<button class="full" data-action="showCompetency" data-period="${period}" data-id="${esc(w.id)}">Inspect employee</button>` : ''}</div>`,
             )
             .join('')}`
         : ''
     }<p class="small">The reference is the existing manual productivity or review coefficient, weighted by recorded hours. AI, process, context and accuracy effects are not included. Secondary work can be valuable; a low rating alone is not a diagnosis of poor performance. Coordination, approval, process setup, maintenance, idle, agent hours and other services are excluded. Rework overlaps delivery hours. Review prompt threshold: at least 8h assessed and at least 25% below 70% (provisional).</p>`,
   );
 }
-const competencyPreviousCapacity = capacityDetail;
-capacityDetail = function (d) {
+function capacityDetailCompetency(prev, d) {
   let c = competencyModel(lab, competencyWeek());
-  return competencyPreviousCapacity(d).replace(
+  return prev(d).replace(
     '<h2>Capacity & spending</h2>',
     '<h2>Capacity & spending</h2>' +
       competencySummary(c) +
       competencyNote(c) +
-      '<button class="full" onclick="showCompetency()">Inspect competency use</button>',
+      '<button class="full" data-action="showCompetency">Inspect competency use</button>',
   );
-};
-const competencyPreviousFeedback = feedbackSummary;
-feedbackSummary = function (d) {
-  let previous = competencyPreviousFeedback(d);
+}
+function feedbackSummaryCompetency(prev, d) {
+  let previous = prev(d);
   if (!launched || end() || d.issues.length || (d.projected !== null && d.projected > d.budget))
     return previous;
   let c = competencyModel(lab, competencyWeek());
   return c.warning
     ? `<b class="ins-warn">Review competency use</b><small>${Math.round(c.lowShare)}% of assessed delivery hours below 70% reference competency. See Capacity.</small>`
     : previous;
-};
-const competencyPreviousPerformance = showPerformance;
-showPerformance = function (mode) {
+}
+function showPerformanceCompetency(prev, mode) {
   if (mode === 'diagnostics') {
     let d = insightModel(lab),
       c = competencyModel(lab, competencyWeek());
@@ -334,13 +350,12 @@ showPerformance = function (mode) {
       '<h2>Delivery health</h2><p class="small">Latest completed tick · select an issue to inspect affected features.</p>' +
         issueRows(d) +
         competencyNote(c) +
-        '<button class="full" onclick="showCompetency()">Inspect competency use</button>',
+        '<button class="full" data-action="showCompetency">Inspect competency use</button>',
     );
-  } else competencyPreviousPerformance(mode);
-};
-const competencyPreviousEmployee = capacityDetails;
-capacityDetails = function (id) {
-  competencyPreviousEmployee(id);
+  } else prev(mode);
+}
+function capacityDetailsCompetency(prev, id) {
+  prev(id);
   const button = document.createElement('button');
   button.className = 'full';
   button.textContent = 'Inspect competency use';
@@ -350,4 +365,25 @@ capacityDetails = function (id) {
   wrapper.innerHTML = competencySummary(c) + competencyNote(c);
   wrapper.append(button);
   $('content').prepend(wrapper);
-};
+}
+
+registerActions({
+  showPerformance: d => showPerformance(d.mode),
+  showIssue: d => showIssue(d.kind),
+  showCompetency: d => showCompetency(d.period, d.id ?? null),
+  mobileDetails: d => mobileDetails(d.id, d.title),
+  openProject: () => {
+    dialog.close();
+    switchTab('project');
+  },
+});
+
+export function setupPerformance() {
+  render.extend(renderPerformance);
+  showPerformance.extend(showPerformanceInsights);
+  render.extend(renderInsights);
+  capacityDetail.extend(capacityDetailCompetency);
+  feedbackSummary.extend(feedbackSummaryCompetency);
+  showPerformance.extend(showPerformanceCompetency);
+  capacityDetails.extend(capacityDetailsCompetency);
+}

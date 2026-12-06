@@ -1,7 +1,7 @@
-const assert = require('node:assert/strict'),
-  { Lab } = require('../../src/engine'),
-  c = require('../../src/config/balance_config.json'),
-  suite = require('../../src/config/scenarios.json');
+import assert from 'node:assert/strict';
+import { Lab } from '../../src/engine.js';
+import c from '../../src/config/balance_config.json' with { type: 'json' };
+import suite from '../../src/config/scenarios.json' with { type: 'json' };
 for (const s of suite.scenarios) {
   let l = new Lab(c, s, 42);
   l.run();

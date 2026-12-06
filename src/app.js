@@ -1,4 +1,21 @@
-const $ = id => document.getElementById(id),
+// Game shell: state, controls, dialogs, the base render and the mobile and desktop layers.
+// Side effects (event bindings, extra DOM, render layers) run in setupApp(), called by main.js.
+import BASE from './config/balance_config.json';
+import SCENARIOS from './config/scenarios.json';
+import { registerActions } from './actions.js';
+import { Lab, clamp, copy } from './engine.js';
+import { extensible } from './hooks.js';
+import { officeState } from './office.js';
+import {
+  activationCoverage,
+  agentRequestsHtml,
+  configureAgent,
+  coverageHtml,
+  openRequestCount,
+  supervisionExplain,
+} from './supervision.js';
+
+export const $ = id => document.getElementById(id),
   esc = s =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -32,7 +49,7 @@ const $ = id => document.getElementById(id),
         : stages[k] || k,
   opts = (a, n = {}) =>
     a.map(x => `<option value="${esc(x)}">${esc(n[x] || label(x))}</option>`).join('');
-let initialTeam = [],
+export let initialTeam = [],
   initialProcess = [],
   pendingRelease = [],
   lab = null,
@@ -43,7 +60,14 @@ let initialTeam = [],
   slots = Array(8).fill(null),
   serial = 0,
   gridMode = false;
-const end = () => lab.tick >= BASE.time.deadline_tick,
+// Assignment hooks for state other modules and the test surface change.
+export function setSerial(v) {
+  serial = v;
+}
+export function setSelectedWorker(id) {
+  selectedWorker = id;
+}
+export const end = () => lab.tick >= BASE.time.deadline_tick,
   phase = () => lab.phase(),
   humans = () => lab.workers.filter(w => w.type === 'human'),
   agents = () => lab.workers.filter(w => w.type === 'agent'),
@@ -52,7 +76,7 @@ const end = () => lab.tick >= BASE.time.deadline_tick,
     w.type === 'human'
       ? roles[w.role]
       : label(w.stage) + ' ' + (w.fn === 'execution' ? 'execution' : 'review') + ' agent';
-const dialog = $('modal');
+export const dialog = $('modal');
 function stop() {
   clearInterval(timer);
   timer = null;
@@ -66,7 +90,12 @@ function note(s) {
     e.textContent = '';
   }, 6000);
 }
-function show(html) {
+let captured = null;
+export function show(html) {
+  if (captured) {
+    captured.html = html;
+    return;
+  }
   $('employeeFooter')?.remove();
   dialog.classList.remove('employee-editor');
   let old = $('confirmHire');
@@ -75,10 +104,10 @@ function show(html) {
   $('error').textContent = '';
   if (!dialog.open) dialog.showModal();
 }
-function err(s) {
+export function err(s) {
   $('error').textContent = s;
 }
-function act(c) {
+export function act(c) {
   if (end()) {
     err('This project has ended.');
     return false;
@@ -114,7 +143,7 @@ function start() {
   timer = setInterval(() => advance(1), Number($('speed').value));
   render();
 }
-function advance(n) {
+export function advance(n) {
   if (!launched) {
     if (!humans().length) {
       note('Add at least one team member before launch.');
@@ -166,7 +195,7 @@ function announce() {
     switchTab('office');
   };
 }
-function switchTab(t) {
+export function switchTab(t) {
   tab = t;
   for (let k of ['office', 'project', 'process', 'insights'])
     $(k + 'View').classList.toggle('hidden', k !== t);
@@ -245,8 +274,6 @@ function randomUnitName() {
   input.value = choices[Math.floor(nameRandom() * choices.length)];
   return input.value;
 }
-$('randomName').onclick = randomUnitName;
-randomUnitName();
 function init() {
   stop();
   alias = $('alias').value.trim() || randomUnitName();
@@ -272,7 +299,7 @@ function init() {
 function status(w) {
   return launched ? w.status : 'Ready for launch';
 }
-function fstatus(f) {
+export function fstatus(f) {
   if (f.released) return 'Released';
   if (lab.tick < (f.release_tick || 0))
     return 'Scheduled · week ' + (Math.floor(f.release_tick / 40) + 1);
@@ -280,13 +307,13 @@ function fstatus(f) {
   if (!lab.ready(f)) return 'Waiting for dependencies / handoff';
   return f.reason;
 }
-function bar(v) {
+export function bar(v) {
   return `<div class="bar"><i style="width:${clamp(v, 0, 100)}%"></i></div>`;
 }
-function iso(x, y, z = 0) {
+export function iso(x, y, z = 0) {
   return [200 + (x - y) * 0.86, 72 + (x + y) * 0.48 - z];
 }
-function poly(points, fill, stroke = 'none') {
+export function poly(points, fill, stroke = 'none') {
   return `<polygon points="${points.map(p => iso(...p).join(',')).join(' ')}" fill="${fill}" stroke="${stroke}"/>`;
 }
 function cube(x, y, w, d, h, colors, z = 0) {
@@ -320,7 +347,7 @@ function cube(x, y, w, d, h, colors, z = 0) {
     )
   );
 }
-function render() {
+export const render = extensible(function () {
   if (!lab) return;
   let m = lab.metrics(),
     p = phase(),
@@ -356,7 +383,7 @@ function render() {
   $('deskGrid').innerHTML = slots
     .map((id, i) => {
       let w = worker(id);
-      return `<button class="slot" onclick="editDesk(${i})">${w ? esc(name(w)) : '＋ Vacant desk ' + (i + 1)}<small>${w ? esc(status(w)) : 'Add team member'}</small></button>`;
+      return `<button class="slot" data-action="editDesk" data-desk="${i}">${w ? esc(name(w)) : '＋ Vacant desk ' + (i + 1)}<small>${w ? esc(status(w)) : 'Add team member'}</small></button>`;
     })
     .join('');
   $('agentPanel').classList.toggle('hidden', p < 3);
@@ -366,7 +393,7 @@ function render() {
     a
       .map(
         w =>
-          `<button class="slot" onclick="inspect('${w.id}')">▤ ${esc(name(w))}<small>${esc(status(w))}</small></button>`,
+          `<button class="slot" data-action="inspect" data-id="${esc(w.id)}">▤ ${esc(name(w))}<small>${esc(status(w))}</small></button>`,
       )
       .join('') || '<p class="small">No agents active.</p>';
   $('starter').hidden = true;
@@ -389,7 +416,7 @@ function render() {
     .join('');
   $('knowledgePanel').hidden = false;
   $('knowledgePanel').innerHTML = true
-    ? `<h2>Shared knowledge</h2>${lab.knowledge.enabled ? `<p>Coverage ${pct(lab.knowledge.k * 100)} · Freshness ${pct(lab.knowledge.f * 100)}</p>${bar(lab.knowledge.k * 100)}<small>Allocate knowledge maintenance to keep context current.</small>` : `<p>Reusable context costs ${money(BASE.economy.knowledge_activation_cents / 100)} to activate. Assign maintenance capacity afterward. Activate after project launch.</p><button onclick="act({op:'enable_knowledge'})" ${end() || !launched ? 'disabled' : ''}>Enable knowledge base</button>`}`
+    ? `<h2>Shared knowledge</h2>${lab.knowledge.enabled ? `<p>Coverage ${pct(lab.knowledge.k * 100)} · Freshness ${pct(lab.knowledge.f * 100)}</p>${bar(lab.knowledge.k * 100)}<small>Allocate knowledge maintenance to keep context current.</small>` : `<p>Reusable context costs ${money(BASE.economy.knowledge_activation_cents / 100)} to activate. Assign maintenance capacity afterward. Activate after project launch.</p><button data-action="enableKnowledge" ${end() || !launched ? 'disabled' : ''}>Enable knowledge base</button>`}`
     : '';
   $('backlog').innerHTML = lab.features
     .map(
@@ -407,7 +434,7 @@ function render() {
                   .map(([k, v]) => label(k))
                   .join(' · ')
               : 'Independent capacity'
-          }</small></div><button onclick="inspect('${w.id}')">Manage</button></div>`,
+          }</small></div><button data-action="inspect" data-id="${esc(w.id)}">Manage</button></div>`,
       )
       .join('') || '<p>No team members yet.</p>';
   $('report').innerHTML =
@@ -432,7 +459,7 @@ function render() {
       .map(([k, v]) => `<div class="metric"><small>${k}</small><b>${v}</b></div>`)
       .join(
         '',
-      )}</div>${end() ? '<p>Reflect: What became your bottleneck? How did AI change work and verification? What would you change in a real delivery organization?</p><button onclick="exportRun()">Export final report</button>' : '<p>Latent defects and final quality remain hidden until the deadline.</p>'}`;
+      )}</div>${end() ? '<p>Reflect: What became your bottleneck? How did AI change work and verification? What would you change in a real delivery organization?</p><button data-action="exportRun">Export final report</button>' : '<p>Latent defects and final quality remain hidden until the deadline.</p>'}`;
   $('history').innerHTML = lab.history
     .map(
       x =>
@@ -448,7 +475,7 @@ function render() {
           `<div class="item"><small>T${e.tick} · ${esc(e.type)}</small><div>${esc(e.message)}</div></div>`,
       )
       .join('') || '<p>No events yet.</p>';
-}
+});
 let draftAlloc = {},
   draftKeys = [],
   draftPrimary = '';
@@ -460,7 +487,7 @@ const roleIcons = { pm: 'PM', ba: 'BA', tech_lead: 'TL', dev: '</>', qa: 'QA' },
     dev: 'Implement software features',
     qa: 'Test functionality and find defects',
   };
-function editDesk(i) {
+export function editDesk(i) {
   let w = worker(slots[i]);
   if (w) return inspect(w.id);
   if (end()) return;
@@ -470,7 +497,7 @@ function editDesk(i) {
     )
       .map(
         r =>
-          `<button class="rolecard" onclick="hireRole(${i},'${r}')"><span class="roleicon">${esc(roleIcons[r])}</span><span><b>${esc(roles[r])}</b><small>${roleDescriptions[r]}</small><small>${Object.keys(
+          `<button class="rolecard" data-action="hireRole" data-desk="${i}" data-role="${r}"><span class="roleicon">${esc(roleIcons[r])}</span><span><b>${esc(roles[r])}</b><small>${roleDescriptions[r]}</small><small>${Object.keys(
             BASE.workforce.roles[r].productivity,
           )
             .filter(k => BASE.workforce.roles[r].productivity[k] > 0)
@@ -487,9 +514,9 @@ function approvalField(role, enabled = false) {
     ? `<div class="panel"><h3>Governance authorization</h3><label><input type="checkbox" id="releaseApprover" ${enabled ? 'checked' : ''}> Authorized release approver</label><p class="small">Approve high-risk releases prepared by another worker. Uses working time, no Deployment responsibility required.</p></div>`
     : '';
 }
-function hireRole(i, r) {
+export function hireRole(i, r) {
   show(
-    `<button onclick="editDesk(${i})" style="background:transparent;border:0;padding:0;min-height:26px;color:#9bcfff">‹ Choose profession</button><div class="roleheading"><span class="roleicon">${esc(roleIcons[r])}</span><div><h2>${esc(roles[r])}</h2><small>${money(BASE.workforce.roles[r].weekly_cost_cents / 100)} / week</small></div></div><div id="hireAlloc"></div>${approvalField(r)}<button id="confirmHire" class="primary full">Add team member</button>`,
+    `<button data-action="editDesk" data-desk="${i}" style="background:transparent;border:0;padding:0;min-height:26px;color:#9bcfff">‹ Choose profession</button><div class="roleheading"><span class="roleicon">${esc(roleIcons[r])}</span><div><h2>${esc(roles[r])}</h2><small>${money(BASE.workforce.roles[r].weekly_cost_cents / 100)} / week</small></div></div><div id="hireAlloc"></div>${approvalField(r)}<button id="confirmHire" class="primary full">Add team member</button>`,
   );
   allocationForm('hireAlloc', r, { [BASE.workforce.roles[r].primary]: 100 });
   dialog.insertBefore($('confirmHire'), $('error'));
@@ -512,7 +539,7 @@ function hireRole(i, r) {
     }
   };
 }
-function competencyBadge(r, k) {
+export function competencyBadge(r, k) {
   let role = BASE.workforce.roles[r],
     stage = k.replace(/_(review|execute)$/, '');
   if (['knowledge', 'supervision'].includes(stage)) return 'Service';
@@ -582,7 +609,7 @@ function readAlloc() {
   }
   return a;
 }
-function capacityDetails(id) {
+export const capacityDetails = extensible(function (id) {
   let w = worker(id),
     row = lab.capacityHistory[id],
     week = Math.max(0, Math.floor(Math.max(0, lab.tick - 1) / 40)),
@@ -601,15 +628,16 @@ function capacityDetails(id) {
         : '<p>No recorded capacity yet.</p>'
     }`,
   );
-}
-function inspect(id) {
+});
+export const inspect = extensible(baseInspect);
+function baseInspect(id) {
   let w = worker(id);
   if (!w) return;
   let f = lab.features.find(x => x.worker === id),
     human = w.type === 'human',
     o = officeState(w);
   show(
-    `<div class="eyebrow">${human ? 'TEAM MEMBER' : 'AI INFRASTRUCTURE'}</div><div class="row"><h2>${esc(name(w))}</h2>${!end() ? `<details class="staff-menu"><summary aria-label="${human ? 'Employee' : 'Agent'} actions">⋯</summary><button onclick="releaseMember('${id}')">${human ? 'Return to talent pool' : 'Deactivate agent'}</button></details>` : ''}</div><p>${esc(launched && !human && openRequestCount(id) && w.status === 'Idle' ? officeState(w).task : status(w))}</p><div class="panel"><small>Current task</small><h3>${f ? esc(f.name) : /Setting up|Maintaining/.test(w.status) ? esc(w.status) : 'No active task'}</h3>${o.progress != null ? bar(o.progress) + `<small>${o.progress}% of current activity</small>` : ''}${o.ai ? '<small>✦ AI active in this assignment</small>' : ''}</div>${
+    `<div class="eyebrow">${human ? 'TEAM MEMBER' : 'AI INFRASTRUCTURE'}</div><div class="row"><h2>${esc(name(w))}</h2>${!end() ? `<details class="staff-menu"><summary aria-label="${human ? 'Employee' : 'Agent'} actions">⋯</summary><button data-action="releaseMember" data-id="${esc(id)}">${human ? 'Return to talent pool' : 'Deactivate agent'}</button></details>` : ''}</div><p>${esc(launched && !human && openRequestCount(id) && w.status === 'Idle' ? officeState(w).task : status(w))}</p><div class="panel"><small>Current task</small><h3>${f ? esc(f.name) : /Setting up|Maintaining/.test(w.status) ? esc(w.status) : 'No active task'}</h3>${o.progress != null ? bar(o.progress) + `<small>${o.progress}% of current activity</small>` : ''}${o.ai ? '<small>✦ AI active in this assignment</small>' : ''}</div>${
       human
         ? `<small>${money(BASE.workforce.roles[w.role].weekly_cost_cents / 100)} / week${w.releaseApprover ? ' · Authorized release approver' : ''}</small><div class="panel">${Object.entries(
             w.allocations,
@@ -625,10 +653,10 @@ function inspect(id) {
               ? `<div class="panel"><h3>Supervision requests</h3>${agentRequestsHtml(id)}</div>${coverageHtml(w.stage)}`
               : ''
           }`
-    }<button class="full" onclick="capacityDetails('${id}')">Actual capacity</button><button class="primary full" onclick="configureWorker('${id}')" ${end() ? 'disabled' : ''}>Configure ${human ? 'employee' : 'agent'}</button>`,
+    }<button class="full" data-action="capacityDetails" data-id="${esc(id)}">Actual capacity</button><button class="primary full" data-action="configureWorker" data-id="${esc(id)}" ${end() ? 'disabled' : ''}>Configure ${human ? 'employee' : 'agent'}</button>`,
   );
 }
-function releaseMember(id) {
+export function releaseMember(id) {
   let w = worker(id);
   if (!w) return;
   function release() {
@@ -646,16 +674,16 @@ function releaseMember(id) {
   if (end()) return;
   show(
     w.type === 'agent'
-      ? `<h2>Deactivate ${esc(name(w))}?</h2><p>Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.</p>${openRequestCount(id) ? `<p class="small">Its ${openRequestCount(id)} open supervision request${openRequestCount(id) > 1 ? 's are' : ' is'} withdrawn; that work returns to the queue for qualified people or agents.</p>` : ''}<button class="primary full" id="confirmRelease">Confirm deactivation</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`
-      : `<h2>Return ${esc(name(w))}?</h2><p>${launched ? 'Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.' : 'This employee will be removed from your team immediately.'}</p><button class="primary full" id="confirmRelease">Confirm removal</button><button class="full" onclick="returnToWorker('${id}')">Cancel</button>`,
+      ? `<h2>Deactivate ${esc(name(w))}?</h2><p>Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.</p>${openRequestCount(id) ? `<p class="small">Its ${openRequestCount(id)} open supervision request${openRequestCount(id) > 1 ? 's are' : ' is'} withdrawn; that work returns to the queue for qualified people or agents.</p>` : ''}<button class="primary full" id="confirmRelease">Confirm deactivation</button><button class="full" data-action="returnToWorker" data-id="${esc(id)}">Cancel</button>`
+      : `<h2>Return ${esc(name(w))}?</h2><p>${launched ? 'Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.' : 'This employee will be removed from your team immediately.'}</p><button class="primary full" id="confirmRelease">Confirm removal</button><button class="full" data-action="returnToWorker" data-id="${esc(id)}">Cancel</button>`,
   );
   $('confirmRelease').onclick = release;
 }
-function returnToWorker(id) {
+export function returnToWorker(id) {
   dialog.close();
   inspect(id);
 }
-function configureWorker(id, { focus = null } = {}) {
+export function configureWorker(id, { focus = null } = {}) {
   const w = worker(id);
   if (!w || end()) return;
   if (w.type !== 'human') return configureAgent(id);
@@ -867,7 +895,7 @@ function configureWorker(id, { focus = null } = {}) {
   if (focus) body.querySelector('.editor-focus')?.scrollIntoView({ block: 'center' });
 }
 
-function addAgent() {
+export function addAgent() {
   if (phase() < 3 || end() || agents().length >= BASE.agents.active_limit) return;
   show(
     `<h2>Activate autonomous agent</h2><label>Specialization<select id="agentStage">${opts([...BASE.project.stages, 'pm'])}</select></label><label>Function<select id="agentFn">${opts(['execution', 'verification'])}</select></label><p class="small">${money(BASE.economy.agent_active_tick_cents / 100)} per active hour plus ${money(BASE.economy.agent_compute_cents_per_hour / 100)} per compute hour. Review and supervision may require humans.</p><div id="agentCoverage"></div><button id="activate" class="primary full">Activate</button>`,
@@ -894,7 +922,7 @@ function addAgent() {
       dialog.close();
   };
 }
-function exportRun() {
+export function exportRun() {
   if (!end()) return;
   let data = {
     alias,
@@ -920,12 +948,59 @@ function exportRun() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$('join').onclick = init;
-$('close').onclick = () => dialog.close();
-$('settings').onclick = () => $('tools').classList.toggle('hidden');
-$('new').onclick = () => restartDialog(false);
-$('restart').onclick = () => restartDialog(true);
-function restartDialog(keep) {
+function bindControls() {
+  $('join').onclick = init;
+  $('close').onclick = () => dialog.close();
+  $('settings').onclick = () => $('tools').classList.toggle('hidden');
+  $('new').onclick = () => restartDialog(false);
+  $('restart').onclick = () => restartDialog(true);
+  $('play').onclick = () => {
+    if (timer) {
+      stop();
+      render();
+    } else start();
+  };
+  $('step').onclick = () => {
+    stop();
+    advance(1);
+  };
+  $('advance').onclick = () => {
+    stop();
+    advance((lab.tick < 120 ? 120 : lab.tick < 240 ? 240 : 480) - lab.tick);
+  };
+  $('speed').onchange = () => {
+    if (timer) start();
+  };
+  $('layoutToggle').onclick = () => {
+    gridMode = !gridMode;
+    $('office').classList.toggle('hidden', gridMode);
+    $('deskGrid').classList.toggle('hidden', !gridMode);
+    $('layoutToggle').textContent = gridMode ? 'Isometric office' : 'Desk grid';
+    $('quickLayout').textContent = $('layoutToggle').textContent;
+    $('quickLayout').setAttribute('aria-pressed', String(gridMode));
+    $('quickLayout').title = gridMode ? 'Switch to isometric office' : 'Switch to desk grid';
+    $('quickLayout').setAttribute('aria-label', $('quickLayout').title);
+  };
+  $('preset').onclick = () => {
+    if (humans().length || launched) return;
+    for (let w of SCENARIOS.scenarios.find(s => s.id === 'traditional_balanced').initial_workers) {
+      let id = 'H' + ++serial;
+      let allocations = {};
+      for (let [k, v] of Object.entries(w.allocations)) {
+        let base = k.replace('_review', '');
+        let key = w.allocations[base] ? base : k;
+        allocations[key] = (allocations[key] || 0) + v;
+      }
+      if (lab.command({ op: 'hire', ...w, id, allocations })) slots[slots.indexOf(null)] = id;
+    }
+    render();
+  };
+  $('addAgent').onclick = addAgent;
+  document
+    .querySelectorAll('[data-tab]')
+    .forEach(b => (b.onclick = () => switchTab(b.dataset.tab)));
+}
+export function restartDialog(keep) {
   stop();
   show(
     `<h2>${keep ? 'Restart project?' : 'New session?'}</h2><p>${keep ? 'Restore the team at launch and reset all progress.' : 'Discard this run and return to onboarding.'}</p><button id="confirmRestart" class="primary full">Confirm</button>`,
@@ -966,53 +1041,10 @@ function restartDialog(keep) {
     }
   };
 }
-$('play').onclick = () => {
-  if (timer) {
-    stop();
-    render();
-  } else start();
-};
-$('step').onclick = () => {
-  stop();
-  advance(1);
-};
-$('advance').onclick = () => {
-  stop();
-  advance((lab.tick < 120 ? 120 : lab.tick < 240 ? 240 : 480) - lab.tick);
-};
-$('speed').onchange = () => {
-  if (timer) start();
-};
-$('layoutToggle').onclick = () => {
-  gridMode = !gridMode;
-  $('office').classList.toggle('hidden', gridMode);
-  $('deskGrid').classList.toggle('hidden', !gridMode);
-  $('layoutToggle').textContent = gridMode ? 'Isometric office' : 'Desk grid';
-  $('quickLayout').textContent = $('layoutToggle').textContent;
-  $('quickLayout').setAttribute('aria-pressed', String(gridMode));
-  $('quickLayout').title = gridMode ? 'Switch to isometric office' : 'Switch to desk grid';
-  $('quickLayout').setAttribute('aria-label', $('quickLayout').title);
-};
-$('preset').onclick = () => {
-  if (humans().length || launched) return;
-  for (let w of SCENARIOS.scenarios.find(s => s.id === 'traditional_balanced').initial_workers) {
-    let id = 'H' + ++serial;
-    let allocations = {};
-    for (let [k, v] of Object.entries(w.allocations)) {
-      let base = k.replace('_review', '');
-      let key = w.allocations[base] ? base : k;
-      allocations[key] = (allocations[key] || 0) + v;
-    }
-    if (lab.command({ op: 'hire', ...w, id, allocations })) slots[slots.indexOf(null)] = id;
-  }
-  render();
-};
-$('addAgent').onclick = addAgent;
-document.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => switchTab(b.dataset.tab)));
 
-const originalRender = render;
-render = function () {
-  originalRender();
+// Project tab: live pipeline; team activity cards and recent milestones.
+function renderPipeline(prev) {
+  prev();
   if (!lab) return;
   let active = lab.features.filter(f => lab.tick >= (f.release_tick || 0)),
     future = lab.features.filter(f => lab.tick < (f.release_tick || 0));
@@ -1020,7 +1052,7 @@ render = function () {
     `<h2>Live delivery pipeline</h2><div class="pipeline"><div class="pipehead"><span>Feature</span>${['BA', 'Arch', 'Dev', 'QA', 'Release'].map(x => `<span>${x}</span>`).join('')}</div>${active
       .map(
         f =>
-          `<button class="piperow" onclick="featureDetails('${f.id}')"><span>${esc(f.name)}<small class="risk ${esc(f.risk)}">${esc(f.risk)} risk${BASE.governance.mandatory_human_approval_risk.includes(f.risk) ? ' · approval' : ''}</small></span>${BASE.project.stages
+          `<button class="piperow" data-action="featureDetails" data-id="${esc(f.id)}"><span>${esc(f.name)}<small class="risk ${esc(f.risk)}">${esc(f.risk)} risk${BASE.governance.mandatory_human_approval_risk.includes(f.risk) ? ' · approval' : ''}</small></span>${BASE.project.stages
             .map((k, i) => {
               return pipelineCell(f, i);
             })
@@ -1037,7 +1069,7 @@ render = function () {
   $('activityCards').innerHTML = humans()
     .map(
       w =>
-        `<button class="activitycard" onclick="inspect('${w.id}')"><b>${esc(name(w))}</b><small>${esc(pendingRelease.includes(w.id) ? 'Leaving next hour' : workerActivity(w))}</small></button>`,
+        `<button class="activitycard" data-action="inspect" data-id="${esc(w.id)}"><b>${esc(name(w))}</b><small>${esc(pendingRelease.includes(w.id) ? 'Leaving next hour' : workerActivity(w))}</small></button>`,
     )
     .join('');
   $('recent').innerHTML =
@@ -1050,7 +1082,7 @@ render = function () {
           `<div class="item"><small>Day ${Math.floor(e.tick / 8) + 1}</small>${esc(e.message)}</div>`,
       )
       .join('') || '<p class="small">No milestones or exceptions yet.</p>';
-};
+}
 function waitingKind(f) {
   if (lab.missingDependencies(f).length) return 'blocked';
   if (f.request) return 'context';
@@ -1063,7 +1095,7 @@ function waitingKind(f) {
   }
   return 'waiting';
 }
-function explain(f) {
+export function explain(f) {
   let missing = lab.missingDependencies(f);
   if (missing.length)
     return (
@@ -1105,7 +1137,8 @@ function workerActivity(w) {
   if (w.status === 'Idle') return 'Waiting · no eligible work available';
   return w.status;
 }
-function featureDetails(id) {
+export const featureDetails = extensible(baseFeatureDetails);
+function baseFeatureDetails(id) {
   let f = lab.features.find(x => x.id === id);
   show(
     `<h2>${esc(f.name)}</h2><p>${esc(f.released ? 'Released' : label(BASE.project.stages[f.stage]) + ' · ' + f.fn)}</p><p>${esc(f.released ? 'All required stages completed' : lab.missingDependencies(f).length ? explain(f) : f.worker && worker(f.worker) ? name(worker(f.worker)) : explain(f))}</p>${f.remaining !== null ? bar(100 * clamp(1 - f.remaining / Math.max(f.initialWork, 1e-9))) : ''}<p class="small">${esc(f.risk)} risk · ${f.value} business value${BASE.governance.mandatory_human_approval_risk.includes(f.risk) ? ' · Independent human release approval required' : ''}</p>`,
@@ -1213,12 +1246,11 @@ function pipelineCell(f, i) {
   return `<span class="cell ${state}" title="${esc(detail)}" aria-label="${esc(detail)}"><span class="cellfill" style="width:${pct}%"></span><span class="celltext">${txt}</span></span>`;
 }
 
-const processRender = render;
-render = function () {
-  processRender();
+function renderProcessLayer(prev) {
+  prev();
   if (!lab) return;
   renderProcess();
-};
+}
 function renderProcess() {
   let stats = lab.processStats;
   let active = Object.keys(BASE.process).filter(id => lab.processOn(id)).length;
@@ -1232,7 +1264,7 @@ function renderProcess() {
         progress = j ? 100 * (1 - j.remaining / d.setup) : 0,
         eligible = lab.workers.filter(w => lab.processEligible({ ...w, blocked: false }, d));
       let who = j?.owner ? worker(j.owner) : null;
-      return `<div class="panel process-card"><div class="row"><div><small>${esc(label(d.stage))}</small><h3>${esc(d.name)}</h3></div><span class="process-status ${isActive ? 'active' : j ? 'attention' : ''}">${esc(state)}</span></div><p>${esc(d.description)}</p><small>${Math.round(d.reduction * 100)}% less ${d.stage === 'pm' ? 'coordination demand' : 'modeled execution effort'} when operational${d.requires ? ' · Requires ' + esc(BASE.process[d.requires].name) : ''}</small>${j ? `<div style="margin-top:10px">${bar(progress)}<small>Setup ${Math.floor(progress)}%${who ? ' · ' + esc(name(who)) : ''}${j.active ? ' · Maintenance outstanding ' + j.maintenance.toFixed(1) + ' work units' : ''}</small></div>` : ''}<div class="process-costs"><div><small>Setup effort / cost</small><b>${d.setup} units · ${money(d.cost / 100)}</b></div><div><small>Weekly maintenance / cost</small><b>${d.maintenance} units · ${money(d.weekly / 100)}</b></div></div><small>${eligible.length ? 'Eligible: ' + eligible.map(w => esc(name(w))).join(', ') : 'Requires assigned ' + esc(label(d.stage === 'dev' ? 'deploy' : d.stage)) + ' execution capacity.'}</small>${!j ? `<button class="full" onclick="processDecision('${id}')" ${end() ? 'disabled' : ''}>Plan improvement</button>` : !j.active ? `<button class="full" onclick="act({op:'cancel_process',id:'${id}'})" ${end() ? 'disabled' : ''}>Cancel setup</button>` : ''}</div>`;
+      return `<div class="panel process-card"><div class="row"><div><small>${esc(label(d.stage))}</small><h3>${esc(d.name)}</h3></div><span class="process-status ${isActive ? 'active' : j ? 'attention' : ''}">${esc(state)}</span></div><p>${esc(d.description)}</p><small>${Math.round(d.reduction * 100)}% less ${d.stage === 'pm' ? 'coordination demand' : 'modeled execution effort'} when operational${d.requires ? ' · Requires ' + esc(BASE.process[d.requires].name) : ''}</small>${j ? `<div style="margin-top:10px">${bar(progress)}<small>Setup ${Math.floor(progress)}%${who ? ' · ' + esc(name(who)) : ''}${j.active ? ' · Maintenance outstanding ' + j.maintenance.toFixed(1) + ' work units' : ''}</small></div>` : ''}<div class="process-costs"><div><small>Setup effort / cost</small><b>${d.setup} units · ${money(d.cost / 100)}</b></div><div><small>Weekly maintenance / cost</small><b>${d.maintenance} units · ${money(d.weekly / 100)}</b></div></div><small>${eligible.length ? 'Eligible: ' + eligible.map(w => esc(name(w))).join(', ') : 'Requires assigned ' + esc(label(d.stage === 'dev' ? 'deploy' : d.stage)) + ' execution capacity.'}</small>${!j ? `<button class="full" data-action="processDecision" data-id="${esc(id)}" ${end() ? 'disabled' : ''}>Plan improvement</button>` : !j.active ? `<button class="full" data-action="cancelProcess" data-id="${esc(id)}" ${end() ? 'disabled' : ''}>Cancel setup</button>` : ''}</div>`;
     })
     .join('');
 }
@@ -1246,14 +1278,16 @@ function processDecision(id) {
   };
 }
 
-$('quickLayout').onclick = () => {
-  $('layoutToggle').click();
-  $('quickLayout').textContent = gridMode ? 'Isometric office' : 'Desk grid';
-};
+function bindQuickLayout() {
+  $('quickLayout').onclick = () => {
+    $('layoutToggle').click();
+    $('quickLayout').textContent = gridMode ? 'Isometric office' : 'Desk grid';
+  };
+}
 // Mobile-first shell: existing engine and desktop render remain untouched.
 const mobileMedia = matchMedia('(max-width:600px)');
 let agentView = false;
-function mobileDetails(id, title) {
+export function mobileDetails(id, title) {
   show(`<h2>${esc(title)}</h2>${$(id).innerHTML}`);
 }
 function mobileProcess(id) {
@@ -1262,12 +1296,8 @@ function mobileProcess(id) {
   ];
   if (card) {
     show(card.outerHTML);
-    let cancel = $('content').querySelector('button[onclick*=cancel_process]');
-    if (cancel) {
-      cancel.onclick = () => {
-        if (act({ op: 'cancel_process', id })) dialog.close();
-      };
-    }
+    let cancel = $('content').querySelector('button[data-action=cancelProcess]');
+    if (cancel) cancel.dataset.action = 'cancelProcessAndClose';
   }
 }
 function mobileButton(text, action) {
@@ -1283,86 +1313,88 @@ function mobileActions(id, items) {
   for (let [text, fn] of items) e.append(mobileButton(text, fn));
   return e;
 }
-$('officeView').prepend(
-  mobileActions('teamActions', [
-    [
-      'Workstations',
-      () => {
-        agentView = false;
-        syncMobileTeam();
-      },
-    ],
-    [
-      'AI agents',
-      () => {
-        if (phase() < 3) {
-          show('<h2>AI infrastructure</h2><p>Autonomous agents unlock in the third phase.</p>');
-          return;
-        }
-        agentView = true;
-        syncMobileTeam();
-      },
-    ],
-    [
-      'Activity',
-      () =>
-        show(
-          '<h2>Team activity</h2>' +
-            $('insight').innerHTML +
-            $('activityCards').innerHTML +
-            '<h3>Recent activity</h3>' +
-            $('recent').innerHTML,
-        ),
-    ],
-  ]),
-);
-function syncMobileTeam() {
+function buildMobileActions() {
+  $('officeView').prepend(
+    mobileActions('teamActions', [
+      [
+        'Workstations',
+        () => {
+          agentView = false;
+          syncMobileTeam();
+        },
+      ],
+      [
+        'AI agents',
+        () => {
+          if (phase() < 3) {
+            show('<h2>AI infrastructure</h2><p>Autonomous agents unlock in the third phase.</p>');
+            return;
+          }
+          agentView = true;
+          syncMobileTeam();
+        },
+      ],
+      [
+        'Activity',
+        () =>
+          show(
+            '<h2>Team activity</h2>' +
+              $('insight').innerHTML +
+              $('activityCards').innerHTML +
+              '<h3>Recent activity</h3>' +
+              $('recent').innerHTML,
+          ),
+      ],
+    ]),
+  );
+  $('projectView').append(
+    mobileActions('projectActions', [
+      [
+        'Blockers / queue',
+        () =>
+          show(
+            '<h2>Waiting work</h2>' +
+              (lab.features
+                .filter(f => !f.released && f.release_tick <= lab.tick && !f.worker)
+                .map(
+                  f =>
+                    `<button class="full" data-action="featureDetails" data-id="${esc(f.id)}">${esc(f.name)}<br><small>${esc(explain(f))}</small></button>`,
+                )
+                .join('') || '<p>No waiting work.</p>'),
+          ),
+      ],
+      [
+        'Scope / legend',
+        () =>
+          show(
+            '<h2>Pipeline legend</h2><p>✓ Completed · Blue: execution · Purple: review · Orange: rework · ◷ Waiting · 🔒 Dependency · ◆ Governance · ! Missing worker · ? Context · $ Budget · – Pending</p><h3>Upcoming scope</h3>' +
+              lab.features
+                .filter(f => f.release_tick > lab.tick)
+                .map(
+                  f =>
+                    `<div class="item">${esc(f.name)} · Week ${Math.floor(f.release_tick / 40) + 1}</div>`,
+                )
+                .join(''),
+          ),
+      ],
+    ]),
+  );
+  $('insightsView').append(
+    mobileActions('insightActions', [
+      ['All metrics', () => mobileDetails('report', 'Performance details')],
+      ['History', () => mobileDetails('history', 'Delivery history')],
+      ['Events', () => mobileDetails('events', 'Recent events')],
+    ]),
+  );
+}
+// Replaced by the integrated office (hybrid.js).
+export const syncMobileTeam = extensible(function () {
   document
     .querySelector('.officewrap')
     .classList.toggle('mobile-agents', agentView && phase() >= 3);
-}
-$('projectView').append(
-  mobileActions('projectActions', [
-    [
-      'Blockers / queue',
-      () =>
-        show(
-          '<h2>Waiting work</h2>' +
-            (lab.features
-              .filter(f => !f.released && f.release_tick <= lab.tick && !f.worker)
-              .map(
-                f =>
-                  `<button class="full" onclick="featureDetails('${f.id}')">${esc(f.name)}<br><small>${esc(explain(f))}</small></button>`,
-              )
-              .join('') || '<p>No waiting work.</p>'),
-        ),
-    ],
-    [
-      'Scope / legend',
-      () =>
-        show(
-          '<h2>Pipeline legend</h2><p>✓ Completed · Blue: execution · Purple: review · Orange: rework · ◷ Waiting · 🔒 Dependency · ◆ Governance · ! Missing worker · ? Context · $ Budget · – Pending</p><h3>Upcoming scope</h3>' +
-            lab.features
-              .filter(f => f.release_tick > lab.tick)
-              .map(
-                f =>
-                  `<div class="item">${esc(f.name)} · Week ${Math.floor(f.release_tick / 40) + 1}</div>`,
-              )
-              .join(''),
-        ),
-    ],
-  ]),
-);
-$('insightsView').append(
-  mobileActions('insightActions', [
-    ['All metrics', () => mobileDetails('report', 'Performance details')],
-    ['History', () => mobileDetails('history', 'Delivery history')],
-    ['Events', () => mobileDetails('events', 'Recent events')],
-  ]),
-);
-const mobileRender = render;
-render = function () {
-  mobileRender();
+});
+function renderMobile(prev) {
+  prev();
   if (!lab) return;
   syncMobileTeam();
   let compact = document.createElement('div');
@@ -1392,14 +1424,17 @@ render = function () {
     .join(' ');
   chart.innerHTML = `<small>Cumulative releases</small><svg viewBox="0 0 280 65" aria-label="Cumulative released features"><path d="M8 8 V58 H272" fill="none" stroke="#64748b"/><polyline points="8,58 ${pts}" fill="none" stroke="#76d7b5" stroke-width="2"/></svg>`;
   $('report').append(chart);
-};
-let projectPage = 0;
-const pageControl = mobileButton('Next features', () => {
-  projectPage = 1 - projectPage;
-  syncProjectPage();
-});
-pageControl.className = 'page-control';
-$('projectActions').prepend(pageControl);
+}
+let projectPage = 0,
+  pageControl;
+function buildPageControl() {
+  pageControl = mobileButton('Next features', () => {
+    projectPage = 1 - projectPage;
+    syncProjectPage();
+  });
+  pageControl.className = 'page-control';
+  $('projectActions').prepend(pageControl);
+}
 function syncProjectPage() {
   let pipe = $('backlog').querySelector('.pipeline');
   if (!pipe) return;
@@ -1410,15 +1445,14 @@ function syncProjectPage() {
   pageControl.hidden = n <= 5;
   pageControl.textContent = projectPage ? '‹ Features 1–5' : 'Features 6–' + n + ' ›';
 }
-const fixedRender = render;
-render = function () {
-  fixedRender();
+function renderProjectPage(prev) {
+  prev();
   if (lab) syncProjectPage();
-};
+}
 // Desktop contextual panels reuse the existing detail builders and commands.
-const desktopMedia = matchMedia('(min-width:601px)');
-let selectedWorker = null,
-  selectedFeature = null,
+export const desktopMedia = matchMedia('(min-width:601px)');
+export let selectedWorker = null;
+let selectedFeature = null,
   selectedProcess = 'ci',
   selectedLog = 'events';
 function desktopPanel(id, parent) {
@@ -1428,39 +1462,38 @@ function desktopPanel(id, parent) {
   parent.append(el);
   return el;
 }
-const workerSide = desktopPanel(
-  'desktopWorker',
-  document.querySelector('#officeView .layout>div:nth-child(2)'),
-);
-workerSide.parentNode.prepend(workerSide);
-const featureSide = desktopPanel('desktopFeature', $('projectView'));
-const processSide = desktopPanel('desktopProcess', $('processView'));
-const insightSide = desktopPanel('desktopInsights', $('insightsView'));
-const actualInspect = inspect,
-  actualFeatureDetails = featureDetails;
-function captureDetails(fn, id) {
-  const originalShow = show;
-  let html = '';
-  try {
-    show = s => {
-      html = s;
-    };
-    fn(id);
-  } finally {
-    show = originalShow;
-  }
-  return html;
+let workerSide, featureSide, processSide, insightSide;
+function buildDesktopPanels() {
+  workerSide = desktopPanel(
+    'desktopWorker',
+    document.querySelector('#officeView .layout>div:nth-child(2)'),
+  );
+  workerSide.parentNode.prepend(workerSide);
+  featureSide = desktopPanel('desktopFeature', $('projectView'));
+  processSide = desktopPanel('desktopProcess', $('processView'));
+  insightSide = desktopPanel('desktopInsights', $('insightsView'));
 }
-inspect = function (id) {
-  if (!desktopMedia.matches || dialog.open) return actualInspect(id);
+// Runs a dialog builder and returns the markup it would show.
+function captureDetails(fn, id) {
+  const outer = captured;
+  captured = { html: '' };
+  try {
+    fn(id);
+    return captured.html;
+  } finally {
+    captured = outer;
+  }
+}
+function inspectDesktop(prev, id) {
+  if (!desktopMedia.matches || dialog.open) return prev(id);
   selectedWorker = id;
   renderDesktop();
-};
-featureDetails = function (id) {
-  if (!desktopMedia.matches || dialog.open) return actualFeatureDetails(id);
+}
+function featureDetailsDesktop(prev, id) {
+  if (!desktopMedia.matches || dialog.open) return prev(id);
   selectedFeature = id;
   renderDesktop();
-};
+}
 function renderDesktop() {
   if (!lab || !desktopMedia.matches) return;
   const w = selectedWorker && worker(selectedWorker);
@@ -1469,7 +1502,7 @@ function renderDesktop() {
   const changed = workerSide.dataset.worker !== (w?.id || '');
   const menuOpen = workerSide.querySelector('.staff-menu')?.open;
   const markup = w
-    ? captureDetails(actualInspect, w.id)
+    ? captureDetails(baseInspect, w.id)
     : '<h2>Team management</h2><p>Select a workstation or team member to inspect and configure responsibilities.</p>';
   if (workerSide._markup !== markup) {
     workerSide.innerHTML = markup;
@@ -1482,13 +1515,13 @@ function renderDesktop() {
   let f = lab.features.find(x => x.id === selectedFeature);
   if (!f) f = lab.features.find(x => !x.released && x.release_tick <= lab.tick) || lab.features[0];
   featureSide.innerHTML =
-    (f ? captureDetails(actualFeatureDetails, f.id) : '') +
+    (f ? captureDetails(baseFeatureDetails, f.id) : '') +
     '<h3>Waiting work</h3>' +
     (lab.features
       .filter(x => !x.released && x.release_tick <= lab.tick && !x.worker)
       .map(
         x =>
-          `<button class="full" onclick="featureDetails('${x.id}')"><b>${esc(x.name)}</b><br><small>${esc(explain(x))}</small></button>`,
+          `<button class="full" data-action="featureDetails" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><br><small>${esc(explain(x))}</small></button>`,
       )
       .join('') || '<p>No waiting work.</p>') +
     '<h3>Upcoming scope</h3>' +
@@ -1520,15 +1553,56 @@ function renderDesktop() {
         : $('processCards').querySelectorAll('.process-card')[ids.indexOf(selectedProcess)]
             ?.outerHTML || '';
   insightSide.innerHTML =
-    '<div class="row"><h2>Delivery details</h2><div><button onclick="selectedLog=\'history\';renderDesktop()">History</button> <button onclick="selectedLog=\'events\';renderDesktop()">Events</button></div></div><div id="desktopLog">' +
+    '<div class="row"><h2>Delivery details</h2><div><button data-action="desktopLog" data-log="history">History</button> <button data-action="desktopLog" data-log="events">Events</button></div></div><div id="desktopLog">' +
     $(selectedLog).innerHTML +
     '</div>';
 }
-const desktopRender = render;
-render = function () {
-  desktopRender();
+function renderDesktopLayer(prev) {
+  prev();
   renderDesktop();
-};
-desktopMedia.addEventListener('change', () => {
-  if (lab) render();
+}
+
+// Replaces the inline onclick code of generated markup (see actions.js).
+registerActions({
+  editDesk: d => editDesk(Number(d.desk)),
+  hireRole: d => hireRole(Number(d.desk), d.role),
+  inspect: d => inspect(d.id),
+  releaseMember: d => releaseMember(d.id),
+  returnToWorker: d => returnToWorker(d.id),
+  capacityDetails: d => capacityDetails(d.id),
+  configureWorker: d => configureWorker(d.id),
+  featureDetails: d => featureDetails(d.id),
+  processDecision: d => processDecision(d.id),
+  enableKnowledge: () => act({ op: 'enable_knowledge' }),
+  cancelProcess: d => act({ op: 'cancel_process', id: d.id }),
+  // The cancel button copied into the mobile process dialog also closes it.
+  cancelProcessAndClose: d => {
+    if (act({ op: 'cancel_process', id: d.id })) dialog.close();
+  },
+  exportRun: () => exportRun(),
+  desktopLog: d => {
+    selectedLog = d.log;
+    renderDesktop();
+  },
 });
+
+// Startup, in the order the pre-module script ran it.
+export function setupApp() {
+  $('randomName').onclick = randomUnitName;
+  randomUnitName();
+  bindControls();
+  render.extend(renderPipeline);
+  render.extend(renderProcessLayer);
+  bindQuickLayout();
+  buildMobileActions();
+  render.extend(renderMobile);
+  buildPageControl();
+  render.extend(renderProjectPage);
+  buildDesktopPanels();
+  inspect.extend(inspectDesktop);
+  featureDetails.extend(featureDetailsDesktop);
+  render.extend(renderDesktopLayer);
+  desktopMedia.addEventListener('change', () => {
+    if (lab) render();
+  });
+}

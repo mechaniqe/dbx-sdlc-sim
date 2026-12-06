@@ -34,17 +34,17 @@ with sync_playwright() as p:
         assert page.locator('input[name=owner-dev][value=peer]').is_checked()
         page.click('#saveEmployee')
         assert page.evaluate(
-            "worker(slots[0]).allocations.dev===1 && worker(slots[0]).review.dev.owner==='peer'"
+            "__sdlc.worker(__sdlc.slots[0]).allocations.dev===1 && __sdlc.worker(__sdlc.slots[0]).review.dev.owner==='peer'"
         )
         scope.get_by_role('button', name='Configure employee').click()
         page.locator('[data-duty=dev]').uncheck()
         page.click('#cancelEmployee')
-        assert page.evaluate('worker(slots[0]).allocations.dev===1')
+        assert page.evaluate('__sdlc.worker(__sdlc.slots[0]).allocations.dev===1')
         if w < 600:
             page.click('#close')
-        page.evaluate('advance(120)')
+        page.evaluate('__sdlc.advance(120)')
         page.click('#ack')
-        page.evaluate('inspect(slots[0])')
+        page.evaluate('__sdlc.inspect(__sdlc.slots[0])')
         scope.get_by_role('button', name='Configure employee').click()
         page.locator('[data-editor-tab=style]').click()
         page.locator('[data-expand=dev]').click()
@@ -53,7 +53,7 @@ with sync_playwright() as p:
         page.screenshot(path=f'{OUT}/sdlc_editor_0105_{w}.png')
         page.click('#saveEmployee')
         assert page.evaluate(
-            "worker(slots[0]).exec.dev==='assisted' && worker(slots[0]).review.dev.method==='assisted'"
+            "__sdlc.worker(__sdlc.slots[0]).exec.dev==='assisted' && __sdlc.worker(__sdlc.slots[0]).review.dev.method==='assisted'"
         )
         assert not errors, errors
         print('PASS', w, h, flush=True)

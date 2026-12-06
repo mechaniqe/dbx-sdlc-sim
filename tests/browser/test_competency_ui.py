@@ -19,7 +19,7 @@ with sync_playwright() as p:
         page.locator('#hireAlloc [data-check=dev]').check()
         page.locator('#hireAlloc [data-check=qa]').check()
         page.locator('#confirmHire').click()
-        assert page.evaluate('Object.keys(lab.workers[0].allocations).length') == 3
+        assert page.evaluate('Object.keys(__sdlc.lab.workers[0].allocations).length') == 3
         page.locator('#settings').click()
         page.locator('#advance').click()
         if page.locator('dialog').is_visible():

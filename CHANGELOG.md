@@ -5,6 +5,48 @@ Newest first. Versions are the playable single-player build. "Engine unchanged" 
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.12: Toolchain migration, stage 1 (Vite and ES modules)
+
+No behavior, mechanics or UI changes. Config and scenarios unchanged (1.2.0); `engine.js` changed
+only its export statement. Fingerprint unchanged (`52700b99…`); every key screen matches its
+baseline in Chromium, Firefox and WebKit.
+
+- **Visual baselines (step 0, captured from the v0.10.11 build before the migration):**
+  `test_visual.py` drives the game through the UI only and compares 24 screens per viewport
+  (1366×768, 390×844) with committed baselines per browser engine: intro, office and desk grid in
+  each phase, inspector, all tabs, both announcements, agent activation, the five Insights dialogs,
+  final report. For this, the browser tests put the page in test mode
+  (`window.__sdlcTestMode`), where random unit names come from a fixed seed. Presentation only:
+  without the flag names stay random, and simulation state is untouched.
+- **Build:** Vite with `vite-plugin-singlefile` (`vite.config.js`). The output is still one offline,
+  unminified file, `dist/SDLC_Single_Player_v<VERSION>.html`. `python tools/build.py` is now a thin
+  wrapper around `vite build` (`npm run build`), so `tools/check.py` is unchanged. `npm install` is
+  now needed to build, not just to format.
+- **ES modules:** every `src/*.js` file has explicit imports and exports. `BASE` and `SCENARIOS`
+  are JSON imports, and `assets.js` exports `OFFICE_ASSETS` (`render_assets.py` writes the export;
+  new `--manifest-only` regenerates it from the committed sprites). The inline styles moved from
+  `app.html` to `app.css` and `unit_name.css`, which load in the old cascade order; the inlined CSS
+  is identical apart from whitespace. New `main.js` runs each UI module's `setup…()` in the old
+  script order. Layers that used to reassign globals (`render`, `inspect`, `featureDetails`,
+  `showPerformance`, `capacityDetail(s)`, `feedbackSummary`, `syncMobileTeam`, the temporary
+  `show` capture) now call `extend()` from `hooks.js`, in the same order.
+- **Event delegation:** the 50 inline handler attributes in generated markup (48 `onclick`, 2
+  `onkeydown`) are now `data-action` attributes, dispatched by one document listener
+  (`actions.js`). SVG desks and agent racks still respond to Enter and Space.
+- **Debug surface:** `window.__sdlc` (`debug.js`) is the only way the browser tests reach game
+  state (`lab`, `slots`, `advance()`, …); there are no page globals any more.
+- **Node:** `package.json` has `"type": "module"`. The engine tests and `tools/fingerprint.js` are
+  ES modules (the fingerprint also accepts a CommonJS engine). New `research/package.json` keeps the
+  frozen research scripts runnable as CommonJS. Requires Node 22.12+ (Vite 8).
+- **Tests:** new `test_actions.py` covers each kind of delegated control, keyboard activation of
+  desks and racks, and checks that no inline `on*` attribute remains. All browser tests use
+  `window.__sdlc`. Full check 21/21 in Chromium; browser suite 12/12 in Firefox and WebKit.
+- **Known issue (06_QA):** WebKit on Windows occasionally stops delivering animation frames, and a
+  Playwright click then times out (`test_playthrough.py`, roughly one run of 10–15). Builds before
+  and after the migration fail at the same rate; rerun the failed test.
+- Specs: 00, 03, 06, 09 (the Vite + TypeScript migration now comes before more game logic, not
+  after v0.11); version headers of 01, 02, 04, 05, 07.
+
 ## v0.10.11: Release validation, part 1
 
 Engine and config unchanged; fingerprint unchanged.

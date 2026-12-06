@@ -27,7 +27,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(300)
         before = col.evaluate('(e)=>e.scrollTop')
         assert before > 0, (w, h, before, col.evaluate('(e)=>[e.scrollHeight,e.clientHeight]'))
-        page.evaluate('render()')
+        page.evaluate('__sdlc.render()')
         assert col.evaluate('(e)=>e.scrollTop') == before
         side.get_by_role('button', name='Configure employee').click()
         assert page.locator('dialog').get_by_text('Return to talent pool', exact=True).count() == 0

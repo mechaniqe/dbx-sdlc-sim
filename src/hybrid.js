@@ -1,41 +1,63 @@
 // Integrated office: four agent devices share the existing room.
-const wrap = document.querySelector('.officewrap'),
+import BASE from './config/balance_config.json';
+import {
+  $,
+  agents,
+  esc,
+  humans,
+  inspect,
+  lab,
+  name,
+  phase,
+  render,
+  selectedWorker,
+  setSelectedWorker,
+  slots,
+  syncMobileTeam,
+  worker,
+} from './app.js';
+import { officeState, officeStates, refreshOffice, selectRack } from './office.js';
+
+let wrap, workspace, linkLayer, relation;
+function buildWorkspace() {
+  wrap = document.querySelector('.officewrap');
   workspace = document.createElement('div');
-workspace.id = 'hybridWorkspace';
-const humanZone = document.createElement('div');
-humanZone.id = 'humanZone';
-$('office').before(workspace);
-workspace.append(humanZone);
-humanZone.append($('office'), $('deskGrid'));
-workspace.after($('officeStatus'));
-const linkLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-linkLayer.id = 'hybridLinks';
-linkLayer.setAttribute('aria-hidden', 'true');
-workspace.append(linkLayer);
-const relation = document.createElement('div');
-relation.id = 'hybridRelation';
-relation.hidden = true;
-workspace.after(relation);
-const actions = $('teamActions');
-while (actions.children.length > 1) actions.firstChild.remove();
-const activity = actions.firstElementChild;
-activity.title = 'Activity';
-activity.setAttribute('aria-label', 'Activity');
-activity.innerHTML =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>';
-wrap.append(actions);
+  workspace.id = 'hybridWorkspace';
+  const humanZone = document.createElement('div');
+  humanZone.id = 'humanZone';
+  $('office').before(workspace);
+  workspace.append(humanZone);
+  humanZone.append($('office'), $('deskGrid'));
+  workspace.after($('officeStatus'));
+  linkLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  linkLayer.id = 'hybridLinks';
+  linkLayer.setAttribute('aria-hidden', 'true');
+  workspace.append(linkLayer);
+  relation = document.createElement('div');
+  relation.id = 'hybridRelation';
+  relation.hidden = true;
+  workspace.after(relation);
+  const actions = $('teamActions');
+  while (actions.children.length > 1) actions.firstChild.remove();
+  const activity = actions.firstElementChild;
+  activity.title = 'Activity';
+  activity.setAttribute('aria-label', 'Activity');
+  activity.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>';
+  wrap.append(actions);
+}
 let hybridLab = null;
-syncMobileTeam = function () {
+function syncHybridTeam() {
   if (!lab) return;
   if (hybridLab !== lab) {
     hybridLab = lab;
-    selectedWorker = null;
+    setSelectedWorker(null);
   }
   wrap.classList.remove('mobile-agents', 'hybrid-unlocked');
   wrap.dataset.hybrid = 'overview';
   $('agentPanel').classList.add('hidden');
   $('quickLayout').hidden = false;
-};
+}
 function activeRelations() {
   return lab.features
     .filter(
@@ -64,7 +86,7 @@ function nodeFor(w) {
       ? $('scene').querySelectorAll('.office-desk')[slots.indexOf(w.id)]
       : $('scene').querySelectorAll('.server-slot')[agents().indexOf(w)];
 }
-function refreshHybrid() {
+export function refreshHybrid() {
   if (!lab) return;
   syncMobileTeam();
   if (phase() >= 3) {
@@ -139,23 +161,25 @@ function refreshHybrid() {
     linkLayer.innerHTML += `<path d="M${x} ${y} Q${(x + X) / 2} ${Math.min(y, Y) - 12} ${X} ${Y}" fill="none" stroke="#c4a5ff" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${X}" cy="${Y}" r="4" fill="#c4a5ff"/>`;
   }
 }
-const prevHybridRender = render;
-render = function () {
-  prevHybridRender();
-  refreshHybrid();
-};
-const prevHybridInspect = inspect;
-inspect = function (id) {
-  selectedWorker = id;
-  prevHybridInspect(id);
-  refreshOffice();
-  refreshHybrid();
-};
-const prevLayout = $('layoutToggle').onclick;
-$('layoutToggle').onclick = () => {
-  prevLayout();
-  refreshHybrid();
-};
-window.addEventListener('resize', () => {
-  if (lab) refreshHybrid();
-});
+export function setupHybrid() {
+  buildWorkspace();
+  syncMobileTeam.extend(syncHybridTeam);
+  render.extend(prev => {
+    prev();
+    refreshHybrid();
+  });
+  inspect.extend((prev, id) => {
+    setSelectedWorker(id);
+    prev(id);
+    refreshOffice();
+    refreshHybrid();
+  });
+  const prevLayout = $('layoutToggle').onclick;
+  $('layoutToggle').onclick = () => {
+    prevLayout();
+    refreshHybrid();
+  };
+  window.addEventListener('resize', () => {
+    if (lab) refreshHybrid();
+  });
+}

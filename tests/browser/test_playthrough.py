@@ -53,7 +53,7 @@ def hire_team(page):
         if approver:
             page.locator('#releaseApprover').check()
         page.click('#confirmHire')
-    assert page.evaluate('humans().length') == len(TEAM)
+    assert page.evaluate('__sdlc.humans().length') == len(TEAM)
 
 
 def worker_scope(page, desk, wide):
@@ -83,7 +83,7 @@ def selective_ai(page, wide):
     # Developers execute with AI assistance; their peer review stays human.
     for desk in (3, 4):
         configure_employee(page, desk, wide, style=('dev', 'assisted', 'human'))
-    devs = page.evaluate("humans().filter(w=>w.role==='dev').map(w=>w.exec.dev)")
+    devs = page.evaluate("__sdlc.humans().filter(w=>w.role==='dev').map(w=>w.exec.dev)")
     assert devs == ['assisted', 'assisted'], devs
 
 
@@ -93,7 +93,7 @@ def governed_hybrid(page, wide):
     page.click('[data-tab=process]')
     page.locator('#processView button:visible', has_text='Shared knowledge').first.click()
     page.locator('button:visible', has_text='Enable knowledge base').click()
-    assert page.evaluate('lab.knowledge.enabled')
+    assert page.evaluate('__sdlc.lab.knowledge.enabled')
     close_dialog(page)
     configure_employee(page, 1, wide, duties=['knowledge'])
     configure_employee(page, 2, wide, duties=['supervision'])
@@ -103,15 +103,15 @@ def governed_hybrid(page, wide):
     page.select_option('#agentStage', 'dev')
     assert page.locator('#agentCoverage .coverage').get_attribute('data-coverage') == 'ok'
     page.click('#activate')
-    agent = page.evaluate('agents()[0].id')
-    page.evaluate(f"inspect('{agent}')")
+    agent = page.evaluate('__sdlc.agents()[0].id')
+    page.evaluate(f"__sdlc.inspect('{agent}')")
     page.click('text=Configure agent')
     page.locator('input[name=owner][value=peer]').check()
     page.locator('input[name=method][value=human]').check()
     page.click('#saveAgent')
     close_dialog(page)
     page.click('#quickLayout')
-    assert page.evaluate(f"worker('{agent}').review.dev.owner") == 'peer'
+    assert page.evaluate(f"__sdlc.worker('{agent}').review.dev.owner") == 'peer'
 
 
 STRATEGIES = {
@@ -131,8 +131,8 @@ def check_milestone(page, label):
         assert page.locator('dialog[open]').inner_text().strip(), (label, name)
         page.click('#close')
     unexplained = page.evaluate(
-        """lab.features.filter(f => !f.released && f.release_tick <= lab.tick)
-             .filter(f => !String(fstatus(f) || '').trim() || !String(explain(f) || '').trim())
+        """__sdlc.lab.features.filter(f => !f.released && f.release_tick <= __sdlc.lab.tick)
+             .filter(f => !String(__sdlc.fstatus(f) || '').trim() || !String(__sdlc.explain(f) || '').trim())
              .map(f => f.id)"""
     )
     assert not unexplained, (label, unexplained)
@@ -161,19 +161,19 @@ with sync_playwright() as p:
                 for _ in range(3):
                     tool(page, '#step')
                 tool(page, '#advance')
-                assert page.evaluate('lab.tick') == target, (strategy, target)
+                assert page.evaluate('__sdlc.lab.tick') == target, (strategy, target)
                 if target < 480:
                     page.click('#ack')
                     close_dialog(page)
                     close_tools(page)
                     check_milestone(page, f'{strategy}@{target}')
-                    phase = page.evaluate('phase()')
+                    phase = page.evaluate('__sdlc.phase()')
                     if phase in steps:
                         steps[phase](page, wide)
-                phases.append(page.evaluate('({tick: lab.tick, ...lab.metrics()})'))
+                phases.append(page.evaluate('({tick: __sdlc.lab.tick, ...__sdlc.lab.metrics()})'))
 
             # Final evaluation and latent defects revealed only now.
-            assert page.evaluate('end()')
+            assert page.evaluate('__sdlc.end()')
             assert page.locator('#insightsView').is_visible()
             assert 'Final evaluation' in page.locator('#report').inner_text()
             check_milestone(page, f'{strategy}@end')
@@ -187,9 +187,11 @@ with sync_playwright() as p:
             # Restart restores the launch team; new run returns to onboarding.
             tool(page, '#restart')
             page.click('#confirmRestart')
-            assert page.evaluate('lab.tick') == 0 and page.evaluate('humans().length') == len(TEAM)
+            assert page.evaluate('__sdlc.lab.tick') == 0 and page.evaluate(
+                '__sdlc.humans().length'
+            ) == len(TEAM)
             assert page.evaluate(
-                "humans().filter(w=>w.role==='dev').map(w=>w.exec.dev||'manual')"
+                "__sdlc.humans().filter(w=>w.role==='dev').map(w=>w.exec.dev||'manual')"
             ) == [
                 'manual',
                 'manual',

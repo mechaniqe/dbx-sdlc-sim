@@ -1,5 +1,5 @@
 // Pure presentation analytics; no scheduling or balancing changes.
-function insightModel(l) {
+export function insightModel(l) {
   const m = l.metrics(),
     t = l.tick,
     deadline = l.c.time.deadline_tick,
@@ -58,10 +58,9 @@ function insightModel(l) {
     phases,
   };
 }
-if (typeof module !== 'undefined') module.exports = { insightModel };
 
 // Reference competency, not realized performance (AI/process/context effects excluded).
-function competencyModel(l, week = null, workerId = null) {
+export function competencyModel(l, week = null, workerId = null) {
   const bands = { primary: 0, secondary: 0, low: 0 },
     workers = [],
     stages = {},
@@ -122,4 +121,3 @@ function competencyModel(l, week = null, workerId = null) {
     warning: totals.hours >= 8 && share(bands.low) >= 25,
   };
 }
-if (typeof module !== 'undefined') module.exports.competencyModel = competencyModel;

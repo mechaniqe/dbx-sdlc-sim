@@ -1,5 +1,35 @@
 // Presentation-only: statuses are sampled from the last simulated hour.
-const officeStates = {
+import BASE from './config/balance_config.json';
+import { registerActions } from './actions.js';
+import {
+  $,
+  addAgent,
+  agents,
+  dialog,
+  editDesk,
+  end,
+  esc,
+  humans,
+  inspect,
+  iso,
+  label,
+  lab,
+  launched,
+  name,
+  phase,
+  poly,
+  render,
+  selectedWorker,
+  slots,
+  timer,
+  worker,
+} from './app.js';
+import { OFFICE_ASSETS } from './assets.js';
+import { clamp } from './engine.js';
+import { refreshHybrid } from './hybrid.js';
+import { openRequestCount } from './supervision.js';
+
+export const officeStates = {
   vacant: ['Vacant', '#93a7b7', '+'],
   ready: ['Ready', '#a9c0d3', '○'],
   idle: ['Idle', '#a9b8c6', 'Ⅱ'],
@@ -13,7 +43,7 @@ const officeStates = {
   approval: ['Approving', '#d5b4ff', '◆'],
   context: ['Context work', '#64dfc1', '?'],
 };
-function officeState(w) {
+export function officeState(w) {
   if (!w) return { key: 'vacant', task: 'Hire employee' };
   if (!launched) return { key: 'ready', task: 'Ready for launch' };
   const s = w.status || 'Idle',
@@ -74,7 +104,7 @@ function officeRoom() {
     `<defs><radialGradient id="deskGlow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`
   );
 }
-function officeActive(o) {
+export function officeActive(o) {
   return [
     'execute',
     'review',
@@ -116,7 +146,7 @@ function desk(i) {
     o = officeState(w),
     [title, c, symbol] = officeStates[o.key],
     selected = w && selectedWorker === w.id;
-  let s = `<g class="desk office-desk ${o.ai ? 'ai-working' : ''}" data-state="${o.key}" tabindex="0" role="button" aria-label="${esc(w ? name(w) + ', ' + title + ', ' + o.task + (o.stage ? ', ' + o.stage : '') : 'Vacant desk ' + (i + 1) + ', hire employee')}" onclick="editDesk(${i});refreshOffice();if(typeof refreshHybrid==='function')refreshHybrid()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editDesk(${i});refreshOffice();if(typeof refreshHybrid==='function')refreshHybrid()}">`;
+  let s = `<g class="desk office-desk ${o.ai ? 'ai-working' : ''}" data-state="${o.key}" tabindex="0" role="button" aria-label="${esc(w ? name(w) + ', ' + title + ', ' + o.task + (o.stage ? ', ' + o.stage : '') : 'Vacant desk ' + (i + 1) + ', hire employee')}" data-action="desk" data-desk="${i}">`;
   s += poly(
     [
       [x - 8, y - 8, 0],
@@ -191,7 +221,12 @@ function desk(i) {
   s += `<g class="desk-tag"><title>${esc(detail)}</title><rect x="${lx - width / 2}" y="${ly - 1}" width="${width}" height="${w ? 22 : 20}" rx="5" fill="#101b27" fill-opacity=".94" stroke="${selected ? '#fff2b8' : c}" stroke-width="${selected ? 1.6 : 0.7}"/><text x="${lx}" y="${ly + 13}" text-anchor="middle" font-size="${w ? 12 : 17}" font-weight="750" fill="${c}">${esc(w ? officeRole[w.role] + ' ' + symbol : symbol)}</text>${o.progress != null ? `<rect x="${lx - 18}" y="${ly + 17}" width="36" height="3" rx="1" fill="#3a4d60"/><rect x="${lx - 18}" y="${ly + 17}" width="${(36 * o.progress) / 100}" height="3" rx="1" fill="${c}"/>` : ''}</g></g>`;
   return s;
 }
-function refreshOffice() {
+function openDesk(i) {
+  editDesk(i);
+  refreshOffice();
+  refreshHybrid();
+}
+export function refreshOffice() {
   if (!lab) return;
   let scene = $('scene');
   let rackFocus = scene.contains(document.activeElement)
@@ -217,11 +252,7 @@ function refreshOffice() {
     g.setAttribute('data-desk', i);
     g.style.pointerEvents = 'auto';
     g.style.cursor = 'pointer';
-    g.addEventListener('click', () => {
-      editDesk(i);
-      refreshOffice();
-      if (typeof refreshHybrid === 'function') refreshHybrid();
-    });
+    g.addEventListener('click', () => openDesk(i));
     scene.append(g);
   }
   if (focused >= 0) scene.querySelectorAll('.office-desk')[focused]?.focus({ preventScroll: true });
@@ -284,13 +315,13 @@ function refreshOffice() {
     });
 }
 let agentListMode = false;
-function selectRack(i) {
+export function selectRack(i) {
   let w = agents()[i];
   if (w) {
     inspect(w.id);
     if (!dialog.open) {
       refreshServerRoom();
-      if (typeof refreshHybrid === 'function') refreshHybrid();
+      refreshHybrid();
     }
   } else if (phase() >= 3 && !$('addAgent').disabled) addAgent();
 }
@@ -313,7 +344,7 @@ function integratedRacks() {
         ' ' +
         symbol
       : '+';
-    s += `<g class="server-slot ${officeActive(o) ? 'rack-active' : ''}" data-state="${o.key}" data-rack="${i}" tabindex="0" role="button" aria-label="${esc(detail)}" onclick="selectRack(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRack(${i})}"><title>${esc(detail)}</title>`;
+    s += `<g class="server-slot ${officeActive(o) ? 'rack-active' : ''}" data-state="${o.key}" data-rack="${i}" tabindex="0" role="button" aria-label="${esc(detail)}" data-action="selectRack"><title>${esc(detail)}</title>`;
     s += poly(
       [
         [x - 20, y - 18, 0],
@@ -336,12 +367,19 @@ function integratedRacks() {
   return s;
 }
 function refreshServerRoom() {} // no separate server room
-const officeSummary = document.createElement('div');
-officeSummary.id = 'officeStatus';
-$('office').after(officeSummary);
-const officeRender = render;
-render = function () {
-  officeRender();
-  refreshOffice();
-  refreshServerRoom();
-};
+
+registerActions({
+  desk: d => openDesk(Number(d.desk)),
+  selectRack: d => selectRack(Number(d.rack)),
+});
+
+export function setupOffice() {
+  const officeSummary = document.createElement('div');
+  officeSummary.id = 'officeStatus';
+  $('office').after(officeSummary);
+  render.extend(prev => {
+    prev();
+    refreshOffice();
+    refreshServerRoom();
+  });
+}

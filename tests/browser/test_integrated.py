@@ -13,7 +13,7 @@ with sync_playwright() as p:
         page.click('#join')
         assert page.locator('#scene .server-slot').count() == 0
         page.evaluate(
-            """() => {for(let role of ['pm','ba','tech_lead','dev','qa']){let id='H'+(++serial);let key={tech_lead:'arch'}[role]||role;lab.command({op:'hire',id,role,allocations:{[key]:100}});slots[slots.indexOf(null)]=id;}render();advance(240);if(lab.tick<240)advance(240-lab.tick);if(dialog.open)dialog.close();render()}"""
+            """() => {for(let role of ['pm','ba','tech_lead','dev','qa']){let id='H'+(++__sdlc.serial);let key={tech_lead:'arch'}[role]||role;__sdlc.lab.command({op:'hire',id,role,allocations:{[key]:100}});__sdlc.slots[__sdlc.slots.indexOf(null)]=id;}__sdlc.render();__sdlc.advance(240);if(__sdlc.lab.tick<240)__sdlc.advance(240-__sdlc.lab.tick);if(__sdlc.dialog.open)__sdlc.dialog.close();__sdlc.render()}"""
         )
         assert (
             page.locator('#scene .office-desk').count() == 8
@@ -24,18 +24,18 @@ with sync_playwright() as p:
         page.locator('#scene .server-slot').first.locator('.rack-tag').click()
         assert page.get_by_role('heading', name='Activate autonomous agent').is_visible()
         page.click('#activate')
-        assert page.evaluate('agents().length') == 1
+        assert page.evaluate('__sdlc.agents().length') == 1
         page.evaluate(
-            """() => {for(let stage of ['dev','qa','arch'])if(!lab.command({op:'activate_agent',id:'A'+(++serial),stage,function:'execution'}))throw Error('activate');if(lab.command({op:'activate_agent',id:'overflow',stage:'dev',function:'execution'}))throw Error('capacity');render()}"""
+            """() => {for(let stage of ['dev','qa','arch'])if(!__sdlc.lab.command({op:'activate_agent',id:'A'+(++__sdlc.serial),stage,function:'execution'}))throw Error('activate');if(__sdlc.lab.command({op:'activate_agent',id:'overflow',stage:'dev',function:'execution'}))throw Error('capacity');__sdlc.render()}"""
         )
         assert page.locator('#scene .server-slot').count() == 4
         page.screenshot(path=f'{OUT}/sdlc_integrated_0107_{w}.png')
         page.locator('#scene .server-slot').last.locator('.rack-tag').click()
-        assert page.evaluate('selectedWorker===agents()[3].id')
+        assert page.evaluate('__sdlc.selectedWorker===__sdlc.agents()[3].id')
         if page.locator('dialog').is_visible():
             page.click('#close')
         page.evaluate(
-            """() => {let f=lab.features[0],a=agents()[0],h=humans()[0];Object.assign(f,{released:false,stage:2,fn:'verification',producer:a.id,worker:h.id,remaining:2,initialWork:5,policy:{owner:'peer',method:'human'}});h.status='Reviewing · '+f.name;selectedWorker=h.id;render()}"""
+            """() => {let f=__sdlc.lab.features[0],a=__sdlc.agents()[0],h=__sdlc.humans()[0];Object.assign(f,{released:false,stage:2,fn:'verification',producer:a.id,worker:h.id,remaining:2,initialWork:5,policy:{owner:'peer',method:'human'}});h.status='Reviewing · '+f.name;__sdlc.selectedWorker=h.id;__sdlc.render()}"""
         )
         assert page.locator('#hybridLinks path').count() == 1
         page.click('#quickLayout')

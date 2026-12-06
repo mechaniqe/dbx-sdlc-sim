@@ -1,0 +1,22 @@
+/* Intro: delivery unit name field and random-name button (loads last). */
+.unit-name-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.unit-name-row #alias {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  width: auto;
+}
+.unit-name-row #randomName {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #9bcfff;
+}

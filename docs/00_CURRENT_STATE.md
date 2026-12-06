@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.10.11** · config 1.2.0 · updated 2026-12-06. A one-page snapshot; details are in the
+Build **v0.10.12** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -47,12 +47,12 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Validation
 
-- **Automated:** 8 engine and 10 browser test scripts (plus the build) pass. The browser suite
+- **Automated:** 8 engine and 12 browser test scripts (plus the build) pass. The browser suite
   passes in Chromium, Firefox and WebKit (emulated viewports), including UI-driven live runs of
-  three strategies through all three phases. See [06_QA.md](06_QA.md).
+  three strategies through all three phases and a visual regression of the key screens against
+  baseline screenshots. See [06_QA.md](06_QA.md).
 - **Not yet done:**
   - real Safari and physical devices (phones, projector);
-  - a full visual regression;
   - accessibility audit;
   - human playtests.
 - Balance is shared-seed simulation only; not validated by humans ([05_BALANCE.md](05_BALANCE.md)).

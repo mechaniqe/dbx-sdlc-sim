@@ -1,4 +1,5 @@
-/* Standalone deterministic prototype. No browser dependencies. */
+/* Standalone deterministic prototype. No browser dependencies: imported by the game and by Node
+   (tests, tools/fingerprint.js). */
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const copy = x => JSON.parse(JSON.stringify(x));
 // Stable synchronous hash; prototype alternative to SDD SHA-256.
@@ -1167,4 +1168,4 @@ class Lab {
     return this.metrics();
   }
 }
-if (typeof module !== 'undefined') module.exports = { Lab, sample };
+export { Lab, sample, clamp, copy };

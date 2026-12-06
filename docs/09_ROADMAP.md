@@ -1,6 +1,6 @@
 # Roadmap & Backlog
 
-Current build: v0.10.11. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.10.12. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
 ## Agent supervision: check in playtests
@@ -19,7 +19,8 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
   - Resolve any historical test assumptions carried forward.
   - Test on real desktop and mobile devices and real Safari. (Firefox and WebKit pass the
     automated browser suite since v0.10.11.)
-  - Complete the visual and interaction regression (see [06_QA.md](06_QA.md)).
+  - Complete the interaction regression (see [06_QA.md](06_QA.md)). Key screens have visual
+    baselines in all three browser engines since v0.10.12.
   - ~~Do representative live runs through all three phases~~: automated in `test_playthrough.py`
     (v0.10.11); still do them by hand on real devices.
 - **Human playtests:** with conventional automation, selective AI assistance, and a lean governed
@@ -53,7 +54,7 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 | P0 | Participant projections and responsive web | Real iOS/Android and laptop; no leaked latent state or hidden controls |
 | P0 | Facilitator and projector views | Common-tick summaries, milestones, final reveal; legible at full HD |
 | P0 | Security, load and venue rehearsal | 60 participants target, 100 load test; operator recovery and offline fallback |
-| P1 | Toolchain migration to Vite + TypeScript, in stages: (1) Vite with plain-JS ES modules, inline `onclick` strings replaced by event delegation, an explicit debug surface for the browser tests, single-file offline build; (2) TypeScript for the engine and models; (3) TypeScript for the UI | Each stage leaves `node tools/fingerprint.js` unchanged and passes the full check; the build stays one offline HTML file |
+| P1 | Toolchain migration to Vite + TypeScript, in stages: (1) Vite with plain-JS ES modules, inline `onclick` strings replaced by event delegation, an explicit debug surface for the browser tests, single-file offline build (done in v0.10.12); (2) TypeScript for the engine and models; (3) TypeScript for the UI | Each stage leaves `node tools/fingerprint.js` unchanged, matches the visual baselines (`test_visual.py`) and passes the full check; the build stays one offline HTML file |
 | P1 | Production art and motion | Isometric office, agent modules, accessible fallback, legible state. Optional 3D art only after functional parity |
 | P1 | Process extensions | Policy editor, active decommissioning, independent automated runtime queues: only after balance testing |
 | P2 | Engine housekeeping | Remove stale config metadata (`quality.random`, `prerequisite_gate`); move hard-coded scheduler constants into config |
@@ -63,8 +64,9 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 **Dependencies:**
 
 - The production protocol follows a frozen engine contract.
-- The Vite + TypeScript migration comes after the playtest-driven mechanics changes (ideally after
-  v0.11) and before the v0.14 server work, so server and client can share one typed engine.
+- The Vite + TypeScript migration happens now, before more game logic is built (stage 1 in
+  v0.10.12), and well before the v0.14 server work, so server and client can share one typed
+  engine.
 - Deployment needs hosting and data-retention decisions.
 - The multiplayer and workshop specs must be read before choosing a server stack.
 - The standalone build stays as an offline rehearsal fallback.
@@ -78,6 +80,6 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
     versions, the tests run and the evidence.
   - Rebuild and run `python tools/check.py`.
 - **Determinism:** keep seed behavior deterministic. Refactors must leave `node tools/fingerprint.js`
-  unchanged.
+  unchanged and match the visual baselines (`tests/browser/test_visual.py`).
 - **Specs:** they describe the current state. Edit them in place rather than appending
   version amendments, and record history in the changelog.
