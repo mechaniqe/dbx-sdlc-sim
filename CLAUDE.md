@@ -1,15 +1,17 @@
 # CLAUDE.md
 
-Workshop simulation game, "The AI-powered SDLC". Single-player standalone prototype: plain JS
-ES modules, built with Vite into one offline HTML file. Originally generated with ChatGPT, then reorganized; see
+Workshop simulation game, "The AI-powered SDLC". Single-player standalone prototype: ES modules
+(TypeScript engine and models, plain-JS UI), built with Vite into one offline HTML file. Originally generated with ChatGPT, then reorganized; see
 README.md for layout and CHANGELOG.md for history.
 
 ## Commands
 
 - Build: `python tools/build.py` → `dist/SDLC_Single_Player_v<VERSION>.html` (thin wrapper around
   `vite build`, same as `npm run build`; needs `npm install` once)
-- All checks: `.venv/Scripts/python tools/check.py` (build + Node engine tests + Playwright browser
-  tests, including the visual regression). Other engines: `--browser firefox|webkit --browser-only`
+- All checks: `.venv/Scripts/python tools/check.py` (build + typecheck + Node engine tests +
+  Playwright browser tests, including the visual regression). Other engines:
+  `--browser firefox|webkit --browser-only` (skips typecheck and engine tests)
+- Typecheck: `npm run typecheck` (`tsc --noEmit`; engine, models, `src/config/check.ts`)
 - Engine only (fast): `python tools/check.py --engine-only`
 - Format: `npm run format` (Prettier for JS/CSS/HTML/JSON, Ruff for Python)
 - Behavior fingerprint: `node tools/fingerprint.js` (hash of all 300 scenario × seed runs)
@@ -21,7 +23,7 @@ README.md for layout and CHANGELOG.md for history.
 Vite (`vite.config.js`) with `vite-plugin-singlefile` bundles `src/app.html` → `src/main.js` and
 its imports, inlining everything; output is not minified. Consequences:
 
-- `src/*.js` are ES modules with explicit imports (`package.json` has `"type": "module"`). Config is
+- `src/*.js` and `src/*.ts` are ES modules with explicit imports (`package.json` has `"type": "module"`). Config is
   imported as JSON (`import BASE from './config/balance_config.json'`). There are no page globals.
 - UI modules (`app`, `office`, `hybrid`, `supervision`, `performance`) import each other cyclically.
   Keep their top level free of side effects: DOM work, event bindings and render layers go in the
@@ -32,8 +34,15 @@ its imports, inlining everything; output is not minified. Consequences:
   `registerActions` (`src/actions.js`). Never write inline `onclick=` and similar attributes.
 - The bundle shares one scope, so a missing import can silently resolve to another module's
   top-level name in the build. Keep imports explicit and complete.
-- `engine.js`, `insights_model.js`, `supervision_model.js` are pure: no imports, no DOM. Node
+- `engine.ts`, `insights_model.ts`, `supervision_model.ts` are pure: only `import type`, no DOM. Node
   imports them directly; the engine must stay browser-free.
+- TypeScript is **erasable syntax only** (`erasableSyntaxOnly`): Node runs the `.ts` files by type
+  stripping and Vite bundles them, with nothing emitted. No enums, namespaces or parameter
+  properties. Declare `Lab` fields with `declare` (a plain field declaration emits a field and
+  changes the runtime objects). Import with the `.ts` extension, and types with `import type`.
+- Domain types live in `src/types.ts`; they describe the code and the config's shape, never its
+  values. `src/config/check.ts` checks the JSON against them, so a config change that breaks a type
+  fails `npm run typecheck`.
 - `src/assets.js` (1.3 MB) is **generated** by `tools/render_assets.py` (`--manifest-only` rebuilds
   it from `src/assets/`). Never hand-edit or format it.
 
@@ -50,7 +59,7 @@ its imports, inlining everything; output is not minified. Consequences:
   means behavior changed; a `test_visual.py` failure means the UI changed.
 - **Frozen, don't edit:** `release/` (hash in `verification/release.sha256`), `history/`,
   `verification/`, `research/*` raw results. `research/` engines are experimental forks, never
-  substitutes for `src/engine.js`; its scripts are CommonJS (`research/package.json`).
+  substitutes for `src/engine.ts`; its scripts are CommonJS (`research/package.json`).
 - Don't port historical tests from `history/browser-tests/` as-is. They assert removed UI (separate
   server room, eight agent slots).
 - No automatic supervision, hidden capacity or artificial penalties/AI wins without explicit
@@ -59,7 +68,8 @@ its imports, inlining everything; output is not minified. Consequences:
 ## Tests
 
 - `tests/engine/*.js`: plain Node ES modules using `node:assert` (JSON via
-  `with { type: 'json' }`), run from their own directory. `test_scheduler.js` writes
+  `with { type: 'json' }`), run from their own directory. They import `src/engine.ts` and the
+  models directly (Node ≥ 22.18 strips the types). `test_scheduler.js` writes
   `test-output/batch_results.json`.
 - `tests/browser/*.py`: Playwright scripts (not pytest). Load the built HTML via
   `browser_helpers.game_html()`; screenshots go to `browser_helpers.OUT` (`test-output/`).
@@ -71,8 +81,8 @@ its imports, inlining everything; output is not minified. Consequences:
 
 ## Status
 
-v0.10.12: toolchain migration stage 1 of 3 (Vite, ES modules) done. Next: stages 2 and 3,
-TypeScript for the engine and models, then the UI (docs/09_ROADMAP.md), before more game logic.
+v0.10.13: toolchain migration stages 1 (Vite, ES modules) and 2 (TypeScript engine and models)
+of 3 done. Next: stage 3, TypeScript for the UI (docs/09_ROADMAP.md), before more game logic.
 Release validation and playtesting precede the v0.11 milestone.
 Specs in `docs/` describe the current state: edit them in place when behavior
 changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

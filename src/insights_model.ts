@@ -1,5 +1,36 @@
 // Pure presentation analytics; no scheduling or balancing changes.
-export function insightModel(l) {
+import type { Lab } from './engine.ts';
+import type { Metrics, PhaseTelemetry, WaitingItem, WaitingKind } from './types.ts';
+
+export interface PhaseInsight extends PhaseTelemetry {
+  /** Human utilization, %. */
+  util: number | null;
+  /** First releases per 40 ticks. */
+  rate: number | null;
+  /** Share of total value first released in the phase, %. */
+  share: number | null;
+}
+
+export interface InsightModel {
+  m: Metrics;
+  t: number;
+  deadline: number;
+  /** Currency units. */
+  budget: number;
+  total: number;
+  elapsed: number;
+  spent: number;
+  points: Metrics[];
+  recent: { hours: number; value: number; spent: number; releases: number } | null;
+  scope: number;
+  available: number;
+  issues: { kind: WaitingKind; items: WaitingItem[] }[];
+  waiting: number;
+  projected: number | null;
+  phases: PhaseInsight[];
+}
+
+export function insightModel(l: Lab): InsightModel {
   const m = l.metrics(),
     t = l.tick,
     deadline = l.c.time.deadline_tick,
@@ -20,9 +51,9 @@ export function insightModel(l) {
   const scope = l.features.filter(f => f.release_tick <= t),
     available = scope.filter(f => f.released).length;
   const waiting = t ? l.waitingWork(t - 1) : [],
-    groups = {};
+    groups: Partial<Record<WaitingKind, WaitingItem[]>> = {};
   for (const x of waiting) (groups[x.kind] ??= []).push(x);
-  const order = [
+  const order: WaitingKind[] = [
     'budget',
     'governance',
     'missing reviewer',
@@ -33,7 +64,7 @@ export function insightModel(l) {
     'review capacity',
     'execution capacity',
   ];
-  const issues = order.filter(k => groups[k]?.length).map(k => ({ kind: k, items: groups[k] }));
+  const issues = order.filter(k => groups[k]?.length).map(k => ({ kind: k, items: groups[k]! }));
   const phases = l.telemetry.phases.map(p => ({
     ...p,
     util: p.paid ? (100 * p.human) / p.paid : null,
@@ -60,10 +91,52 @@ export function insightModel(l) {
 }
 
 // Reference competency, not realized performance (AI/process/context effects excluded).
-export function competencyModel(l, week = null, workerId = null) {
+export interface CompetencyBands {
+  primary: number;
+  secondary: number;
+  low: number;
+}
+
+export interface CompetencyWorker {
+  id: string;
+  role: string;
+  hours: number;
+  primary: number;
+  secondary: number;
+  low: number;
+  reference: number;
+}
+
+export interface CompetencyStage {
+  hours: number;
+  primary: number;
+  low: number;
+  reference: number;
+  execution: number;
+  verification: number;
+}
+
+export interface CompetencyModel {
+  week: number | null;
+  bands: CompetencyBands;
+  totals: { hours: number; reference: number; execution: number; verification: number };
+  workers: CompetencyWorker[];
+  stages: Record<string, CompetencyStage>;
+  primaryShare: number | null;
+  secondaryShare: number | null;
+  lowShare: number | null;
+  reference: number | null;
+  warning: boolean;
+}
+
+export function competencyModel(
+  l: Lab,
+  week: number | null = null,
+  workerId: string | null = null,
+): CompetencyModel {
   const bands = { primary: 0, secondary: 0, low: 0 },
-    workers = [],
-    stages = {},
+    workers: CompetencyWorker[] = [],
+    stages: Record<string, CompetencyStage> = {},
     totals = { hours: 0, reference: 0, execution: 0, verification: 0 };
   for (const [id, row] of Object.entries(l.capacityHistory)) {
     if (row.type !== 'human' || (workerId !== null && workerId !== id)) continue;
@@ -76,7 +149,7 @@ export function competencyModel(l, week = null, workerId = null) {
         const match = /^(BA|ARCH|DEV|QA|DEPLOY) (execution|verification)$/.exec(key);
         if (!match || !(h > 0)) continue;
         const stage = match[1].toLowerCase(),
-          mode = match[2],
+          mode = match[2] as 'execution' | 'verification',
           rate = role[mode === 'verification' ? 'review_competency' : 'productivity'][stage];
         if (!Number.isFinite(rate)) continue;
         const primary = stage === role.primary,
@@ -107,7 +180,7 @@ export function competencyModel(l, week = null, workerId = null) {
     }
     if (w.hours) workers.push(w);
   }
-  const share = n => (totals.hours ? (100 * n) / totals.hours : null);
+  const share = (n: number): number | null => (totals.hours ? (100 * n) / totals.hours : null);
   return {
     week,
     bands,
@@ -118,6 +191,7 @@ export function competencyModel(l, week = null, workerId = null) {
     secondaryShare: share(bands.secondary + bands.low),
     lowShare: share(bands.low),
     reference: share(totals.reference),
-    warning: totals.hours >= 8 && share(bands.low) >= 25,
+    // share() is not null once there are hours.
+    warning: totals.hours >= 8 && share(bands.low)! >= 25,
   };
 }

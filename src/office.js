@@ -25,7 +25,7 @@ import {
   worker,
 } from './app.js';
 import { OFFICE_ASSETS } from './assets.js';
-import { clamp } from './engine.js';
+import { clamp } from './engine.ts';
 import { refreshHybrid } from './hybrid.js';
 import { openRequestCount } from './supervision.js';
 

@@ -1,7 +1,8 @@
-"""Build the game, then run the engine tests (Node) and browser tests (Playwright).
+"""Build the game, type-check the engine and models, then run the engine tests (Node) and
+browser tests (Playwright).
 
 python tools/check.py                # everything
-python tools/check.py --engine-only  # skip browser tests
+python tools/check.py --engine-only  # build, typecheck and engine tests (no browser)
 python tools/check.py --browser firefox --browser-only   # browser tests in Firefox (or webkit)
 """
 
@@ -20,9 +21,12 @@ ap.add_argument('--browser', choices=['chromium', 'firefox', 'webkit'], default=
 args = ap.parse_args()
 os.environ['SDLC_BROWSER'] = args.browser
 
+TSC = ROOT / 'node_modules' / 'typescript' / 'bin' / 'tsc'
+
 commands = [(ROOT, [sys.executable, 'tools/build.py'])]
 engine = ROOT / 'tests' / 'engine'
 if not args.browser_only:
+    commands.append((ROOT, ['node', str(TSC), '--noEmit']))  # npm run typecheck
     commands += [(engine, ['node', f.name]) for f in sorted(engine.glob('test_*.js'))]
 if not args.engine_only:
     browser = ROOT / 'tests' / 'browser'

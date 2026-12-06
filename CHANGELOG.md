@@ -1,9 +1,36 @@
 # Changelog
 
 Newest first. Versions are the playable single-player build. "Engine unchanged" means
-`engine.js`, `balance_config.json` and `scenarios.json` were not modified. Entries for v0.9.4–v0.10.8
+`engine.ts` (`engine.js` before v0.10.13), `balance_config.json` and `scenarios.json` were not
+modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
+
+## v0.10.13: Toolchain migration, stage 2 (TypeScript engine and models)
+
+No behavior, mechanics or UI changes. Config and scenarios unchanged (1.2.0). Fingerprint
+unchanged (`52700b99…`); every key screen matches its baseline in Chromium, Firefox and WebKit.
+With the types stripped, the engine and both models are the v0.10.12 code token for token (only
+comments and blank lines differ).
+
+- **TypeScript:** `engine.js`, `insights_model.js` and `supervision_model.js` are now `.ts`, in
+  strict mode, with no `any`. They use erasable syntax only (`erasableSyntaxOnly`): Node 22.18+
+  runs them directly by type stripping, and Vite bundles them unchanged. `Lab`'s fields are
+  `declare`d, so its objects are unchanged at runtime. Lifecycle invariants the compiler cannot
+  see (a feature's review policy exists once it is in verification; `remaining` is set once work
+  starts) are asserted with `!` and commented.
+- **Domain types:** new type-only `src/types.ts` covers the balance config, scenarios, commands
+  (one variant per op), human and agent workers, features, defects, process jobs, metrics,
+  waiting work and telemetry. The models export their result types (`InsightModel`,
+  `CompetencyModel`, `SupervisionCoverage`, `SupervisionRequest`).
+- **Config check:** new `src/config/check.ts` checks `balance_config.json` and `scenarios.json`
+  against those types at typecheck time. Only the shape is typed, never the values, so the JSON
+  stays the numerical authority.
+- **Tooling:** `tsconfig.json` (check only, no emit, no DOM lib) and `npm run typecheck`
+  (`tsc --noEmit`, TypeScript 7). `tools/check.py` runs it after the build (not with
+  `--browser-only`). The engine tests and `tools/fingerprint.js` import `src/engine.ts` directly.
+  The UI modules stay plain JavaScript (stage 3); only their import paths changed.
+- **Requirement:** Node.js 22.18 or later (type stripping on by default).
 
 ## v0.10.12: Toolchain migration, stage 1 (Vite and ES modules)
 

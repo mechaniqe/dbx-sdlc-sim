@@ -3,8 +3,8 @@
 // qualified person may take the task over (withdrawing the request), and deactivating an agent
 // withdraws its requests.
 import assert from 'node:assert/strict';
-import { Lab } from '../../src/engine.js';
-import { supervisionCoverage, supervisionRequests } from '../../src/supervision_model.js';
+import { Lab } from '../../src/engine.ts';
+import { supervisionCoverage, supervisionRequests } from '../../src/supervision_model.ts';
 import c from '../../src/config/balance_config.json' with { type: 'json' };
 import scenarios from '../../src/config/scenarios.json' with { type: 'json' };
 const base = (scenarios.scenarios || scenarios).find(s => s.id === 'traditional_balanced');

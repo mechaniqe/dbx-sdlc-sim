@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Lab } from '../../src/engine.js';
+import { Lab } from '../../src/engine.ts';
 import c from '../../src/config/balance_config.json' with { type: 'json' };
 const make = (workers, seed = 1) => new Lab(c, { initial_workers: workers, commands: [] }, seed);
 const lead = { id: 'lead', role: 'tech_lead', allocations: { deploy: 100 } },

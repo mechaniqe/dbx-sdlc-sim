@@ -4,9 +4,10 @@
 // Use it to prove a refactor is behavior-neutral: run before and after, and the hashes must match.
 // The hash changes, as intended, whenever mechanics, balance or scenarios change.
 //
-//   node tools/fingerprint.js [engine.js] [balance_config.json] [scenarios.json]
+//   node tools/fingerprint.js [engine] [balance_config.json] [scenarios.json]
 //
-// The engine may be an ES module (src/engine.js) or a CommonJS file exporting { Lab }.
+// The engine may be TypeScript (src/engine.ts, run by Node with type stripping), an ES module,
+// or a CommonJS file exporting { Lab }.
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -14,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [enginePath, configPath, scenariosPath] = [
-  process.argv[2] || 'src/engine.js',
+  process.argv[2] || 'src/engine.ts',
   process.argv[3] || 'src/config/balance_config.json',
   process.argv[4] || 'src/config/scenarios.json',
 ].map(p => path.resolve(root, p));

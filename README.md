@@ -7,7 +7,7 @@ delivery, cost and quality, rather than assuming AI wins. This repository holds 
 standalone prototype: one offline HTML file, with no server or external AI service. AI behavior is
 simulated locally.
 
-**Current: v0.10.12** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
+**Current: v0.10.13** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
 
 ## Play
 
@@ -17,12 +17,14 @@ Build with `python tools/build.py` (after a one-time `npm install`) and open
 
 ## Develop
 
-Requires Python 3 and Node.js 22.12 or later (tested with Python 3.13, Node 22.21). The game is
-plain JavaScript (ES modules), HTML and CSS with no runtime dependencies. Vite bundles it into the
+Requires Python 3 and Node.js 22.18 or later (type stripping on by default; tested with
+Python 3.13, Node 22.21). The game is
+JavaScript and TypeScript (ES modules), HTML and CSS with no runtime dependencies. The engine and
+its pure models are TypeScript that Node runs directly (type stripping). Vite bundles it all into the
 single offline file.
 
 ```sh
-npm install                    # once: Vite (build) and Prettier (formatting)
+npm install                    # once: Vite (build), TypeScript (typecheck), Prettier (formatting)
 python tools/build.py          # -> dist/SDLC_Single_Player_v<VERSION>.html (same as npm run build)
 ```
 
@@ -36,14 +38,15 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1                  # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
-npm install                                 # Vite and Prettier
+npm install                                 # Vite, TypeScript and Prettier
 ```
 
 | Command | What it does |
 | --- | --- |
 | `python tools/build.py` | Build the game (Vite); `npm run build` does the same |
-| `python tools/check.py` | Build, then run all engine (Node) and browser (Playwright) tests, including the visual regression |
-| `python tools/check.py --engine-only` | Build and engine tests only (fast, no browser) |
+| `python tools/check.py` | Build, typecheck, then run all engine (Node) and browser (Playwright) tests, including the visual regression |
+| `python tools/check.py --engine-only` | Build, typecheck and engine tests only (fast, no browser) |
+| `npm run typecheck` | Type-check the engine, models and config (`tsc --noEmit`) |
 | `python tools/check.py --browser-only --browser firefox` | Build, then browser tests in Firefox (or `webkit`); needs `python -m playwright install firefox webkit` |
 | `npm run format` | Format JS/CSS/HTML/JSON (Prettier) and Python (Ruff) |
 | `npm run format:check` | Check formatting without writing |
@@ -62,19 +65,21 @@ the committed sprites).
 
 | Path | Contents |
 | --- | --- |
-| `src/engine.js` | Deterministic simulation (`Lab`): commands, scheduling, defects, process, metrics. ES module for browser and Node |
+| `src/engine.ts` | Deterministic simulation (`Lab`): commands, scheduling, defects, process, metrics. TypeScript for browser and Node |
+| `src/types.ts` | Domain types: config, scenarios, commands, workers, features, metrics, telemetry |
 | `src/config/balance_config.json` | **Numerical authority**: economy, time, workloads, roles, AI, process, governance |
 | `src/config/scenarios.json` | Scripted strategy scenarios and seeds (used by tests and research) |
+| `src/config/check.ts` | Type-checks both config files against the engine types |
 | `src/app.html`, `src/main.js` | Page markup and the entry module (styles, setup order) |
 | `src/app.js` | UI shell, interaction, dialogs, controls |
 | `src/hooks.js`, `src/actions.js`, `src/debug.js` | Layer extension, `data-action` event delegation, the `window.__sdlc` test surface |
 | `src/*.css` | Base and responsive styling |
 | `src/office.js`, `src/hybrid.js` | Isometric office, agent devices, interaction overlays |
-| `src/insights_model.js`, `src/performance.js` | Performance and competency analytics, diagnostics |
+| `src/insights_model.ts`, `src/performance.js` | Performance and competency analytics, diagnostics |
 | `src/assets/`, `src/assets.js` | 65 rendered WebP sprites and their generated embedded manifest |
 | `tests/engine/` | Node engine tests (`test_*.js`) |
 | `tests/browser/` | Playwright UI tests (`test_*.py`), shared setup in `browser_helpers.py`, visual `baselines/` |
-| `vite.config.js` | Single-file build configuration |
+| `vite.config.js`, `tsconfig.json` | Single-file build configuration; type-check configuration |
 | `tools/` | `build.py` (Vite wrapper), `check.py`, `fingerprint.js`, `render_assets.py` |
 | `VERSION` | The build version; used by the build and the tests |
 | `docs/` | Design specifications: start with [docs/README.md](docs/README.md) |

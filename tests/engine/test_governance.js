@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Lab } from '../../src/engine.js';
+import { Lab } from '../../src/engine.ts';
 import c from '../../src/config/balance_config.json' with { type: 'json' };
 for (let seed = 1; seed <= 30; seed++) {
   const l = new Lab(

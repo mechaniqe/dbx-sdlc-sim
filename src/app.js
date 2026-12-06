@@ -3,7 +3,7 @@
 import BASE from './config/balance_config.json';
 import SCENARIOS from './config/scenarios.json';
 import { registerActions } from './actions.js';
-import { Lab, clamp, copy } from './engine.js';
+import { Lab, clamp, copy } from './engine.ts';
 import { extensible } from './hooks.js';
 import { officeState } from './office.js';
 import {

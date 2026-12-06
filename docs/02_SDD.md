@@ -1,7 +1,7 @@
 # Simulation Design Document
 
-Describes the engine in build v0.10.12 (`src/engine.js`, config 1.2.0). This is the implementation
-contract at a readable level. For exact formulas and edge cases, `engine.js` and
+Describes the engine in build v0.10.13 (`src/engine.ts`, config 1.2.0). This is the implementation
+contract at a readable level. For exact formulas and edge cases, `engine.ts` and
 `balance_config.json` are authoritative. Coefficients are simulated, not empirically calibrated.
 
 ## State and clock
@@ -120,7 +120,7 @@ results were mixed, so it was not adopted.
     logged as a `handover` event.
   - **Telemetry (no effect on behavior):** `f.requestKind` (`clarification` or `exception`) and
     `f.requestWork` record the open request; `f.supervisor` and `w.supervising` record who
-    worked on it in the last tick. `src/supervision_model.js` derives
+    worked on it in the last tick. `src/supervision_model.ts` derives
     coverage and request states from these and the config.
 
 ## Process jobs

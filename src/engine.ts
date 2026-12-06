@@ -1,9 +1,40 @@
 /* Standalone deterministic prototype. No browser dependencies: imported by the game and by Node
-   (tests, tools/fingerprint.js). */
-const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const copy = x => JSON.parse(JSON.stringify(x));
+   (tests, tools/fingerprint.js). TypeScript with erasable syntax only: Node runs it with type
+   stripping, and the code left after stripping is the runtime code. */
+import type {
+  AgentWorker,
+  BalanceConfig,
+  CapacityRow,
+  Command,
+  CompetencyId,
+  Defect,
+  Duty,
+  Feature,
+  FeatureFunction,
+  HumanWorker,
+  Knowledge,
+  LabEvent,
+  Metrics,
+  ProcessConfig,
+  ProcessJob,
+  ProcessStats,
+  ReviewPolicy,
+  Scenario,
+  ScheduledWorker,
+  Stats,
+  Telemetry,
+  WaitingItem,
+  WaitingKind,
+  Worker,
+  WorkerSpec,
+  WorkerType,
+} from './types.ts';
+
+const clamp = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
+// A JSON deep copy of JSON-shaped data; the parse result (`any`) is returned as the input type.
+const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 // Stable synchronous hash; prototype alternative to SDD SHA-256.
-function sample(...key) {
+function sample(...key: unknown[]): number {
   let h = 2166136261;
   for (const c of JSON.stringify(key)) {
     h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -15,7 +46,37 @@ function sample(...key) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 class Lab {
-  constructor(c, s, seed = 1) {
+  declare c: BalanceConfig;
+  declare scenario: Scenario;
+  declare seed: number;
+  declare tick: number;
+  /** Cents. */
+  declare balance: number;
+  declare workers: Worker[];
+  declare events: LabEvent[];
+  /** A metrics snapshot at the start and every 40 ticks. */
+  declare history: Metrics[];
+  declare defects: Defect[];
+  declare knowledge: Knowledge;
+  /** Coordination hours delivered this tick. */
+  declare pm: number;
+  /** Outstanding coordination and knowledge-maintenance work. */
+  declare serviceBacklog: { pm: number; knowledge: number };
+  /** Smoothed share of coordination demand that was served. */
+  declare serviceCoverage: number;
+  /** Coordination coverage for the current tick. Set by `step()` before anything reads it, so
+      it is undefined only before the first step. */
+  declare coverage: number;
+  /** Hours per worker, week and activity (Insights capacity dialogs). */
+  declare capacityHistory: Record<string, CapacityRow>;
+  declare process: Record<string, ProcessJob>;
+  declare processStats: ProcessStats;
+  /** Completions this tick (knowledge maintenance demand). */
+  declare completions: number;
+  declare telemetry: Telemetry;
+  declare stats: Stats;
+  declare features: Feature[];
+  constructor(c: BalanceConfig, s: Scenario, seed = 1) {
     this.c = c;
     this.scenario = copy(s);
     this.seed = seed;
@@ -55,7 +116,7 @@ class Lab {
     this.features = c.project.features.map(f => ({
       ...copy(f),
       stage: 0,
-      fn: 'execution',
+      fn: 'execution' as FeatureFunction,
       remaining: null,
       attempt: [0, 0, 0, 0, 0],
       repair: null,
@@ -70,17 +131,17 @@ class Lab {
     for (const w of s.initial_workers) this.hire(w);
     this.snapshot();
   }
-  phase() {
+  phase(): 1 | 2 | 3 {
     return this.tick >= this.c.time.agents_unlock_tick
       ? 3
       : this.tick >= this.c.time.assistance_unlock_tick
         ? 2
         : 1;
   }
-  log(type, message) {
+  log(type: string, message: string): void {
     this.events.push({ tick: this.tick, type, message });
   }
-  hire(w) {
+  hire(w: WorkerSpec): boolean {
     if (
       this.workers.filter(x => x.type === 'human').length >= this.c.workforce.human_limit ||
       this.workers.some(x => x.id === w.id) ||
@@ -100,17 +161,17 @@ class Lab {
     });
     return true;
   }
-  canAuthorize(w) {
+  canAuthorize(w: { role: string; type?: WorkerType }): boolean {
     return ['tech_lead', 'dev', 'qa'].includes(w.role) && w.type !== 'agent';
   }
-  normalizeAlloc(a) {
+  normalizeAlloc(a: Record<string, number>): Record<string, number> {
     return Object.fromEntries(
       Object.entries(a)
         .filter(([k, v]) => v > 0)
         .map(([k]) => [k, 1]),
     );
   }
-  validAlloc(role, a) {
+  validAlloc(role: string, a: Record<string, number> | undefined): boolean {
     let r = this.c.workforce.roles[role];
     if (!a || !Object.keys(a).length) return false;
     let entries = Object.entries(a);
@@ -130,21 +191,21 @@ class Lab {
       )
     );
   }
-  capacityRecord(w, d, h) {
+  capacityRecord(w: Worker, d: string, h: number): void {
     let row =
       this.capacityHistory[w.id] ||
-      (this.capacityHistory[w.id] = { role: w.role || w.stage, type: w.type, weeks: {} });
+      (this.capacityHistory[w.id] = { role: w.role || w.stage!, type: w.type, weeks: {} });
     let week =
       row.weeks[Math.floor(this.tick / 40)] || (row.weeks[Math.floor(this.tick / 40)] = {});
     week[d] = (week[d] || 0) + h;
   }
-  charge(n) {
+  charge(n: number): boolean {
     n = Math.max(0, Math.round(n));
     if (n > this.balance) return false;
     this.balance -= n;
     return true;
   }
-  command(x) {
+  command(x: Command): boolean {
     let w = this.workers.find(w => w.id === x.worker);
     let ok = false;
     switch (x.op) {
@@ -186,7 +247,7 @@ class Lab {
           this.workers = this.workers.filter(v => v !== w);
           // A deactivated agent's open supervision requests are withdrawn with it.
           for (const f of this.features)
-            if (f.request > 0 && f.requestBy === w.id) {
+            if (f.request! > 0 && f.requestBy === w.id) {
               f.request = 0;
               this.log('handover', `${f.name}: agent deactivated; supervision request withdrawn`);
             }
@@ -261,11 +322,11 @@ class Lab {
     this.log(ok ? 'decision' : 'rejected', `${x.op} ${x.worker || x.id || ''}`);
     return ok;
   }
-  processOn(id) {
+  processOn(id: string): boolean {
     let j = this.process[id];
     return !!(j?.active && j.state === 'Operational');
   }
-  processEligible(w, d) {
+  processEligible(w: Worker, d: ProcessConfig): boolean {
     let stage = d.stage === 'dev' ? 'deploy' : d.stage;
     return (
       w.type === 'human' &&
@@ -274,16 +335,16 @@ class Lab {
       this.competency(w, stage) > 0
     );
   }
-  processRate(w, d) {
+  processRate(w: Worker, d: ProcessConfig): number {
     return this.competency(w, d.stage === 'dev' ? 'deploy' : d.stage);
   }
-  processFactor(stage) {
+  processFactor(stage: CompetencyId): number {
     return Object.entries(this.c.process || {}).reduce(
       (n, [id, d]) => (d.stage === stage && this.processOn(id) ? n * (1 - d.reduction) : n),
       1,
     );
   }
-  processTick() {
+  processTick(): void {
     for (const j of Object.values(this.process)) {
       let d = this.c.process[j.id];
       if (!j.active) {
@@ -310,7 +371,7 @@ class Lab {
             : 'Operational';
     }
   }
-  processJob(w) {
+  processJob(w: Worker): ProcessJob | undefined {
     for (const j of Object.values(this.process)) {
       if (
         j.owner &&
@@ -333,7 +394,7 @@ class Lab {
       jobs[0]
     );
   }
-  workProcess(w, j) {
+  workProcess(w: ScheduledWorker, j: ProcessJob): boolean {
     let d = this.c.process[j.id];
     if (!j.active && !j.paid) {
       if (!this.charge(d.cost)) {
@@ -371,7 +432,7 @@ class Lab {
     }
     return true;
   }
-  automatedCheck(f, stage) {
+  automatedCheck(f: Feature, stage: string): boolean {
     let id = stage === 'dev' ? 'ci' : stage === 'qa' ? 'tests' : null;
     if (!id || !this.processOn(id)) return false;
     let coverage =
@@ -390,7 +451,7 @@ class Lab {
     this.repair(f, found);
     return true;
   }
-  context(f) {
+  context(f: Feature): number {
     let q = this.c.quality,
       k = this.knowledge,
       c = this.c.knowledge;
@@ -413,24 +474,32 @@ class Lab {
       c.context_max,
     );
   }
-  agentContext(f) {
+  agentContext(f: Feature): number {
     let k = this.knowledge;
     return clamp(
       this.context(f) -
         (this.c.knowledge.agent_unshared_context_discount || 0) * (1 - (k.enabled ? k.k * k.f : 0)),
     );
   }
-  rand(f, origin, attempt, kind, stage = null, da = null, fn = null) {
+  rand(
+    f: Feature,
+    origin: number,
+    attempt: number,
+    kind: string,
+    stage: number | null = null,
+    da: number | null = null,
+    fn: FeatureFunction | null = null,
+  ): number {
     return sample(this.seed, f.id, origin, attempt, kind, stage, da, fn);
   }
-  competency(w, s, review = false) {
+  competency(w: Worker, s: CompetencyId, review = false): number {
     return w.type === 'agent'
       ? review
         ? this.c.agents.review_competency
         : this.c.agents.productivity
       : this.c.workforce.roles[w.role][review ? 'review_competency' : 'productivity'][s] || 0;
   }
-  eligible(w, f) {
+  eligible(w: Worker, f: Feature): boolean {
     let s = this.c.project.stages[f.stage];
     if (!s || w.blocked) return false;
     if (f.fn === 'approval')
@@ -452,7 +521,7 @@ class Lab {
         (w.allocations[s] || w.allocations[s + '_execute'] || 0) > 0 && this.competency(w, s) > 0
       );
     }
-    let p = f.policy;
+    let p = f.policy!;
     if (p.owner === 'self')
       return w.id === f.producer && (w.type === 'agent' || (w.allocations[s] || 0) > 0);
     if (p.owner === 'agent')
@@ -464,28 +533,31 @@ class Lab {
       this.competency(w, s, true) >= this.c.workforce.independent_review_min_competency
     );
   }
-  duty(w, f) {
+  duty(w: Worker, f: Feature): Duty {
     if (f.fn === 'approval') return 'release_approval';
     let s = this.c.project.stages[f.stage];
+    // `fn` cannot be 'approval' below (it returned above); the casts keep these existing
+    // unreachable checks compiling.
     if (w.type === 'agent')
-      return f.fn === 'approval'
+      return (f.fn as FeatureFunction) === 'approval'
         ? 'deploy_review'
-        : f.fn === 'verification' && f.policy.owner !== 'self'
+        : f.fn === 'verification' && f.policy!.owner !== 'self'
           ? s + '_review'
           : s;
-    return f.fn === 'approval' || (f.fn === 'verification' && f.policy.owner !== 'self')
+    return (f.fn as FeatureFunction) === 'approval' ||
+      (f.fn === 'verification' && f.policy!.owner !== 'self')
       ? (w.allocations[s + '_review'] ? ' ' + s + '_review' : s).trim()
       : f.fn === 'execution' && w.allocations[s + '_execute']
         ? s + '_execute'
         : s;
   }
-  missingDependencies(f) {
+  missingDependencies(f: Feature): (Feature | undefined)[] {
     if (f.stage === 0 || f.released) return [];
     return f.prerequisites
       .map(id => this.features.find(v => v.id === id))
       .filter(v => !v || !(v.released || v.stage > f.stage));
   }
-  ready(f) {
+  ready(f: Feature): boolean {
     return (
       !f.released &&
       (f.release_tick || 0) <= this.tick &&
@@ -493,7 +565,7 @@ class Lab {
       !this.missingDependencies(f).length
     );
   }
-  flowCompare(a, b) {
+  flowCompare(a: Feature, b: Feature): number {
     return (
       Number(!!b.repair) - Number(!!a.repair) ||
       b.stage - a.stage ||
@@ -502,12 +574,12 @@ class Lab {
       a.id.localeCompare(b.id)
     );
   }
-  start(w, f) {
+  start(w: Worker, f: Feature): void {
     let c = this.c,
       s = c.project.stages[f.stage];
     if (f.fn === 'execution') {
       let method = w.type === 'agent' ? 'agent' : w.exec[s] || 'human';
-      let p = copy(
+      let p: ReviewPolicy = copy(
         w.review[s] || { owner: 'self', method: w.type === 'agent' ? 'ai_only' : 'human' },
       );
       if (
@@ -546,13 +618,13 @@ class Lab {
       if (f.clarified) f.ctx = Math.max(f.ctx, c.agents.clarification_context_floor);
       if (f.first === null) f.first = this.tick;
     } else if (f.fn === 'verification') {
-      let m = c.ai.review_methods[f.policy.method];
+      let m = c.ai.review_methods[f.policy!.method];
       f.remaining =
         Math.max(c.project.minimum_review_work, f.execution_work[s] * c.project.review_fraction) *
         (w.type === 'agent' ? 1 : m.effort_factor) *
         (w.type === 'human' &&
-        ['generated', 'agent'].includes(f.method) &&
-        f.policy.method !== 'ai_only'
+        ['generated', 'agent'].includes(f.method!) &&
+        f.policy!.method !== 'ai_only'
           ? c.ai.human_review_of_ai_generated_effort_multiplier
           : 1);
       f.compute =
@@ -566,7 +638,7 @@ class Lab {
     else if (f.fn === 'verification') f.stageReviewWork = f.remaining;
     f.worker = w.id;
   }
-  repair(f, found) {
+  repair(f: Feature, found: Defect[]): void {
     let q = this.c.quality;
     for (const d of found) {
       d.status = 'known';
@@ -592,7 +664,7 @@ class Lab {
       `${f.name}: ${q.severity_order[sev]} defect → ${this.c.project.stages[earliest]}`,
     );
   }
-  detect(w, f, base, method = 'human', self = false) {
+  detect(w: Worker, f: Feature, base: number, method = 'human', self = false): boolean {
     let q = this.c.quality,
       s = this.c.project.stages[f.stage],
       comp = this.competency(w, s, true);
@@ -622,7 +694,7 @@ class Lab {
     }
     return false;
   }
-  complete(w, f) {
+  complete(w: Worker, f: Feature): void {
     let c = this.c,
       q = c.quality,
       s = c.project.stages[f.stage];
@@ -647,18 +719,18 @@ class Lab {
         if (d.feature === f.id && d.origin === f.stage && d.status === 'known')
           d.status = 'resolved';
       let prob = clamp(
-        (1 - f.accuracy) *
+        (1 - f.accuracy!) *
           q.risk_multiplier[f.risk] *
-          (c.ai.execution_methods[f.method]?.risk_factor ??
+          (c.ai.execution_methods[f.method!]?.risk_factor ??
             c.ai.execution_methods.generated.risk_factor) *
           (1 +
             (f.method === 'human'
               ? q.human_context_risk_coefficient
               : q.ai_generated_context_risk_coefficient) *
-              (1 - f.ctx)) *
+              (1 - f.ctx!)) *
           (s === 'ba' ? 1 + c.coordination.alignment_coefficient * (1 - this.coverage) : 1) *
           (s === 'ba' && this.processOn('requirements')
-            ? this.c.process.requirements.risk_factor
+            ? this.c.process.requirements.risk_factor!
             : 1),
         0,
         q.generation_probability_cap,
@@ -672,17 +744,17 @@ class Lab {
           attempt: f.attempt[f.stage],
           severity: v < a[0] ? 0 : v < a[0] + a[1] ? 1 : 2,
           status: 'latent',
-          method: f.method,
+          method: f.method!,
         });
       }
       if (this.automatedCheck(f, s)) return;
-      if (f.policy.method !== 'skip') {
+      if (f.policy!.method !== 'skip') {
         f.fn = 'verification';
         return;
       }
     } else if (
       f.fn !== 'approval' &&
-      this.detect(w, f, q.base_detection.formal_review, f.policy.method, w.id === f.producer)
+      this.detect(w, f, q.base_detection.formal_review, f.policy!.method, w.id === f.producer)
     )
       return;
     if (
@@ -728,7 +800,7 @@ class Lab {
           : 0);
     }
   }
-  step() {
+  step(): boolean {
     let c = this.c;
     if (this.tick >= c.time.deadline_tick) return false;
     let phaseRow = this.telemetry.phases[this.phase() - 1],
@@ -769,7 +841,7 @@ class Lab {
       this.serviceBacklog.knowledge = Math.min(2, this.serviceBacklog.knowledge + kd);
     let maintenance = 0;
     let ready = this.features.filter(f => this.ready(f)).sort((a, b) => this.flowCompare(a, b));
-    let finished = [];
+    let finished: [ScheduledWorker, Feature][] = [];
     for (const f of this.features)
       if (f.worker && this.missingDependencies(f).length) f.worker = null;
     for (const f of this.features) f.supervisor = null;
@@ -794,10 +866,10 @@ class Lab {
     for (const f of ready) {
       if (
         f.fn === 'verification' &&
-        f.policy.owner === 'self' &&
+        f.policy!.owner === 'self' &&
         !this.workers.some(w => w.id === f.producer && this.eligible(w, f))
       ) {
-        f.policy = { ...f.policy, owner: 'peer', method: 'human' };
+        f.policy = { ...f.policy!, owner: 'peer', method: 'human' };
         f.remaining = null;
         f.worker = null;
         this.log(
@@ -813,9 +885,9 @@ class Lab {
         }
       }
     }
-    let occupied = new Map();
-    let done = new Set();
-    const use = (w, duty, limit) => {
+    let occupied = new Map<string, string>();
+    let done = new Set<string>();
+    const use = (w: ScheduledWorker, duty: Duty, limit: number): number => {
       if (limit <= 1e-8 || w.cap <= 1e-8) return 0;
       let h = Math.min(limit, w.cap),
         used = 0;
@@ -843,17 +915,17 @@ class Lab {
       } else if (duty === 'supervision') {
         let f = ready.find(
           f =>
-            f.request > 0 &&
+            f.request! > 0 &&
             this.competency(w, c.project.stages[f.stage]) >= c.agents.supervision_min_competency,
         );
         if (f) {
           let rate = this.competency(w, c.project.stages[f.stage]);
-          used = Math.min(h, f.request / rate);
-          f.request -= used * rate;
+          used = Math.min(h, f.request! / rate);
+          f.request! -= used * rate;
           // Telemetry only: who worked on which request this tick.
           f.supervisor = w.id;
           w.supervising = f.id;
-          if (f.request < 1e-8) {
+          if (f.request! < 1e-8) {
             f.request = 0;
             f.clarified = true;
           }
@@ -919,7 +991,8 @@ class Lab {
             ? 1
             : this.competency(w, c.project.stages[f.stage], f.fn !== 'execution');
         if (w.type === 'agent' && f.fn !== 'execution') rate = c.agents.productivity;
-        let progress = Math.min(f.remaining, h * rate);
+        // start() above set `remaining` if it was null.
+        let progress = Math.min(f.remaining!, h * rate);
         let compute = w.type === 'agent' ? 1 / rate : f.compute || 0;
         let price =
           compute *
@@ -935,14 +1008,14 @@ class Lab {
         this.charge(progress * price);
         if (w.type === 'human') w.computeLeft -= progress * compute;
         used = progress / rate;
-        f.remaining -= progress;
+        f.remaining! -= progress;
         f.lastWorkedTick = this.tick;
         f.telemetryWorkedTick = this.tick;
         occupied.set(f.id, w.id);
         w.status = `${f.fn === 'execution' ? 'Executing' : f.fn === 'approval' ? 'Approving' : 'Reviewing'} · ${f.name}`;
         f.reason = w.status;
         if (f.repair) this.stats.rework += used;
-        if (f.remaining < 1e-7) {
+        if (f.remaining! < 1e-7) {
           done.add(f.id);
           finished.push([w, f]);
         }
@@ -950,12 +1023,14 @@ class Lab {
       if (used > 0)
         this.capacityRecord(
           w,
-          {
-            pm: 'Coordination',
-            knowledge: 'Knowledge',
-            supervision: 'Supervision',
-            release_approval: 'Release approval',
-          }[duty] ||
+          (
+            {
+              pm: 'Coordination',
+              knowledge: 'Knowledge',
+              supervision: 'Supervision',
+              release_approval: 'Release approval',
+            } as Record<Duty, string | undefined>
+          )[duty] ||
             duty.replace(/_(execute|review)$/, '').toUpperCase() +
               (w.status.startsWith('Reviewing')
                 ? ' verification'
@@ -971,7 +1046,7 @@ class Lab {
       return used;
     };
     // Globally match free workers to flow-ordered tasks; keep existing assignments first.
-    const duties = w => [
+    const duties = (w: Worker): Duty[] => [
       ...(w.type === 'human'
         ? Object.keys(w.allocations).filter(k => w.allocations[k] > 0)
         : [w.stage === 'pm' ? 'pm' : w.fn === 'verification' ? w.stage + '_review' : w.stage]),
@@ -979,15 +1054,16 @@ class Lab {
         ? ['release_approval']
         : []),
     ];
-    const available = new Set(this.workers.filter(w => !w.blocked));
-    const canTake = (w, f) =>
+    // The loop above set `cap` and `computeLeft` on every worker.
+    const available = new Set(this.workers.filter(w => !w.blocked) as ScheduledWorker[]);
+    const canTake = (w: Worker, f: Feature): boolean =>
       !done.has(f.id) &&
       !occupied.has(f.id) &&
       (!f.worker || f.worker === w.id) &&
       (!f.request || w.type === 'human') &&
       this.eligible(w, f) &&
       duties(w).includes(this.duty(w, f));
-    const take = (w, d, f = null) => {
+    const take = (w: ScheduledWorker, d: Duty, f: Feature | null = null): boolean => {
       w.selectedFeature = f?.id || null;
       let used = use(w, d, w.cap);
       w.selectedFeature = null;
@@ -997,7 +1073,7 @@ class Lab {
       }
       return false;
     };
-    const score = (w, f) =>
+    const score = (w: Worker, f: Feature): number =>
       f.fn === 'approval' ? 1 : this.competency(w, c.project.stages[f.stage], f.fn !== 'execution');
     for (const w of [...available]) {
       w.selectedFeature = null;
@@ -1015,7 +1091,7 @@ class Lab {
     for (const w of available)
       for (const f of this.features) if (f.worker === w.id) f.worker = null;
     // Batch fractional continuous demand into service opportunities, avoiding low-demand starvation.
-    for (const d of ['supervision', 'pm', 'knowledge']) {
+    for (const d of ['supervision', 'pm', 'knowledge'] as const) {
       let service = [...available].filter(w => duties(w).includes(d));
       if (d === 'pm') service.sort((a, b) => this.competency(b, 'pm') - this.competency(a, 'pm'));
       for (const w of service) {
@@ -1073,7 +1149,8 @@ class Lab {
       phaseRow.blocked[b.kind] = (phaseRow.blocked[b.kind] || 0) + 1;
     phaseRow.ticks++;
     phaseRow.spend += (before.balance - this.balance) / 100;
-    for (const k of ['human', 'agent', 'rework', 'paid']) phaseRow[k] += this.stats[k] - before[k];
+    for (const k of ['human', 'agent', 'rework', 'paid'] as const)
+      phaseRow[k] += this.stats[k] - before[k];
     this.tick++;
     if (this.tick % 40 === 0) {
       for (const f of this.features.filter(f => f.released)) {
@@ -1098,12 +1175,12 @@ class Lab {
     phaseRow.endReleased = current.released;
     return true;
   }
-  waitingWork(t = this.tick) {
+  waitingWork(t = this.tick): WaitingItem[] {
     return this.features
       .filter(f => !f.released && f.release_tick <= t && f.telemetryWorkedTick !== t)
       .map(f => {
         let stage = this.c.project.stages[f.stage],
-          kind;
+          kind: WaitingKind;
         if (this.missingDependencies(f).length) kind = 'dependency';
         else if (f.request) kind = 'context';
         else if (f.ready > t) kind = 'handoff';
@@ -1125,7 +1202,7 @@ class Lab {
         return { id: f.id, stage, kind };
       });
   }
-  metrics() {
+  metrics(): Metrics {
     let released = this.features.filter(f => f.released),
       value = released.reduce((n, f) => n + f.value, 0),
       total = this.features.reduce((n, f) => n + f.value, 0),
@@ -1160,10 +1237,10 @@ class Lab {
       approvals: this.stats.approvals,
     };
   }
-  snapshot() {
+  snapshot(): void {
     this.history.push(this.metrics());
   }
-  run(target = this.c.time.deadline_tick) {
+  run(target = this.c.time.deadline_tick): Metrics {
     while (this.tick < target && this.step());
     return this.metrics();
   }

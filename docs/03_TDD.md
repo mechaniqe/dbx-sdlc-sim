@@ -1,6 +1,6 @@
 # Technical Design Document
 
-Describes the implementation of build v0.10.12, plus the integration boundary for the planned
+Describes the implementation of build v0.10.13, plus the integration boundary for the planned
 production architecture.
 
 ## Delivered architecture
@@ -10,8 +10,10 @@ including the art, is embedded, and the file opens offline.
 
 | Module (`src/`) | Responsibility |
 | --- | --- |
-| `engine.js` | Deterministic simulation `Lab` plus `sample` hash. ES module without browser dependencies; Node imports it too (tests, `tools/fingerprint.js`) |
+| `engine.ts` | Deterministic simulation `Lab` plus `sample` hash. TypeScript without browser dependencies; Node imports it too (tests, `tools/fingerprint.js`) |
+| `types.ts` | Domain types (type-only, emits nothing): balance and scenario config, commands, workers, features, defects, process jobs, metrics, telemetry |
 | `config/balance_config.json`, `config/scenarios.json` | All numerical parameters (v1.2.0); scripted strategy fixtures and seeds. Imported as JSON modules (`BASE`, `SCENARIOS`) |
+| `config/check.ts` | Type-checks both JSON files against `BalanceConfig` and `ScenarioSuite`; only `tsc` reads it |
 | `app.html` | Page markup; loads `main.js` |
 | `main.js` | Entry: imports the stylesheets, runs each UI module's setup in order (`app`, `office`, `hybrid`, `performance`), installs event delegation and the debug surface |
 | `app.js` | UI state, local timer, tabs, dialogs, hiring/configuration editors, onboarding, final report and JSON export (includes telemetry and the initial team/process); base render plus the project, process, mobile and desktop layers |
@@ -20,8 +22,8 @@ including the art, is embedded, and the file opens offline.
 | `debug.js` | `window.__sdlc`, the debug surface the browser tests use (live state getters, read and action functions) |
 | `office.js` | Office presentation adapter: maps worker status and observable assignments to sprites, SVG overlays and the desk grid |
 | `hybrid.js` | Integrated office composition: agent devices (phase 3), combined status counts, selection-scoped cross-type review/approval links |
-| `insights_model.js` | Pure analytics: `insightModel` (history, projections, waiting groups, phase accounting) and `competencyModel` (competency-use bands). Node-testable |
-| `supervision_model.js` | Pure supervision diagnostics: `supervisionCoverage` (who can and does supervise a stage) and `supervisionRequests` (open requests with a waiting state). Node-testable |
+| `insights_model.ts` | Pure analytics: `insightModel` (history, projections, waiting groups, phase accounting) and `competencyModel` (competency-use bands). Node-testable |
+| `supervision_model.ts` | Pure supervision diagnostics: `supervisionCoverage` (who can and does supervise a stage) and `supervisionRequests` (open requests with a waiting state). Node-testable |
 | `supervision.js` | Supervision presentation: request explanations, coverage panel, agent editor, activation coverage preview |
 | `performance.js` | Insights presentation: diagnostics, phase results, quality & costs, capacity and competency dialogs |
 | `app.css`, `fixed_mobile.css`, `desktop.css`, `unit_name.css` | Base styling and responsive layout (desktop/tablet ≥601 px, portrait ≤600 px), in that cascade order |
@@ -46,8 +48,30 @@ The sources are ES modules with explicit imports:
 - **Events:** generated HTML strings carry `data-action="…"` plus `data-*` arguments instead of
   inline handlers. Each module registers its actions with `registerActions()` (`actions.js`).
   Markup copied into dialogs or desktop side panels keeps working.
-- **Pure modules:** `engine.js`, `insights_model.js` and `supervision_model.js` import nothing and
-  never touch the DOM.
+- **Pure modules:** `engine.ts`, `insights_model.ts` and `supervision_model.ts` import only types
+  and never touch the DOM.
+
+### TypeScript
+
+The engine, the two pure models, `types.ts` and `config/check.ts` are TypeScript; the UI modules are
+still plain JavaScript (toolchain stage 3 converts them) and import the `.ts` files by their full
+name. `tsconfig.json` is for checking only (`npm run typecheck`, `tsc --noEmit`, also run by
+`tools/check.py`):
+
+- **Strict, erasable syntax only** (`strict`, `erasableSyntaxOnly`, `verbatimModuleSyntax`): no
+  enums, namespaces, parameter properties or emitting class fields. Removing the types leaves plain
+  JavaScript, so Node 22.18+ runs the files directly with its built-in type stripping (the engine
+  tests and `tools/fingerprint.js` import `src/engine.ts`) and Vite bundles them the same way.
+  `Lab` declares its fields with `declare`, which emits nothing, so the runtime objects are
+  unchanged.
+- **No DOM types:** `lib` is ES2022 only, so the pure modules cannot reach the browser.
+- **Config stays the authority:** the types fix the shape of the config, never its values.
+  `config/check.ts` checks the JSON against them; a JSON import types string literals as `string`,
+  so command ops and review owners in `scenarios.json` are checked as plain strings.
+- **Types follow the code:** a few invariants the compiler cannot see are asserted with `!` (for
+  example, a feature's `policy` is set whenever it is in verification) and commented where used.
+- `any` is not used. The one implicit source is `JSON.parse` in `copy()`, returned as its input
+  type.
 
 ### Assets
 
@@ -95,7 +119,8 @@ adapter must validate command shape strictly.
 
 ## Testing
 
-`python tools/check.py` builds the game, then runs two suites:
+`python tools/check.py` builds the game, type-checks the engine and models (`npm run typecheck`),
+then runs two suites:
 
 - **Engine tests**, `tests/engine/*.js`: Node ES modules with `node:assert`.
 - **Browser tests**, `tests/browser/*.py`: Playwright with Chromium (Firefox and WebKit on

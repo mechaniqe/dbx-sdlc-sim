@@ -20,7 +20,7 @@ import {
   switchTab,
 } from './app.js';
 import { extensible } from './hooks.js';
-import { competencyModel, insightModel } from './insights_model.js';
+import { competencyModel, insightModel } from './insights_model.ts';
 
 const performanceNames = {
   dependency: 'Dependency bottleneck',

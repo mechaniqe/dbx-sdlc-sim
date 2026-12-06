@@ -23,7 +23,7 @@ import {
   slots,
   worker,
 } from './app.js';
-import { supervisionCoverage, supervisionRequests } from './supervision_model.js';
+import { supervisionCoverage, supervisionRequests } from './supervision_model.ts';
 
 const requestKindNames = { clarification: 'Clarification request', exception: 'Exception' };
 const stageAgents = { ba: 'BA', arch: 'AR', dev: 'DEV', qa: 'QA', deploy: 'RL', pm: 'PM' };

@@ -3,7 +3,7 @@
 // can be set for test setup. Like everything else in this standalone build it is visible to the
 // player: not a security boundary.
 import * as app from './app.js';
-import { supervisionRequests } from './supervision_model.js';
+import { supervisionRequests } from './supervision_model.ts';
 
 export function exposeDebugSurface() {
   window.__sdlc = {

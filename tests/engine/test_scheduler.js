@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { Lab } from '../../src/engine.js';
+import { Lab } from '../../src/engine.ts';
 import c from '../../src/config/balance_config.json' with { type: 'json' };
 import suite from '../../src/config/scenarios.json' with { type: 'json' };
 const rows = [];

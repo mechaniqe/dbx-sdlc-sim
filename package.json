@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "typecheck": "tsc --noEmit",
     "test": "python tools/check.py",
     "test:engine": "python tools/check.py --engine-only",
     "format": "prettier --write . && ruff format",
@@ -12,6 +13,7 @@
   },
   "devDependencies": {
     "prettier": "^3.6.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4"
   }

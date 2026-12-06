@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { Lab } from '../../src/engine.js';
-import { competencyModel } from '../../src/insights_model.js';
+import { Lab } from '../../src/engine.ts';
+import { competencyModel } from '../../src/insights_model.ts';
 import c from '../../src/config/balance_config.json' with { type: 'json' };
 import suite from '../../src/config/scenarios.json' with { type: 'json' };
 const synthetic = {
