@@ -1,5 +1,6 @@
 from pathlib import Path
 p=Path(__file__).resolve().parent
-s=(p/'app.html').read_text()
-s=s.replace('/*FIXED_MOBILE*/',(p/'fixed_mobile.css').read_text()).replace('/*DESKTOP*/',(p/'desktop.css').read_text()).replace('/*CONFIG*/','const BASE='+(p/'balance_config.json').read_text()+';const SCENARIOS='+(p/'scenarios.json').read_text()+';').replace('/*ENGINE*/',(p/'engine.js').read_text()).replace('/*APP*/',(p/'app.js').read_text()+'\n'+(p/'assets.js').read_text()+'\n'+(p/'office.js').read_text()+'\n'+(p/'hybrid.js').read_text()+'\n'+(p/'insights_model.js').read_text()+'\n'+(p/'performance.js').read_text())
-(p/'SDLC_Single_Player_v0.10.8.html').write_text(s)
+rd=lambda n:(p/n).read_text(encoding='utf-8')
+s=rd('app.html')
+s=s.replace('/*FIXED_MOBILE*/',rd('fixed_mobile.css')).replace('/*DESKTOP*/',rd('desktop.css')).replace('/*CONFIG*/','const BASE='+rd('balance_config.json')+';const SCENARIOS='+rd('scenarios.json')+';').replace('/*ENGINE*/',rd('engine.js')).replace('/*APP*/',rd('app.js')+'\n'+rd('assets.js')+'\n'+rd('office.js')+'\n'+rd('hybrid.js')+'\n'+rd('insights_model.js')+'\n'+rd('performance.js'))
+(p/'SDLC_Single_Player_v0.10.8.html').write_text(s,encoding='utf-8',newline='\n')
