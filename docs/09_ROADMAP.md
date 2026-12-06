@@ -53,6 +53,7 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 | P0 | Participant projections and responsive web | Real iOS/Android and laptop; no leaked latent state or hidden controls |
 | P0 | Facilitator and projector views | Common-tick summaries, milestones, final reveal; legible at full HD |
 | P0 | Security, load and venue rehearsal | 60 participants target, 100 load test; operator recovery and offline fallback |
+| P1 | Toolchain migration to Vite + TypeScript, in stages: (1) Vite with plain-JS ES modules, inline `onclick` strings replaced by event delegation, an explicit debug surface for the browser tests, single-file offline build; (2) TypeScript for the engine and models; (3) TypeScript for the UI | Each stage leaves `node tools/fingerprint.js` unchanged and passes the full check; the build stays one offline HTML file |
 | P1 | Production art and motion | Isometric office, agent modules, accessible fallback, legible state. Optional 3D art only after functional parity |
 | P1 | Process extensions | Policy editor, active decommissioning, independent automated runtime queues: only after balance testing |
 | P2 | Engine housekeeping | Remove stale config metadata (`quality.random`, `prerequisite_gate`); move hard-coded scheduler constants into config |
@@ -62,6 +63,8 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 **Dependencies:**
 
 - The production protocol follows a frozen engine contract.
+- The Vite + TypeScript migration comes after the playtest-driven mechanics changes (ideally after
+  v0.11) and before the v0.14 server work, so server and client can share one typed engine.
 - Deployment needs hosting and data-retention decisions.
 - The multiplayer and workshop specs must be read before choosing a server stack.
 - The standalone build stays as an offline rehearsal fallback.
