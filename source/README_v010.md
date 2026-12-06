@@ -1,0 +1,3 @@
+# v0.10 Simulation Balance & Performance
+
+Build: python build.py. Run node test_scheduler.js, node test_governance.js, node test_process.js, node test_performance.js, python test_desktop.py and python test_performance_ui.py. Calibration results in calibration.txt use 30 shared seeds per strategy and four workload multipliers (1320 runs). Selected 1.7. No changes to deadline, budget, AI factors, process costs, governance or visuals. New telemetry and Insights UI; final latent quality hidden in UI until deadline (not a security boundary in standalone HTML). Current diagnostics are snapshot classifications, not causal analysis. No human playtest or held-out tuning yet.

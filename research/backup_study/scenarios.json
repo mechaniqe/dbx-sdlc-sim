@@ -1,0 +1,1054 @@
+{
+  "version": "1.0.0",
+  "command_timing": "before work at named tick, after facilitator unlock",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "scenarios": [
+    {
+      "id": "traditional_balanced",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [],
+      "hypothesis": "Baseline; feasible flow and governance are calibration targets."
+    },
+    {
+      "id": "developer_heavy",
+      "initial_workers": [
+        {
+          "id": "d0",
+          "role": "dev",
+          "allocations": {
+            "dev": 90,
+            "arch": 10
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d1",
+          "role": "dev",
+          "allocations": {
+            "dev": 90,
+            "arch": 10
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 90,
+            "arch": 10
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d3",
+          "role": "dev",
+          "allocations": {
+            "dev": 90,
+            "arch": 10
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d4",
+          "role": "dev",
+          "allocations": {
+            "dev": 90,
+            "arch": 10
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d5",
+          "role": "dev",
+          "allocations": {
+            "dev": 90,
+            "arch": 10
+          },
+          "releaseApprover": false
+        }
+      ],
+      "commands": [],
+      "hypothesis": "Structural QA and deployment gaps; idle developers."
+    },
+    {
+      "id": "small_no_pm",
+      "initial_workers": [
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 80,
+            "pm": 20
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 50,
+            "deploy": 30,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 80,
+            "deploy": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        }
+      ],
+      "commands": [],
+      "hypothesis": "No dedicated PM; cross-functional viability."
+    },
+    {
+      "id": "review_heavy",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [
+        {
+          "tick": 0,
+          "op": "set_allocations",
+          "worker": "t",
+          "allocations": {
+            "arch": 30,
+            "dev_review": 40,
+            "deploy_review": 30
+          }
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "d",
+          "stage": "dev",
+          "owner": "peer",
+          "method": "human"
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "d2",
+          "stage": "dev",
+          "owner": "peer",
+          "method": "human"
+        }
+      ],
+      "hypothesis": "Independent review queues may reduce throughput."
+    },
+    {
+      "id": "minimal_review",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "p",
+          "stage": "ba",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "b",
+          "stage": "ba",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "t",
+          "stage": "arch",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "t",
+          "stage": "deploy",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "d",
+          "stage": "dev",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "q",
+          "stage": "qa",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "d2",
+          "stage": "dev",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        },
+        {
+          "tick": 0,
+          "op": "set_review_policy",
+          "worker": "d2",
+          "stage": "deploy",
+          "owner": "self",
+          "method": "skip",
+          "risk_scope": [
+            "low",
+            "medium"
+          ]
+        }
+      ],
+      "hypothesis": "More downstream rework or escaped defects may offset faster handoffs."
+    },
+    {
+      "id": "ai_development_only",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d",
+          "stage": "dev",
+          "method": "generated"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d2",
+          "stage": "dev",
+          "method": "generated"
+        }
+      ],
+      "hypothesis": "Acceleration may move bottlenecks."
+    },
+    {
+      "id": "ai_balanced",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "p",
+          "stage": "pm",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "p",
+          "stage": "ba",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "b",
+          "stage": "ba",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "t",
+          "stage": "arch",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "t",
+          "stage": "deploy",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d",
+          "stage": "dev",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "q",
+          "stage": "qa",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d2",
+          "stage": "dev",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d2",
+          "stage": "deploy",
+          "method": "assisted"
+        }
+      ],
+      "hypothesis": "Broad augmentation may improve flow without extra independent capacity."
+    },
+    {
+      "id": "governed_agentic",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [
+        {
+          "tick": 120,
+          "op": "enable_knowledge"
+        },
+        {
+          "tick": 120,
+          "op": "set_allocations",
+          "worker": "b",
+          "allocations": {
+            "ba": 75,
+            "knowledge": 25
+          }
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "p",
+          "stage": "pm",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "p",
+          "stage": "ba",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "b",
+          "stage": "ba",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "t",
+          "stage": "arch",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "t",
+          "stage": "deploy",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d",
+          "stage": "dev",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "q",
+          "stage": "qa",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d2",
+          "stage": "dev",
+          "method": "assisted"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d2",
+          "stage": "deploy",
+          "method": "assisted"
+        },
+        {
+          "tick": 240,
+          "op": "set_allocations",
+          "worker": "t",
+          "allocations": {
+            "arch": 30,
+            "deploy_review": 20,
+            "dev_review": 30,
+            "supervision": 20
+          }
+        },
+        {
+          "tick": 240,
+          "op": "set_allocations",
+          "worker": "d2",
+          "allocations": {
+            "deploy": 70,
+            "dev_review": 30
+          }
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a1",
+          "stage": "dev",
+          "function": "execution",
+          "review_owner": "peer",
+          "review_method": "assisted"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a2",
+          "stage": "dev",
+          "function": "execution",
+          "review_owner": "peer",
+          "review_method": "assisted"
+        },
+        {
+          "tick": 240,
+          "op": "release_worker",
+          "worker": "d"
+        }
+      ],
+      "hypothesis": "Human context, supervision and review enable agent capacity."
+    },
+    {
+      "id": "aggressive_automation",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [
+        {
+          "tick": 240,
+          "op": "release_worker",
+          "worker": "p"
+        },
+        {
+          "tick": 240,
+          "op": "release_worker",
+          "worker": "b"
+        },
+        {
+          "tick": 240,
+          "op": "release_worker",
+          "worker": "d"
+        },
+        {
+          "tick": 240,
+          "op": "release_worker",
+          "worker": "d2"
+        },
+        {
+          "tick": 240,
+          "op": "release_worker",
+          "worker": "q"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a0",
+          "stage": "ba",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a1",
+          "stage": "arch",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a2",
+          "stage": "dev",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a3",
+          "stage": "dev",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a4",
+          "stage": "dev",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a5",
+          "stage": "qa",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a6",
+          "stage": "deploy",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        },
+        {
+          "tick": 240,
+          "op": "activate_agent",
+          "id": "a7",
+          "stage": "pm",
+          "function": "execution",
+          "review_owner": "self",
+          "review_method": "ai_only"
+        }
+      ],
+      "hypothesis": "No dedicated supervision; context and mandatory gates can constrain throughput."
+    },
+    {
+      "id": "stale_knowledge",
+      "initial_workers": [
+        {
+          "id": "p",
+          "role": "pm",
+          "allocations": {
+            "pm": 70,
+            "ba": 30
+          }
+        },
+        {
+          "id": "b",
+          "role": "ba",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "id": "t",
+          "role": "tech_lead",
+          "allocations": {
+            "arch": 55,
+            "deploy": 25,
+            "deploy_review": 20
+          },
+          "releaseApprover": true
+        },
+        {
+          "id": "d",
+          "role": "dev",
+          "allocations": {
+            "dev": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "q",
+          "role": "qa",
+          "allocations": {
+            "qa": 100
+          },
+          "releaseApprover": false
+        },
+        {
+          "id": "d2",
+          "role": "dev",
+          "allocations": {
+            "dev": 70,
+            "deploy": 30
+          },
+          "releaseApprover": true
+        }
+      ],
+      "commands": [
+        {
+          "tick": 120,
+          "op": "enable_knowledge"
+        },
+        {
+          "tick": 120,
+          "op": "set_allocations",
+          "worker": "b",
+          "allocations": {
+            "ba": 70,
+            "knowledge": 30
+          }
+        },
+        {
+          "tick": 240,
+          "op": "set_allocations",
+          "worker": "b",
+          "allocations": {
+            "ba": 100
+          }
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d",
+          "stage": "dev",
+          "method": "generated"
+        },
+        {
+          "tick": 120,
+          "op": "set_execution_method",
+          "worker": "d2",
+          "stage": "dev",
+          "method": "generated"
+        }
+      ],
+      "hypothesis": "Compare with balanced assistance; knowledge upkeep omitted."
+    }
+  ]
+}

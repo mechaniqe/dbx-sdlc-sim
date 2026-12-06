@@ -1,0 +1,8 @@
+# v0.9.7 — Hybrid Delivery Office
+Build: `python build.py`. Open `SDLC_Single_Player_v0.9.7.html` offline. The default Team workspace shows human workstations before the agentic phase; on phase 3 entry it expands to a joint overview with eight human desks and eight agent slots. Desktop zones sit side by side, portrait zones stack. Workstations and AI agents buttons focus individual zones; Overview returns to both. Shared status counts cover both types during phase 3; separate capacity counters remain. Existing sprite assets, compact overlays, agent list and desk grid are retained. A selected worker's currently assigned independent verification or approval relationship with a different worker type is highlighted and linked using the feature producer and current worker IDs, status and task name. No fabricated context/support lines; supervision history is not captured by the engine. Links are static, not transfer animations. The environment reuses the existing two rendered room shells in a shared workspace, not a newly modeled continuous room. Small views may need local scrolling or focus mode. Engine, balancing config, scenarios and rendered assets are byte-identical to v0.9.6.
+
+## Verification
+- `python test_desktop.py`: seven viewports passed after final changes.
+- `python test_hybrid.py`: 1366x768, 390x844, 320x568 passed; phase unlock, both zones, focus/overview, selected cross-type review fixture and removal of stale link.
+- `python test_office.py`, `python test_racks.py`, `python test_dynamic.py`: passed before final phase-transition/visibility refinement.
+- Engine tests not rerun; no engine changes. Physical devices, full playthrough relationship validation, approval-specific UI fixture and performance profiling outstanding.

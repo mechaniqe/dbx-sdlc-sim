@@ -1,0 +1,3 @@
+# Historical regression references
+
+The original Python browser test scripts are preserved here verbatim, together with their referenced earlier build HTMLs (v0.10.4 through v0.10.7). They are NOT the current test suite. Some assert removed room/view controls or eight agent slots, and most hard-code a Linux Chromium executable and screenshot directory. To replay an old test, inspect its filename reference and adapt paths on a working copy. A few use variables or relative filenames; consult their contents. Use `tools/check.py` for v0.10.8. The original random-name test refers to the current build in `release/`.

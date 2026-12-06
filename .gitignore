@@ -1,0 +1,32 @@
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# --- Node (no npm deps today, but guard anyway) ---
+node_modules/
+npm-debug.log*
+
+# --- Build output (regenerate with `python source/build.py`) ---
+# release/ holds the immutable reference build and IS tracked.
+source/SDLC_Single_Player_v*.html
+
+# --- Test / experiment output ---
+source/test-output/
+research/responsibility_study/results_local.json
+
+# --- Secrets / local config ---
+.env
+.env.*
+.claude/settings.local.json
+
+# --- Editors / OS ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,16 @@
+# Normalize text to LF in the repo and working tree, regardless of core.autocrlf.
+# The build is verified byte-for-byte, so line endings must not drift.
+* text=auto eol=lf
+
+# Standalone builds: store and check out exactly as-is (hash-verified, see
+# verification/release.sha256). Don't diff 1.5 MB single-line bundles.
+release/*.html        -text -diff
+history/builds/*.html -text -diff
+
+# Generated embedded-art manifest (from source/render_assets.py)
+source/assets.js      -diff linguist-generated
+
+# Binary assets
+*.png  binary
+*.webp binary
+*.jpg  binary

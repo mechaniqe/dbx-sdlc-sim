@@ -1,0 +1,72 @@
+[
+  {
+    "strategy": "traditional_balanced",
+    "features": 8.766666666666667,
+    "value": 83.65079365079367,
+    "complete": 0,
+    "mean_spend": 128400
+  },
+  {
+    "strategy": "developer_heavy",
+    "features": 0,
+    "value": 0,
+    "complete": 0,
+    "mean_spend": 129600
+  },
+  {
+    "strategy": "small_no_pm",
+    "features": 4.966666666666667,
+    "value": 51.74603174603173,
+    "complete": 0,
+    "mean_spend": 85200
+  },
+  {
+    "strategy": "review_heavy",
+    "features": 7.833333333333333,
+    "value": 73.96825396825395,
+    "complete": 0,
+    "mean_spend": 128400
+  },
+  {
+    "strategy": "minimal_review",
+    "features": 8.9,
+    "value": 84.60317460317464,
+    "complete": 0,
+    "mean_spend": 128400
+  },
+  {
+    "strategy": "ai_development_only",
+    "features": 9.566666666666666,
+    "value": 94.60317460317461,
+    "complete": 18,
+    "mean_spend": 133239.9456666667
+  },
+  {
+    "strategy": "ai_balanced",
+    "features": 9.8,
+    "value": 97.46031746031746,
+    "complete": 25,
+    "mean_spend": 132600.61466666666
+  },
+  {
+    "strategy": "governed_agentic",
+    "features": 9.733333333333333,
+    "value": 96.50793650793652,
+    "complete": 22,
+    "mean_spend": 127817.04266666666
+  },
+  {
+    "strategy": "aggressive_automation",
+    "features": 4.366666666666666,
+    "value": 33.96825396825396,
+    "complete": 0,
+    "mean_spend": 85283.40533333336
+  },
+  {
+    "strategy": "stale_knowledge",
+    "features": 9.566666666666666,
+    "value": 94.60317460317461,
+    "complete": 18,
+    "mean_spend": 134239.88366666672
+  }
+]
