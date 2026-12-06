@@ -7,7 +7,7 @@ delivery, cost and quality, rather than assuming AI wins. This repository holds 
 standalone prototype: one offline HTML file, with no server or external AI service. AI behavior is
 simulated locally.
 
-**Current: v0.10.10** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
+**Current: v0.10.11** · documentation v2.0 · balance config 1.2.0 · see [CHANGELOG.md](CHANGELOG.md)
 
 ## Play
 
@@ -41,6 +41,7 @@ npm install                                 # Prettier (formatting only)
 | --- | --- |
 | `python tools/check.py` | Build, then run all engine (Node) and browser (Playwright) tests |
 | `python tools/check.py --engine-only` | Build and engine tests only (fast, no browser) |
+| `python tools/check.py --browser-only --browser firefox` | Build, then browser tests in Firefox (or `webkit`); needs `python -m playwright install firefox webkit` |
 | `npm run format` | Format JS/CSS/HTML/JSON (Prettier) and Python (Ruff) |
 | `npm run format:check` | Check formatting without writing |
 

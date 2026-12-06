@@ -1,9 +1,9 @@
-from browser_helpers import OUT, browser_options, game_html
+from browser_helpers import OUT, game_html, launch
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 
 with sync_playwright() as p:
-    b = p.chromium.launch(**browser_options())
+    b = launch(p)
     for w, h in [(1366, 768), (390, 844), (320, 568), (667, 375)]:
         page = b.new_page(viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600)
         page.set_default_timeout(3000)

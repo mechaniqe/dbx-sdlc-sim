@@ -1,9 +1,9 @@
-from browser_helpers import OUT, browser_options, game_html
+from browser_helpers import OUT, game_html, launch
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
-    b = p.chromium.launch(**browser_options())
+    b = launch(p)
     page = b.new_page(viewport={'width': 1366, 'height': 768})
     page.set_content(game_html())
     page.click('#join')

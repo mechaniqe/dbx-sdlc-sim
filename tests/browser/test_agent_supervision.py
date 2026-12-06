@@ -2,7 +2,7 @@
 request states, agent editor, assigning supervision through the validated employee editor,
 separate deactivation that withdraws requests, cap."""
 
-from browser_helpers import OUT, browser_options, game_html
+from browser_helpers import OUT, game_html, launch
 from playwright.sync_api import sync_playwright
 
 TEAM = """() => {
@@ -17,7 +17,7 @@ TEAM = """() => {
 }"""
 
 with sync_playwright() as p:
-    b = p.chromium.launch(**browser_options())
+    b = launch(p)
     for w, h in [(1366, 768), (390, 844)]:
         mobile = w < 600
         page = b.new_page(viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile)

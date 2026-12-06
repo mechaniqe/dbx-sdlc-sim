@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.10, plus approved requirements and future production
+Describes the interface of build v0.10.11, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture

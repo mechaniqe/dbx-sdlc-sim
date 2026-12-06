@@ -1,6 +1,6 @@
 # Balancing & Economy
 
-Describes configuration **1.2.0** (`src/config/balance_config.json`), used by build v0.10.10. The
+Describes configuration **1.2.0** (`src/config/balance_config.json`), used by build v0.10.11. The
 config is the numerical authority. The tables below are a readable reference, not an alternative
 configuration. All values are provisional game values, not empirical, and are not yet validated by
 human playtests. The historical v1.0 configuration is not in this repository; tune only this one.

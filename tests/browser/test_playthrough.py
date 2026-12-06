@@ -1,0 +1,219 @@
+"""Representative live runs through all three phases, driven through the UI (release validation).
+
+Three strategies from docs/09_ROADMAP.md: conventional automation, selective AI assistance and a
+lean governed hybrid. The team is hired through the desk grid, milestones are advanced with the
+playtest toolbar, and AI and agents are configured through the editors. At every milestone all
+four tabs and the Insights dialogs are opened, and every waiting feature must have an
+explanation. At the end: final evaluation, report export, restart and new run.
+Writes test-output/playthrough_summary.json.
+"""
+
+import json
+
+from browser_helpers import OUT, game_html, launch
+from playwright.sync_api import sync_playwright
+
+# (profession, responsibilities to tick in addition to the primary one, release approver)
+TEAM = [
+    ('Project Manager', ['ba'], False),
+    ('Business Analyst', [], False),
+    ('Technical Lead', ['deploy'], True),
+    ('Software Developer', [], False),
+    ('Software Developer', ['deploy'], False),
+    ('QA Engineer', [], True),
+]
+INSIGHTS = ['Delivery health', 'Phase results', 'Quality & costs', 'Capacity', 'Trend details']
+
+
+def close_dialog(page):
+    if page.locator('dialog[open]').count():
+        page.click('#close')
+
+
+def tool(page, button):
+    if not page.locator('#tools').is_visible():
+        page.click('#settings')
+    page.click(button)
+    close_tools(page)
+
+
+def close_tools(page):
+    # The playtest toolbar overlays the office; close it once no dialog is in the way.
+    if page.locator('#tools').is_visible() and not page.locator('dialog[open]').count():
+        page.click('#settings')
+
+
+def hire_team(page):
+    page.click('#quickLayout')
+    for i, (profession, extra, approver) in enumerate(TEAM):
+        page.locator('#deskGrid button').nth(i).click()
+        page.locator('.rolecard', has_text=profession).click()
+        for k in extra:
+            page.locator(f'#hireAlloc [data-check={k}]').check()
+        if approver:
+            page.locator('#releaseApprover').check()
+        page.click('#confirmHire')
+    assert page.evaluate('humans().length') == len(TEAM)
+
+
+def worker_scope(page, desk, wide):
+    """Open a desk's inspector (desk grid stays on); desktop shows it beside the office, narrow
+    screens in a dialog."""
+    page.click('[data-tab=office]')
+    page.locator('#deskGrid button').nth(desk).click()
+    return page.locator('#desktopWorker' if wide else 'dialog')
+
+
+def configure_employee(page, desk, wide, duties=(), style=None):
+    scope = worker_scope(page, desk, wide)
+    scope.get_by_role('button', name='Configure employee').click()
+    for k in duties:
+        page.locator(f'[data-duty={k}]').check()
+    if style:
+        stage, execution, method = style
+        page.locator('[data-editor-tab=style]').click()
+        page.locator(f'[data-expand={stage}]').click()
+        page.locator(f'input[name=exec-{stage}][value={execution}]').check()
+        page.locator(f'input[name=method-{stage}][value={method}]').check()
+    page.click('#saveEmployee')
+    close_dialog(page)
+
+
+def selective_ai(page, wide):
+    # Developers execute with AI assistance; their peer review stays human.
+    for desk in (3, 4):
+        configure_employee(page, desk, wide, style=('dev', 'assisted', 'human'))
+    devs = page.evaluate("humans().filter(w=>w.role==='dev').map(w=>w.exec.dev)")
+    assert devs == ['assisted', 'assisted'], devs
+
+
+def governed_hybrid(page, wide):
+    # Knowledge base maintained by the BA, Tech Lead supervises a Development agent whose output
+    # is reviewed by an independent human.
+    page.click('[data-tab=process]')
+    page.locator('#processView button:visible', has_text='Shared knowledge').first.click()
+    page.locator('button:visible', has_text='Enable knowledge base').click()
+    assert page.evaluate('lab.knowledge.enabled')
+    close_dialog(page)
+    configure_employee(page, 1, wide, duties=['knowledge'])
+    configure_employee(page, 2, wide, duties=['supervision'])
+    page.click('[data-tab=office]')
+    page.click('#quickLayout')  # agent devices live in the isometric office
+    page.locator('#scene .server-slot').first.locator('.rack-tag').click()
+    page.select_option('#agentStage', 'dev')
+    assert page.locator('#agentCoverage .coverage').get_attribute('data-coverage') == 'ok'
+    page.click('#activate')
+    agent = page.evaluate('agents()[0].id')
+    page.evaluate(f"inspect('{agent}')")
+    page.click('text=Configure agent')
+    page.locator('input[name=owner][value=peer]').check()
+    page.locator('input[name=method][value=human]').check()
+    page.click('#saveAgent')
+    close_dialog(page)
+    page.click('#quickLayout')
+    assert page.evaluate(f"worker('{agent}').review.dev.owner") == 'peer'
+
+
+STRATEGIES = {
+    'conventional': {},
+    'selective_ai': {2: selective_ai},
+    'governed_hybrid': {2: selective_ai, 3: governed_hybrid},
+}
+
+
+def check_milestone(page, label):
+    """All tabs and Insights dialogs open; every waiting feature has an explanation."""
+    for t in ['office', 'project', 'process', 'insights']:
+        page.click(f'[data-tab={t}]')
+        assert page.locator(f'#{t}View').is_visible(), (label, t)
+    for name in INSIGHTS:
+        page.locator('#insightsView').get_by_role('button', name=name, exact=True).click()
+        assert page.locator('dialog[open]').inner_text().strip(), (label, name)
+        page.click('#close')
+    unexplained = page.evaluate(
+        """lab.features.filter(f => !f.released && f.release_tick <= lab.tick)
+             .filter(f => !String(fstatus(f) || '').trim() || !String(explain(f) || '').trim())
+             .map(f => f.id)"""
+    )
+    assert not unexplained, (label, unexplained)
+    page.click('[data-tab=office]')
+
+
+summary = {}
+with sync_playwright() as p:
+    b = launch(p)
+    for w, h in [(1366, 768), (390, 844)]:
+        wide = w > 600
+        for strategy, steps in STRATEGIES.items():
+            page = b.new_page(
+                viewport={'width': w, 'height': h}, is_mobile=not wide, has_touch=not wide
+            )
+            page.set_default_timeout(5000)
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.set_content(game_html())
+            page.click('#join')
+            hire_team(page)
+            check_milestone(page, 'setup')
+            phases = []
+            for target in (120, 240, 480):
+                # A few single hours, then the rest of the phase.
+                for _ in range(3):
+                    tool(page, '#step')
+                tool(page, '#advance')
+                assert page.evaluate('lab.tick') == target, (strategy, target)
+                if target < 480:
+                    page.click('#ack')
+                    close_dialog(page)
+                    close_tools(page)
+                    check_milestone(page, f'{strategy}@{target}')
+                    phase = page.evaluate('phase()')
+                    if phase in steps:
+                        steps[phase](page, wide)
+                phases.append(page.evaluate('({tick: lab.tick, ...lab.metrics()})'))
+
+            # Final evaluation and latent defects revealed only now.
+            assert page.evaluate('end()')
+            assert page.locator('#insightsView').is_visible()
+            assert 'Final evaluation' in page.locator('#report').inner_text()
+            check_milestone(page, f'{strategy}@end')
+            page.click('[data-tab=insights]')
+            page.screenshot(path=f'{OUT}/sdlc_playthrough_{strategy}_{w}.png')
+            with page.expect_download() as download:
+                page.locator('button', has_text='Export').first.click()
+            assert download.value.suggested_filename == 'sdlc-final-report.json'
+            close_dialog(page)
+
+            # Restart restores the launch team; new run returns to onboarding.
+            tool(page, '#restart')
+            page.click('#confirmRestart')
+            assert page.evaluate('lab.tick') == 0 and page.evaluate('humans().length') == len(TEAM)
+            assert page.evaluate(
+                "humans().filter(w=>w.role==='dev').map(w=>w.exec.dev||'manual')"
+            ) == [
+                'manual',
+                'manual',
+            ], 'restart kept phase-2 AI settings'
+            tool(page, '#new')
+            page.click('#confirmRestart')
+            assert page.locator('#intro').is_visible()
+
+            assert not errors, (strategy, w, errors)
+            final = phases[-1]
+            summary.setdefault(strategy, {})[w] = final
+            print(
+                f'PASS {strategy} {w}: released {final["released"]}/10, value {final["value"]},'
+                f' spent ${final["spent"]:,.0f}, quality {final["quality"]}',
+                flush=True,
+            )
+            page.close()
+    b.close()
+
+# Same decisions at every viewport must give the same result (determinism through the UI).
+for strategy, runs in summary.items():
+    a, c = runs[1366], runs[390]
+    assert a == c, (strategy, a, c)
+values = {s: r[1366]['value'] for s, r in summary.items()}
+assert len(set(values.values())) > 1, f'strategies indistinguishable: {values}'
+(OUT / 'playthrough_summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
+print('PASS playthrough: three strategies, all phases, final evaluation, export, restart, new run')

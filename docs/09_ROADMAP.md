@@ -1,6 +1,6 @@
 # Roadmap & Backlog
 
-Current build: v0.10.10. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.10.11. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
 ## Agent supervision: check in playtests
@@ -17,9 +17,11 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 
 - **Testing:**
   - Resolve any historical test assumptions carried forward.
-  - Test on real desktop and mobile devices and in Firefox.
+  - Test on real desktop and mobile devices and real Safari. (Firefox and WebKit pass the
+    automated browser suite since v0.10.11.)
   - Complete the visual and interaction regression (see [06_QA.md](06_QA.md)).
-  - Do representative live runs through all three phases.
+  - ~~Do representative live runs through all three phases~~: automated in `test_playthrough.py`
+    (v0.10.11); still do them by hand on real devices.
 - **Human playtests:** with conventional automation, selective AI assistance, and a lean governed
   hybrid. Check bottlenecks, quality, cost, competency trade-offs, discoverability and pace. No
   artificial AI wins.

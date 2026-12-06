@@ -2,10 +2,12 @@
 
 python tools/check.py                # everything
 python tools/check.py --engine-only  # skip browser tests
+python tools/check.py --browser firefox --browser-only   # browser tests in Firefox (or webkit)
 """
 
 from pathlib import Path
 import argparse
+import os
 import subprocess
 import sys
 
@@ -13,11 +15,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--engine-only', action='store_true')
+ap.add_argument('--browser-only', action='store_true', help='build, then browser tests only')
+ap.add_argument('--browser', choices=['chromium', 'firefox', 'webkit'], default='chromium')
 args = ap.parse_args()
+os.environ['SDLC_BROWSER'] = args.browser
 
 commands = [(ROOT, [sys.executable, 'tools/build.py'])]
 engine = ROOT / 'tests' / 'engine'
-commands += [(engine, ['node', f.name]) for f in sorted(engine.glob('test_*.js'))]
+if not args.browser_only:
+    commands += [(engine, ['node', f.name]) for f in sorted(engine.glob('test_*.js'))]
 if not args.engine_only:
     browser = ROOT / 'tests' / 'browser'
     commands += [(browser, [sys.executable, f.name]) for f in sorted(browser.glob('test_*.py'))]

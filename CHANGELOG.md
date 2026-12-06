@@ -5,6 +5,28 @@ Newest first. Versions are the playable single-player build. "Engine unchanged" 
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.11: Release validation, part 1
+
+Engine and config unchanged; fingerprint unchanged.
+
+- **Cross-browser:** browser tests can now run in Firefox and WebKit as well as Chromium
+  (`python tools/check.py --browser firefox|webkit`, or `SDLC_BROWSER`). The whole browser suite
+  passes in all three engines.
+- **Live runs:** new `test_playthrough.py` plays conventional, selective-AI and governed-hybrid
+  strategies through all three phases using the real controls (desk grid hiring, playtest
+  toolbar, employee and agent editors, knowledge base). At each milestone it opens all tabs and
+  Insights dialogs and requires every waiting feature to have an explanation. At the end it
+  checks the final evaluation, report export, restart and new run, on 1366×768 and 390×844.
+  Results are identical across viewports and browsers (seed 1: 7/10 released and value 62
+  conventional; 8/10 and 71 selective AI; 8/10 and 71 governed hybrid at about $2,200 more).
+- **UI:** the settings gear is an inline SVG (WebKit drew a colour emoji); warning, play and
+  process glyphs request text presentation.
+- **Finding for playtests:** a team whose only release approver also prepares deployments
+  stalls high-risk releases. The UI explains it (Attention panel, feature explanation, Insights),
+  so this is a lesson to watch for, not a bug.
+- Specs: 00, 06, 09. Tests: full check 19/19 in Chromium; browser suite and playthrough 10/10 in
+  Firefox and WebKit.
+
 ## v0.10.10: Agent requests no longer hold work hostage
 
 Resolves two of the three open questions from v0.10.9 (decided 2026-12-06).

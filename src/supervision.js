@@ -97,7 +97,7 @@ function coverageHtml(stage, { links = true } = {}) {
         ]
       : ['warn', 'Qualified supervisors cannot be funded']
     : ['warn', 'No qualified supervisor'];
-  return `<div class="coverage" data-coverage="${status[0]}"><div class="row"><b>${esc(label(stage))} supervision</b><span class="coverage-state">${status[0] === 'ok' ? '✓' : '⚠'} ${esc(status[1])}</span></div><p class="small">Clarification requests and exceptions need a human with Agent supervision and at least ${esc(competencyLevelName(cov.min))} ${esc(label(stage))} competency: ${esc(roleList(cov.qualifiedRoles))}.${open.length ? ` ${open.length} open request${open.length > 1 ? 's' : ''} in ${esc(label(stage))}.` : ''}</p>${cov.supervisors
+  return `<div class="coverage" data-coverage="${status[0]}"><div class="row"><b>${esc(label(stage))} supervision</b><span class="coverage-state">${status[0] === 'ok' ? '✓' : '⚠︎'} ${esc(status[1])}</span></div><p class="small">Clarification requests and exceptions need a human with Agent supervision and at least ${esc(competencyLevelName(cov.min))} ${esc(label(stage))} competency: ${esc(roleList(cov.qualifiedRoles))}.${open.length ? ` ${open.length} open request${open.length > 1 ? 's' : ''} in ${esc(label(stage))}.` : ''}</p>${cov.supervisors
     .map(s => person(s, activity(s), 'Open'))
     .join('')}${cov.unqualified
     .map(s => person(s, 'Assigned, not qualified for ' + label(stage), 'Configure'))

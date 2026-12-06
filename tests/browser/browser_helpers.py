@@ -1,6 +1,7 @@
 """Shared setup for the Playwright browser tests.
 
 Environment:
+  SDLC_BROWSER      chromium (default), firefox or webkit
   CHROMIUM_PATH     use a system Chromium executable instead of Playwright's
   SDLC_NO_SANDBOX=1 launch with --no-sandbox (containers/CI only)
 """
@@ -11,8 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
 BUILD = ROOT / 'dist' / f'SDLC_Single_Player_v{VERSION}.html'
-OUT = ROOT / 'test-output'
-OUT.mkdir(exist_ok=True)
+BROWSER = os.environ.get('SDLC_BROWSER', 'chromium')
+# Screenshots from other browsers go to their own subfolder.
+OUT = ROOT / 'test-output' / ('' if BROWSER == 'chromium' else BROWSER)
+OUT.mkdir(parents=True, exist_ok=True)
 
 
 def game_html():
@@ -26,3 +29,26 @@ def browser_options():
     if exe:
         options['executable_path'] = exe
     return options
+
+
+class _Browser:
+    """Browser wrapper: Firefox has no mobile emulation, so is_mobile is dropped there (touch and
+    viewport still apply)."""
+
+    def __init__(self, browser):
+        self._b = browser
+
+    def new_page(self, **options):
+        if BROWSER == 'firefox':
+            options.pop('is_mobile', None)
+        return self._b.new_page(**options)
+
+    def __getattr__(self, name):
+        return getattr(self._b, name)
+
+
+def launch(p):
+    """Launch the browser selected by SDLC_BROWSER."""
+    if BROWSER == 'chromium':
+        return _Browser(p.chromium.launch(**browser_options()))
+    return _Browser(getattr(p, BROWSER).launch())
