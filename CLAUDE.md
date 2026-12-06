@@ -30,7 +30,7 @@ README.md for layout and CHANGELOG.md for history.
   presentation-only randomness (e.g. unit names) must not touch simulation state.
 - **Config is the numerical authority.** Balance changes go in `src/config/balance_config.json`,
   not hard-coded in the engine. The v0.10 workload ×1.7 is already applied; never reapply it.
-- **Change discipline (from docs/00):** when mechanics change, update config/scenarios, tests and
+- **Change discipline (docs/09_ROADMAP.md):** when mechanics change, update config/scenarios, tests and
   affected docs together, add a CHANGELOG entry, and bump `VERSION`.
 - **Refactors must be behavior-neutral:** compare `node tools/fingerprint.js` before/after, and run
   the full check. A changed fingerprint means behavior changed.
@@ -40,7 +40,7 @@ README.md for layout and CHANGELOG.md for history.
 - Don't port historical tests from `history/browser-tests/` as-is. They assert removed UI (separate
   server room, eight agent slots).
 - No automatic supervision, hidden capacity or artificial penalties/AI wins without explicit
-  approval (design constraint, see docs/00).
+  approval (design constraint, see docs/09_ROADMAP.md).
 
 ## Tests
 
@@ -53,6 +53,6 @@ README.md for layout and CHANGELOG.md for history.
 
 ## Status
 
-v0.10.8. Next: v0.10.9 agent supervision UX (docs/00 P0), then playtesting, then the v0.11
-milestone. Specs in `docs/` are layered with version amendments (see docs/README.md). A clean
-rewrite of the specs into current-state documents is a possible follow-up.
+v0.10.8. Next: v0.10.9 agent supervision UX (docs/09_ROADMAP.md), then playtesting, then the
+v0.11 milestone. Specs in `docs/` describe the current state: edit them in place when behavior
+changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

@@ -74,6 +74,6 @@ rebuild. This needs NumPy, SciPy and Pillow.
 
 ## Where things stand
 
-See [docs/00_CURRENT_STATE_AND_NEXT_STEPS.md](docs/00_CURRENT_STATE_AND_NEXT_STEPS.md). The next
-step is the v0.10.9 agent supervision UX, then playtesting before the v0.11 milestone. Multiplayer
+See [docs/00_CURRENT_STATE.md](docs/00_CURRENT_STATE.md) and [docs/09_ROADMAP.md](docs/09_ROADMAP.md).
+The next step is the v0.10.9 agent supervision UX, then playtesting before the v0.11 milestone. Multiplayer
 is planned but not implemented.

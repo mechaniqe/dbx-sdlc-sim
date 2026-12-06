@@ -3,7 +3,7 @@
 Newest first. Versions are the playable single-player build. "Engine unchanged" means
 `engine.js`, `balance_config.json` and `scenarios.json` were not modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
-survives only as amendments inside the specs in `docs/`.
+survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
 ## Unreleased: repository reorganization (no gameplay changes)
 
@@ -13,6 +13,10 @@ survives only as amendments inside the specs in `docs/`.
   scenario × seed runs; screenshots pixel-identical apart from the random unit name.
 - Fixed `build.py` on Windows (UTF-8 input, LF output).
 - Removed unused `mobile.css` (never part of the build).
+- Specs rewritten as current-state documents: per-version amendments folded in, stale values
+  corrected against config/code (agent cap 4, workload tables, benchmark), forward-looking content
+  moved to `docs/09_ROADMAP.md`, `_v2.0` suffixes dropped from filenames. Originals at git tag
+  `docs-v2.0-r0108`.
 - Rebuilt HTML is no longer byte-identical to `release/` (formatting); `release/` stays the frozen
   v0.10.8 reference.
 

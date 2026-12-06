@@ -1,0 +1,110 @@
+# Technical Design Document
+
+Describes the implementation of build v0.10.8, plus the integration boundary for the planned
+production architecture.
+
+## Delivered architecture
+
+One standalone HTML file. No server, network, database or authentication is needed. Everything,
+including the art, is embedded, and the file opens offline.
+
+| Module (`src/`) | Responsibility |
+| --- | --- |
+| `engine.js` | Deterministic simulation `Lab` plus `sample` hash. No browser dependencies; exports via `module.exports` for Node |
+| `config/balance_config.json`, `config/scenarios.json` | All numerical parameters (v1.2.0); scripted strategy fixtures and seeds |
+| `app.html` | Layout, base styling, build placeholders |
+| `app.js` | UI state, local timer, tabs, dialogs, hiring/configuration editors, onboarding, final report and JSON export (includes telemetry and the initial team/process) |
+| `office.js` | Office presentation adapter: maps worker status and observable assignments to sprites, SVG overlays and the desk grid |
+| `hybrid.js` | Integrated office composition: agent devices (phase 3), combined status counts, selection-scoped cross-type review/approval links |
+| `insights_model.js` | Pure analytics: `insightModel` (history, projections, waiting groups, phase accounting) and `competencyModel` (competency-use bands). Node-testable |
+| `performance.js` | Insights presentation: diagnostics, phase results, quality & costs, capacity and competency dialogs |
+| `desktop.css`, `fixed_mobile.css` | Responsive layout (desktop/tablet ≥601 px, portrait ≤600 px) |
+| `assets/`, `assets.js` | 65 pre-rendered WebP sprites; generated base64 manifest `OFFICE_ASSETS` |
+
+### Build
+
+`tools/build.py` replaces placeholder comments in `app.html` with file contents:
+
+- `/*FIXED_MOBILE*/` and `/*DESKTOP*/` → the two stylesheets.
+- `/*CONFIG*/` → the globals `BASE` and `SCENARIOS`.
+- `/*ENGINE*/` → `engine.js`.
+- `/*APP*/` → the UI modules, concatenated in this order: `app.js`, `assets.js`, `office.js`,
+  `hybrid.js`, `insights_model.js`, `performance.js`.
+
+The output is `dist/SDLC_Single_Player_v<VERSION>.html`. All scripts share one global scope:
+there are no modules, so names can collide across files.
+
+### Assets
+
+`tools/render_assets.py` is a custom offline renderer (Python, NumPy, SciPy, Pillow). It produces
+the integrated room (`room_integrated`), the earlier office and server-room shells, the agent rack,
+the vacant workstation, and workstations for five roles × four appearances in working, relaxed
+(`_idle`) and blocked poses. It then writes the `assets.js` manifest.
+`--poses-only` regenerates only the alternate poses and the manifest. There is no runtime 3D, WebGL
+or network dependency. Live state is drawn on top as SVG/CSS overlays.
+
+### Presentation rules
+
+- The worker summary caches its rendered markup and re-renders only on change, which keeps the
+  scroll position stable.
+- Overlays derive from each worker's last-hour state and from `lab.processOn`. They add no engine
+  state.
+- **Release confirmation:** shown only when a single worker's last-hour status uniquely matches a
+  feature released on the current tick, and only while running. A rerender in the same tick may
+  replay it. It is not engine telemetry.
+- Cross-type links are computed from the current feature producer and assigned worker. No
+  supervision or support edges are inferred, because the engine does not record them.
+- All operational animation stops when paused or when reduced motion is requested.
+- The latent defect state must never be exposed before the final report.
+
+## Engine interface
+
+```js
+const lab = new Lab(config, scenario, seed);
+lab.hire(worker);
+lab.command({ op, ...payload }); // returns boolean; logs a decision or a rejection
+lab.step();                      // advances one tick; returns false at the deadline
+lab.run(target);                 // advances synchronously
+lab.metrics(); lab.snapshot();   // aggregate output
+```
+
+Commands: `hire`, `release_worker`, `set_allocations`, `set_execution_method`, `set_review_policy`,
+`enable_knowledge`, `activate_agent`, `deactivate_agent`, `set_release_approver`, `queue_process`,
+`cancel_process`.
+
+`allocations` / `set_allocations` are kept for compatibility, and positive entries normalize to 1.
+The engine is not hardened against hostile input, and the UI and engine share one runtime. A server
+adapter must validate command shape strictly.
+
+## Testing
+
+`python tools/check.py` builds the game, then runs two suites:
+
+- **Engine tests**, `tests/engine/*.js`: Node with `node:assert`.
+- **Browser tests**, `tests/browser/*.py`: Playwright with Chromium. They drive the game through
+  its globals.
+
+`node tools/fingerprint.js` hashes all scenario × seed runs, to show that a refactor didn't change
+behavior. Details are in [06_QA.md](06_QA.md).
+
+## Integration boundaries
+
+The current UI calls the local engine directly. In production, a server adapter must be the only
+writer of simulation state, and clients render committed projections. The proposed wire contract,
+session lifecycle and recovery are in [07_MULTIPLAYER.md](07_MULTIPLAYER.md).
+
+## Release and reproducibility
+
+- Pin the engine, config, scenario schema and build version together. `VERSION` sets the build
+  version, and `balance_config.json` carries its own `version`.
+- Build from `src/`; never edit generated HTML. `release/` holds the frozen v0.10.8 build; its
+  sha256 is in `verification/release.sha256`.
+- When investigating a bug, record the seed and the accepted commands.
+- Keep the standalone HTML as an offline fallback. Don't expose debug controls in production.
+
+## Known gaps
+
+- Not delivered: authentication, persistence, multiplayer, server-side validation, or a production
+  art pipeline.
+- Browser tests use device emulation, not physical hardware.
+- No hosting or database choice has been approved.

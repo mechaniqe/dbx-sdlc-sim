@@ -1,0 +1,185 @@
+# UI/UX Design Document
+
+Describes the interface of build v0.10.8, plus approved requirements and future production
+direction (marked as such).
+
+## Information architecture
+
+- **Team** (default tab): individual human and agent capability.
+- **Project:** work and blockers.
+- **Process:** organizational capability.
+- **Insights:** performance.
+
+A global HUD shows budget, time and delivery, and controls and navigation are always visible. The
+shell is a fixed viewport with no whole-page scrolling. Contextual panels and dialogs may scroll
+internally.
+
+| Tab | Desktop/tablet | Portrait mobile |
+| --- | --- | --- |
+| Team | Integrated isometric office plus selected-worker panel | Office or accessible desk grid; worker details in a contextual dialog |
+| Project | Ten-feature pipeline plus feature/blocker details | Compact pipeline, five-feature pagination on short/narrow screens; tap for details |
+| Process | Improvement rows plus cost/status/action details | Compact list; detail sheet |
+| Insights | Metrics and chart with contextual detail panel | Six primary metrics; chart and analytics in dialogs |
+
+**Breakpoints:**
+
+- ≥601 CSS px: desktop/tablet fixed-height shell (maximum workspace width 1600 px).
+- ≤600 px: portrait layout. This replaces the earlier conceptual 768 px breakpoint.
+
+## HUD and controls
+
+- **Rows:** one row at ≥850 px; two rows below that. In portrait, the second row combines the
+  metrics with launch/pause.
+- **Metrics:** Budget, Features and Delivery.
+- **Calendar:** week/day/hour, with a native progress bar of elapsed ticks out of 480.
+- **Play/pause:** Launch and Resume share a play icon; Pause has a pause icon. Accessible names
+  identify each action.
+- Office focus and Activity are icon-only overlay buttons in the scene. The overview/workstation
+  focus control appears in the agentic phase.
+- **Notices:** a transient six-second overlay.
+
+## Onboarding
+
+- The unit name field is pre-filled with a random name from a curated 48-name pool, and is
+  editable.
+- The 44 px dice icon button (accessible label and tooltip) rerolls the name, never repeating the
+  current one.
+- A new session suggests a fresh name; restarting the project keeps the chosen name. A blank name
+  at join is generated automatically.
+- Names are local only; uniqueness across units is future multiplayer work.
+
+## Team: integrated office
+
+- **Layout:** one integrated office with eight fixed human desks. In phase 3, four independently
+  selectable agent devices appear behind the rear desk row, one per column. There is no separate
+  agent room and no view switcher. Selecting a vacant device opens the existing agent activation
+  flow, and the phase gate and agent cap still apply.
+- **Desk overlays** are symbol-first:
+  - role abbreviation (PM/BA/TL/DEV/QA);
+  - a state symbol;
+  - an optional thin progress bar for the component;
+  - an optional AI sparkle.
+
+  There are no permanent task names, status words or percentages: full activity is in hover titles
+  and on selection. Vacant desks show a plus sign. Outlines stay restrained except when a desk is
+  selected or blocked.
+- **State presentation:**
+
+  | State | Pose | Lighting and color |
+  | --- | --- | --- |
+  | Idle / ready | Relaxed | Dim monitor |
+  | Working | Forward seated | Localized light; monitor rhythm differs for verification |
+  | Blocked | Hand-to-head | Red status, restrained light |
+
+  - Confirmed AI use adds cyan light, and active agent hardware shows animated LEDs.
+  - Compact CI/Tests/CD indicators show actual operational state.
+  - Every status also has a non-animated equivalent, and reduced motion is respected.
+- **Status semantics:**
+  - Status reflects the last simulated hour, not future availability.
+  - Idle means no eligible work was selected. A feature's blocker is not automatically its worker's
+    blocker.
+  - Rework and AI badges need a matching observable assignment.
+  - Configured AI settings are distinct from current AI activity.
+- **Selection:** selecting a worker highlights its current cross-type verification or approval
+  relationship. Agent exceptions are shown separately from artifact review.
+- **Desk grid:** an accessible alternative to the isometric desks, following the same compact
+  scheme. On mobile, use it for readability and easier tapping.
+
+## Team: worker inspector and configuration
+
+- **Inspector:** read-only summary showing status, responsibilities, salary, actual capacity, and a
+  Configure action. On desktop the right column is the single vertical scroll owner, and its
+  position survives live refreshes.
+- **Configuration dialog:** a modal, two-tab editor (**Responsibilities** / **Working style**)
+  with a shared draft, conditional activity cards, phase-gated policy options and one Save/Cancel
+  footer. Saving returns to the summary.
+- **Responsibilities:** compatible checkboxes with competency labels derived from the manual work
+  rate: Expert ≥1, Proficient ≥0.85, Competent ≥0.70, Basic ≥0.50, Limited >0. The tooltip shows
+  the manual rate and review competency. Knowledge and supervision are marked **Service**.
+  Execution and review are explicit, as is the governance authorization.
+- **Working style:** AI execution and review methods by phase.
+- **Removal:** in the inspector's action menu, with confirmation. The staffing menu sits outside
+  the configuration editor.
+- **Agent popup:** still the legacy UI. Modernizing it is planned for v0.10.9 (see
+  [09_ROADMAP.md](09_ROADMAP.md)).
+
+## Project: pipeline semantics
+
+| State | Indicator |
+| --- | --- |
+| Completed | Green check |
+| Execution | Blue progress |
+| Verification | Purple progress |
+| Rework | Orange |
+| Waiting | Amber clock |
+| Dependency blocked | Lock |
+| Missing worker | Warning |
+| Governance blocked | Distinct purple symbol |
+| Context blocked | Question mark |
+| Budget blocked | Currency |
+| Pending | Gray dash |
+
+- Features show risk labels, and high-risk approval is clearly indicated, staying visible after
+  technical preparation.
+- Only the currently affected stage is shown as blocked; future stages stay pending.
+- Selecting a feature shows the current explanation plus its dependency and approval requirements.
+- Progress is based on modeled effort, not elapsed time.
+
+## Process
+
+Each improvement shows status, setup progress, costs, maintenance, effects and prerequisite, with
+plan/cancel where available. Shared knowledge is managed here. Individual AI settings and approval
+authorization belong in Team. An organization-wide verification policy editor is not shipped
+(planned for v0.11).
+
+## Insights
+
+- **Primary view:** six compact metrics, plus a value/spend trajectory with a linear reference line
+  (a reference, not a target).
+  - Actionable issue groups from the latest tick, and a phase comparison.
+  - On short phones the chart opens in a dialog. History and events are reached through the trend
+    details.
+- **Contextual buttons:** Delivery health, Phase results, Quality & costs. On desktop, phase
+  results sit in the right panel.
+- **Capacity:** actual hours and percentages for the current week, humans and agents separately,
+  including idle and overhead. Also available per worker in Team.
+- **Competency use:** reached from Insights → Capacity, Delivery health, or a worker's actual
+  capacity.
+  - Week-to-date and project-to-date windows.
+  - Three exclusive bands (primary, other ≥70% reference, <70% reference), a weighted reference
+    coefficient, and per-activity/per-employee breakdowns.
+  - The below-threshold review prompt is advisory, never a blocker.
+- Final quality and escaped defects stay hidden until the deadline.
+
+## Responsive acceptance
+
+- **Tested sizes (Chromium emulation):** 320×568, 390×844, 667×375, 820×700, 1280×720, 1366×768,
+  1920×1080.
+- From 820×700 up, all ten rows are visible after wave 3. Very short landscape needs panel
+  scrolling, and long details or configurations may scroll. Never claim zero scrolling.
+- 44 px touch targets where practical: a design target, not fully audited.
+- Physical iOS/Android, Firefox, keyboard accessibility and a full all-dialog regression are still
+  pending.
+
+## Approved interaction and visual requirements
+
+- Desk positions stay stable, and vacant and occupied states are recognizable.
+- Modal editors keep draft values until apply or cancel. Destructive removal requires confirmation.
+- Show agent exceptions separately from artifact review.
+- Do not claim full accessibility conformance.
+
+## Future production direction (not implemented)
+
+- **Art:** a premium miniature enterprise seen from a fixed isometric camera, with warm wood/slate
+  human workspaces and restrained blue AI infrastructure. Roles and states must be legible at small
+  scale; no real portal UI is needed.
+- **Projector (read-only):** must be legible from the back of the room. Ecosystem, live performance and comparative landscape views. Stable
+  unit colors, common-tick data, large labels (proposed 24 px at 1080p), table alternatives,
+  explicit stale indicators, and no latent quality before the final reveal.
+- **Asset brief:**
+  - modular office shell and desk/chair/monitor kit;
+  - human role kit and loops, and agent rack kit;
+  - campus buildings, state icons, and restrained task-transfer effects.
+
+  Proposed: glTF/GLB, 30 FPS on a midrange phone, functional UI <1 MB compressed, optional 3D
+  <5 MB compressed. These targets are unvalidated.
