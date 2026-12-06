@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np, math, random, json, base64, io
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.spatial import ConvexHull
-P=Path(__file__).parent; A=P/'assets'; A.mkdir(exist_ok=True)
+P=Path(__file__).resolve().parents[1]/'src'; A=P/'assets'; A.mkdir(exist_ok=True)
 S=3
 light=np.array([-.5,-.65,1.5]);light/=np.linalg.norm(light)
 fill=np.array([.2,1,.7]);fill/=np.linalg.norm(fill)
@@ -179,7 +179,7 @@ def render_pose(job):
  s=Scene((-63,-55,48,78));desk_base(s,role);character(s,role,i,pose);s.render(f'desk_{role}_{i}_{pose}')
 
 def write_manifest():
- manifest={p.stem:'data:image/webp;base64,'+base64.b64encode(p.read_bytes()).decode() for p in sorted(A.glob('*.webp'))};(P/'assets.js').write_text('const OFFICE_ASSETS='+json.dumps(manifest,separators=(',',':'))+';\n');print('Rendered',len(manifest),'assets')
+ manifest={p.stem:'data:image/webp;base64,'+base64.b64encode(p.read_bytes()).decode() for p in sorted(A.glob('*.webp'))};(P/'assets.js').write_text('const OFFICE_ASSETS='+json.dumps(manifest,separators=(',',':'))+';\n',encoding='utf-8',newline='\n');print('Rendered',len(manifest),'assets')
 
 if __name__=='__main__':
  import sys
@@ -196,4 +196,4 @@ if __name__=='__main__':
    s.render(f'desk_{role}_{i}')
    if role!='vacant':
     for pose in ['idle','blocked']:render_pose((role,i,pose))
- manifest={p.stem:'data:image/webp;base64,'+base64.b64encode(p.read_bytes()).decode() for p in sorted(A.glob('*.webp'))};(P/'assets.js').write_text('const OFFICE_ASSETS='+json.dumps(manifest,separators=(',',':'))+';\n');print('Rendered',len(manifest),'assets')
+ write_manifest()

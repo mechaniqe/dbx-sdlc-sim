@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),{Lab}=require('./engine'),c=require('./balance_config.json'),suite=require('./scenarios.json');
+const assert=require('node:assert/strict'),{Lab}=require('../../src/engine'),c=require('../../src/config/balance_config.json'),suite=require('../../src/config/scenarios.json');
 const make=(workers)=>new Lab(c,{initial_workers:workers,commands:[]},1);
 let l=make([{id:'lead',role:'tech_lead',allocations:{qa:1,arch:1}},{id:'qa',role:'qa',allocations:{qa:1}}]);for(const f of l.features)f.release_tick=999;let f=l.features[0];Object.assign(f,{release_tick:0,stage:3,prerequisites:[]});l.step();assert.equal(f.worker,'qa');assert.equal(l.workers[0].used,0);assert(!l.command({op:'set_allocations',worker:'qa',allocations:{dev:1}}));assert(l.command({op:'set_allocations',worker:'qa',allocations:{qa:1,ba:1}}));
 l.run(40);for(const row of Object.values(l.capacityHistory))assert(Math.abs(Object.values(row.weeks[0]).reduce((a,b)=>a+b,0)-40)<1e-6);

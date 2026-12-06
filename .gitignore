@@ -9,12 +9,12 @@ __pycache__/
 node_modules/
 npm-debug.log*
 
-# --- Build output (regenerate with `python source/build.py`) ---
+# --- Build output (regenerate with `python tools/build.py`) ---
 # release/ holds the immutable reference build and IS tracked.
-source/SDLC_Single_Player_v*.html
+dist/
 
 # --- Test / experiment output ---
-source/test-output/
+test-output/
 research/responsibility_study/results_local.json
 
 # --- Secrets / local config ---

@@ -1,4 +1,4 @@
-from local_browser import browser_options
+from browser_helpers import OUT, browser_options, game_html
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
@@ -7,7 +7,7 @@ with sync_playwright() as p:
         page=b.new_page(viewport={'width':w,'height':h},is_mobile=w<600,has_touch=w<600)
         page.set_default_timeout(4000)
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.set_content(Path('SDLC_Single_Player_v0.10.8.html').read_text())
+        page.set_content(game_html())
         field=page.locator('#alias');dice=page.get_by_role('button',name='Generate random delivery unit name')
         assert field.input_value()
         for _ in range(12):

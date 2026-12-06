@@ -1,7 +1,7 @@
-const assert=require('node:assert/strict'),{Lab}=require('./engine'),c=require('./balance_config.json'),suite=require('./scenarios.json');
+const assert=require('node:assert/strict'),{Lab}=require('../../src/engine'),c=require('../../src/config/balance_config.json'),suite=require('../../src/config/scenarios.json');
 const rows=[];
 for(const s of suite.scenarios){let v=0,n=0,complete=0,spent=0;for(const seed of suite.seeds){let l=new Lab(c,s,seed);assert.equal(l.workers.length,s.initial_workers.length);while(l.step()){let ids=l.features.map(f=>f.worker).filter(Boolean);assert.equal(ids.length,new Set(ids).size,`one active task ${s.id} ${l.tick}`);assert.ok(l.workers.every(w=>w.type!=='human'||w.used<=1.000001));}assert.equal(l.events.filter(e=>e.type==='rejected').length,0);let m=l.metrics();v+=m.value;n+=m.released;spent+=m.spent;complete+=m.released===10;}rows.push({strategy:s.id,features:n/suite.seeds.length,value:v/suite.seeds.length,complete,mean_spend:spent/suite.seeds.length});}
-require('fs').writeFileSync('batch_results.json',JSON.stringify(rows,null,2));
+require('fs').writeFileSync(require('path').join(__dirname,'../../test-output/batch_results.json'),JSON.stringify(rows,null,2));
 // Reproduce a single cross-functional developer with simultaneous eligible work.
 const l=new Lab(c,{initial_workers:[{id:'d',role:'dev',allocations:{arch:40,dev:60}}],commands:[]},1);
 for(const [i,f] of l.features.slice(0,2).entries()){f.stage=i===0?2:1;f.first=0;f.ready=0;f.prerequisites=[];}

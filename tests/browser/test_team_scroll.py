@@ -1,11 +1,11 @@
-from local_browser import browser_options
+from browser_helpers import OUT, browser_options, game_html
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 with sync_playwright() as p:
  b=p.chromium.launch(**browser_options())
  for w,h in [(1366,768),(820,700),(667,375)]:
   page=b.new_page(viewport={'width':w,'height':h});page.set_default_timeout(4000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  page.set_content(Path('SDLC_Single_Player_v0.10.8.html').read_text());page.click('#join');page.click('#quickLayout');page.locator('#deskGrid button').first.click();page.locator('.rolecard').nth(2).click()
+  page.set_content(game_html());page.click('#join');page.click('#quickLayout');page.locator('#deskGrid button').first.click();page.locator('.rolecard').nth(2).click()
   for cb in page.locator('#hireAlloc [data-check]').all():cb.check()
   page.click('#confirmHire');page.locator('#deskGrid button').first.click()
   side=page.locator('#desktopWorker');col=page.locator('#officeView .layout>div:nth-child(2)');assert not side.get_by_text('Return to talent pool',exact=True).is_visible()

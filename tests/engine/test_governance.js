@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),{Lab}=require('./engine'),c=require('./balance_config.json');
+const assert=require('node:assert/strict'),{Lab}=require('../../src/engine'),c=require('../../src/config/balance_config.json');
 for(let seed=1;seed<=30;seed++){
  const l=new Lab(c,{initial_workers:[{id:'p',role:'pm',allocations:{pm:100}},{id:'b',role:'ba',allocations:{ba:100}},{id:'d',role:'dev',allocations:{arch:30,dev:70}},{id:'lead',role:'tech_lead',allocations:{arch:50,dev:20,deploy:30}}],commands:[]},seed);
  const a=l.features.find(f=>f.id==='auth')||l.features[0];a.stage=4;a.ready=0;a.prerequisites=[];l.features.filter(f=>f!==a).forEach(f=>f.release_tick=999);
