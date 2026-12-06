@@ -1,0 +1,15 @@
+{
+  "name": "dbx-sdlc-sim",
+  "private": true,
+  "description": "The AI-powered SDLC: a workshop simulation game (single-player standalone build)",
+  "scripts": {
+    "build": "python tools/build.py",
+    "test": "python tools/check.py",
+    "test:engine": "python tools/check.py --engine-only",
+    "format": "prettier --write . && ruff format",
+    "format:check": "prettier --check . && ruff format --check"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.0"
+  }
+}

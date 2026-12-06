@@ -1,0 +1,14 @@
+# Generated
+src/assets.js
+dist/
+test-output/
+
+# Frozen / historical material: keep exactly as delivered
+release/
+history/
+research/
+verification/
+reference/
+
+# Prose: formatted by hand
+*.md

@@ -3,6 +3,7 @@
 app.html contains placeholder comments that are replaced with the stylesheets,
 the JSON config, the engine and the UI modules (in the order below).
 """
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,7 +12,14 @@ VERSION = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
 OUT = ROOT / 'dist' / f'SDLC_Single_Player_v{VERSION}.html'
 
 # UI modules concatenated into /*APP*/, in load order.
-APP_MODULES = ['app.js', 'assets.js', 'office.js', 'hybrid.js', 'insights_model.js', 'performance.js']
+APP_MODULES = [
+    'app.js',
+    'assets.js',
+    'office.js',
+    'hybrid.js',
+    'insights_model.js',
+    'performance.js',
+]
 
 
 def read(rel):
@@ -24,8 +32,11 @@ def build():
     html = html.replace('/*DESKTOP*/', read('desktop.css'))
     html = html.replace(
         '/*CONFIG*/',
-        'const BASE=' + read('config/balance_config.json')
-        + ';const SCENARIOS=' + read('config/scenarios.json') + ';',
+        'const BASE='
+        + read('config/balance_config.json')
+        + ';const SCENARIOS='
+        + read('config/scenarios.json')
+        + ';',
     )
     html = html.replace('/*ENGINE*/', read('engine.js'))
     html = html.replace('/*APP*/', '\n'.join(read(m) for m in APP_MODULES))

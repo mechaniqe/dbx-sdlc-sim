@@ -4,6 +4,7 @@ Environment:
   CHROMIUM_PATH     use a system Chromium executable instead of Playwright's
   SDLC_NO_SANDBOX=1 launch with --no-sandbox (containers/CI only)
 """
+
 import os
 from pathlib import Path
 

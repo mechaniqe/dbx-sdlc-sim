@@ -1,28 +1,1472 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The AI-powered SDLC | Delivery office</title><style>
-:root{color-scheme:dark;--bg:#0c1520;--panel:#172637;--line:#34485c;--muted:#aebfd0;--blue:#81baff;--green:#76d7b5;--amber:#f4c17c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b3043,#0c1520 65%);color:#f1f5f9;font:15px system-ui,sans-serif}button,input,select{font:inherit;color:inherit;background:#22374b;border:1px solid #48617a;border-radius:9px;padding:10px;min-height:44px}button{cursor:pointer}button:hover{border-color:var(--blue)}button:disabled{opacity:.4;cursor:default}button.primary{background:#235fbd;border-color:#528be1}button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #8ad6ff}main{max-width:1040px;margin:auto;padding:20px 16px 90px}.small,small{color:var(--muted);font-size:12px}.eyebrow{color:var(--blue);font-size:11px;letter-spacing:2px;font-weight:700}h1{font-size:25px;margin:4px 0}h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 6px}p{line-height:1.5;color:var(--muted)}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin:12px 0}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.metric{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}.metric b{display:block;font-size:clamp(18px,4vw,25px);margin-top:5px}.bar{background:#34465c;height:7px;border-radius:5px;overflow:hidden;margin:7px 0}.bar i{display:block;height:100%;background:#79b5f3}.office{background:radial-gradient(ellipse,#284154,#101b28 75%);border:1px solid var(--line);border-radius:16px;overflow:hidden}.office svg{display:block;width:100%;max-height:530px}.desk{cursor:pointer}.desk:hover .hit,.desk:focus .hit{stroke:#b7e3ff;stroke-width:2}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.slot{text-align:left;min-height:65px;overflow-wrap:anywhere}.slot small{display:block;margin-top:4px}.item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.good{color:var(--green)}.warn{color:var(--amber)}.hidden{display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#142232;border-top:1px solid var(--line);display:flex;justify-content:center;gap:5px;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom))}nav button{flex:1;max-width:240px;background:transparent;border:0}nav button.active{background:#2b4560;color:#c3e2ff}dialog{background:#172637;color:#f1f5f9;border:1px solid #526a83;border-radius:16px;width:min(550px,calc(100% - 18px));max-height:88vh;padding:20px;overflow:auto}dialog::backdrop{background:#000a}label{display:block;color:var(--muted);font-size:13px;margin:8px 0}select,input:not([type=checkbox]){max-width:100%}input[type=number]{width:90px}.alloc{display:grid;grid-template-columns:1fr 90px;align-items:center;gap:6px}.full{width:100%;margin-top:8px}.phasebar{display:flex;gap:4px;margin:12px 0}.phasebar span{flex:1;padding:7px;background:#203246;border-radius:5px;font-size:11px;color:var(--muted)}.phasebar .active{background:#285b91;color:white}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;align-items:start}.officewrap{min-width:0}.notice{border-left:3px solid var(--blue);padding-left:10px}.toolbar{display:flex;gap:6px;flex-wrap:wrap}.toolbar button,.toolbar select{font-size:12px}svg text{font-family:system-ui,sans-serif;pointer-events:none}.error{color:#ffb1b1;min-height:20px}.intro{max-width:560px;margin:8vh auto}.intro input{width:100%}.badge{font-size:12px;color:var(--blue)}@media(max-width:700px){main{padding:12px 12px 85px}.layout{grid-template-columns:1fr}.metric{padding:9px}.office svg{max-height:420px}.toolbar{gap:4px}.toolbar button{padding:8px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>The AI-powered SDLC | Delivery office</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c1520;
+        --panel: #172637;
+        --line: #34485c;
+        --muted: #aebfd0;
+        --blue: #81baff;
+        --green: #76d7b5;
+        --amber: #f4c17c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse at top, #1b3043, #0c1520 65%);
+        color: #f1f5f9;
+        font:
+          15px system-ui,
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        background: #22374b;
+        border: 1px solid #48617a;
+        border-radius: 9px;
+        padding: 10px;
+        min-height: 44px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--blue);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button.primary {
+        background: #235fbd;
+        border-color: #528be1;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid #8ad6ff;
+      }
+      main {
+        max-width: 1040px;
+        margin: auto;
+        padding: 20px 16px 90px;
+      }
+      .small,
+      small {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .eyebrow {
+        color: var(--blue);
+        font-size: 11px;
+        letter-spacing: 2px;
+        font-weight: 700;
+      }
+      h1 {
+        font-size: 25px;
+        margin: 4px 0;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 10px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 14px 0 6px;
+      }
+      p {
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 15px;
+        margin: 12px 0;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .metric {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        min-width: 0;
+      }
+      .metric b {
+        display: block;
+        font-size: clamp(18px, 4vw, 25px);
+        margin-top: 5px;
+      }
+      .bar {
+        background: #34465c;
+        height: 7px;
+        border-radius: 5px;
+        overflow: hidden;
+        margin: 7px 0;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: #79b5f3;
+      }
+      .office {
+        background: radial-gradient(ellipse, #284154, #101b28 75%);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .office svg {
+        display: block;
+        width: 100%;
+        max-height: 530px;
+      }
+      .desk {
+        cursor: pointer;
+      }
+      .desk:hover .hit,
+      .desk:focus .hit {
+        stroke: #b7e3ff;
+        stroke-width: 2;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .slot {
+        text-align: left;
+        min-height: 65px;
+        overflow-wrap: anywhere;
+      }
+      .slot small {
+        display: block;
+        margin-top: 4px;
+      }
+      .item {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .item:last-child {
+        border: 0;
+      }
+      .good {
+        color: var(--green);
+      }
+      .warn {
+        color: var(--amber);
+      }
+      .hidden {
+        display: none !important;
+      }
+      nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #142232;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom));
+      }
+      nav button {
+        flex: 1;
+        max-width: 240px;
+        background: transparent;
+        border: 0;
+      }
+      nav button.active {
+        background: #2b4560;
+        color: #c3e2ff;
+      }
+      dialog {
+        background: #172637;
+        color: #f1f5f9;
+        border: 1px solid #526a83;
+        border-radius: 16px;
+        width: min(550px, calc(100% - 18px));
+        max-height: 88vh;
+        padding: 20px;
+        overflow: auto;
+      }
+      dialog::backdrop {
+        background: #000a;
+      }
+      label {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        margin: 8px 0;
+      }
+      select,
+      input:not([type='checkbox']) {
+        max-width: 100%;
+      }
+      input[type='number'] {
+        width: 90px;
+      }
+      .alloc {
+        display: grid;
+        grid-template-columns: 1fr 90px;
+        align-items: center;
+        gap: 6px;
+      }
+      .full {
+        width: 100%;
+        margin-top: 8px;
+      }
+      .phasebar {
+        display: flex;
+        gap: 4px;
+        margin: 12px 0;
+      }
+      .phasebar span {
+        flex: 1;
+        padding: 7px;
+        background: #203246;
+        border-radius: 5px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .phasebar .active {
+        background: #285b91;
+        color: white;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 12px;
+        align-items: start;
+      }
+      .officewrap {
+        min-width: 0;
+      }
+      .notice {
+        border-left: 3px solid var(--blue);
+        padding-left: 10px;
+      }
+      .toolbar {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .toolbar button,
+      .toolbar select {
+        font-size: 12px;
+      }
+      svg text {
+        font-family: system-ui, sans-serif;
+        pointer-events: none;
+      }
+      .error {
+        color: #ffb1b1;
+        min-height: 20px;
+      }
+      .intro {
+        max-width: 560px;
+        margin: 8vh auto;
+      }
+      .intro input {
+        width: 100%;
+      }
+      .badge {
+        font-size: 12px;
+        color: var(--blue);
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 12px 12px 85px;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .metric {
+          padding: 9px;
+        }
+        .office svg {
+          max-height: 420px;
+        }
+        .toolbar {
+          gap: 4px;
+        }
+        .toolbar button {
+          padding: 8px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+        }
+      }
 
-:root{--bg:#0b1420;--panel:#142233;--line:#26394b;--muted:#9eafc2;--blue:#81baff}body{background:#0b1420}main{max-width:650px;padding:20px 18px 100px}header .eyebrow{font-size:10px;letter-spacing:1.4px}header h1{font-size:24px}header .badge{font-size:10px;letter-spacing:.5px}#settings{min-height:34px;padding:4px 11px;background:transparent}#message{display:none}#clock{font-size:12px}.layout{display:block}.layout>div:nth-child(2){display:block}.officewrap>.row{margin:16px 0 8px}.officewrap h2{font-size:15px}.office{border:0;background:radial-gradient(ellipse at 50% 50%,#263e50,#0b1420 76%);border-radius:18px}.office svg{max-height:none;width:100%;aspect-ratio:435/290}.metrics{gap:0;border:1px solid var(--line);border-radius:12px;background:#132131;margin:16px 0}.metric{background:transparent;border:0;border-radius:0;padding:11px 12px}.metric+.metric{border-left:1px solid var(--line)}.metric small{font-size:10px}.metric b{font-size:clamp(17px,4.5vw,24px);letter-spacing:-.5px}.panel{border:1px solid var(--line);background:#132131;margin:10px 0;padding:13px}#insight h2{font-size:14px;margin:0}#insight p{font-size:13px;margin:6px 0}#insight small{display:none}#knowledgePanel h2,#agentPanel h2{font-size:15px}#play{min-height:48px;margin:12px 0;font-weight:700;background:#2874d5;border:0}nav{background:#101d2b;max-width:650px;margin:auto;padding:7px 12px 10px;border-radius:15px 15px 0 0}nav button{font-size:12px;display:grid;justify-items:center;gap:4px;min-height:53px;color:#9eafc2}nav button.active{background:#1a3552;color:#9bd1ff}nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}dialog{padding:22px;border-radius:20px;background:#152435;border-color:#344c63;max-width:470px}dialog h2{font-size:23px;margin:6px 0 12px}dialog p{font-size:13px}dialog .eyebrow{font-size:10px}dialog #close{background:transparent;border:0;color:#aebfd0}button.rolecard{display:grid;grid-template-columns:42px 1fr 20px;text-align:left;align-items:center;gap:12px;width:100%;margin:8px 0;background:#1b2d40;border-color:#34495e;padding:12px}.roleicon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#294461;color:#9bcfff;font-size:17px;font-weight:700}.rolecard b{display:block;font-size:14px}.rolecard small{display:block;margin-top:3px}.primary-duty{padding:13px;background:#1c344c;border-radius:11px;margin:12px 0}.duty{padding:10px 0;border-bottom:1px solid #2c4054}.duty label{display:flex;align-items:center;gap:10px;color:#edf4fc;margin:0;font-size:14px}.duty input[type=checkbox]{min-height:0;width:19px;height:19px;accent-color:#65aaff}.duty input[type=range]{display:block;width:100%;min-height:25px;padding:0;margin:8px 0 0;accent-color:#65aaff;border:0;background:transparent}.percent{margin-left:auto;color:#9bcfff;font-weight:700}.alloc-summary{display:flex;justify-content:space-between;color:#aebfd0;font-size:13px;margin:14px 0}.alloc-summary b{color:#76d7b5}.roleheading{display:flex;gap:12px;align-items:center;margin:12px 0}.roleheading h2{margin:0}.roleheading small{display:block}.intro{margin:8vh auto;max-width:440px}.intro h1{font-size:34px;line-height:1.1;margin:12px 0 20px}.intro .panel{padding:20px}.intro .metrics{margin:20px 0}.intro label{font-size:13px}.intro input{margin-top:8px;background:#0f1e2e}.intro button{margin-top:16px}.toolbar{padding:10px;background:#182b3d;border-radius:10px;margin-top:10px}.toolbar button,.toolbar select{min-height:35px}.item .small{line-height:1.5}#agentGrid{grid-template-columns:repeat(2,1fr)}@media(max-width:420px){main{padding:16px 12px 90px}dialog{padding:17px}#insight{margin-top:6px}.officewrap>.row{margin-top:10px}}
-dialog:has(#confirmHire){overflow:hidden}dialog:has(#confirmHire) #content{max-height:calc(88vh - 145px);overflow:auto;padding-right:4px}dialog:has(#confirmHire) #error:empty{display:none}dialog:has(#confirmHire) #confirmHire{margin-top:10px}dialog:has(#confirmHire) #close{min-height:32px;padding:5px} .duty{padding:7px 0} .duty input[type=range]{margin-top:3px} .desk .hit{stroke-width:0.8} 
-.pipeline{display:grid;gap:5px}.pipehead,.piperow{display:grid;grid-template-columns:minmax(105px,1.7fr) repeat(5,minmax(24px,1fr));gap:4px;align-items:center;text-align:center;width:100%;font-size:11px}.piperow{padding:7px 4px;background:#1a2b3b}.piperow>span:first-child{text-align:left}.cell{border-radius:4px;padding:6px 0;background:#344454}.cell.done{background:#226c59}.cell.working{background:#315e9c}.cell.waiting{background:#805a2e}.activitycards{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.activitycard{text-align:left;padding:8px;font-size:12px}.activitycard small,.item small{display:block;margin-top:4px}details summary{cursor:pointer;color:#9bcfff;font-size:12px;padding:6px 0}nav button{flex:1}nav{grid-template-columns:repeat(4,1fr)!important}
-.cell{position:relative;overflow:hidden;isolation:isolate;min-width:0;font-variant-numeric:tabular-nums}.cellfill{position:absolute;inset:0 auto 0 0;background:#4789d2;z-index:-1;transition:width .18s linear}.celltext{position:relative;white-space:nowrap;font-size:clamp(9px,2.5vw,13px)}.cell.working{background:#243e5b}.cell.verifying{background:#392f53}.cell.verifying .cellfill{background:#8064b5}.cell.rework{background:#543321}.cell.rework .cellfill{background:#b86639}.cell.interrupted{background:#4b3c28}.cell.interrupted .cellfill{background:#98713d}.cell.done .cellfill{background:#226c59}.cell.waiting .cellfill{background:#aa793d}.cell.pending .cellfill{display:none}
-.cell.blocked{background:#713e46!important}.cell.blocked .cellfill{background:#a85862!important}.cell.governance{background:#62467e}.cell.governance .cellfill{background:#8864a6}.cell.missing{background:#733c43}.cell.missing .cellfill{background:#aa5960}.cell.context{background:#79512e}.cell.context .cellfill{background:#b77b43}.risk{display:block;font-size:10px;color:#a5b8cc}.risk.high{color:#e6a2aa}.cell.budget{background:#633b37}.cell.budget .cellfill{background:#a66a55}.process-card{margin:10px 0}.process-card h3{margin:0}.process-card button{min-height:40px}.process-card .row{align-items:center}.process-card p{margin:8px 0}.process-costs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.process-costs div{background:#1d2e40;padding:10px;border-radius:8px}.process-costs b,.process-costs small{display:block}.process-status{font-size:11px;color:#aebfd0}.process-status.active{color:#76d7b5}.process-status.attention{color:#f4c17c}/* Portrait layout: keep the same engine, expose touch-friendly controls. */
-[hidden]{display:none!important}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}button,a,summary,input,select{touch-action:manipulation}button{white-space:normal}nav{z-index:20;padding-bottom:max(10px,env(safe-area-inset-bottom));}main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}nav button{min-width:0}header .row>div{min-width:0}#name{overflow-wrap:anywhere}.mobile-hint{display:none}
-@media(max-width:600px){
- main{width:100%;padding: max(12px,env(safe-area-inset-top)) 10px calc(90px + env(safe-area-inset-bottom));}
- .intro{margin:4vh auto}.intro h1{font-size:clamp(26px,8vw,34px)}.intro .panel{padding:14px}.intro .metrics{margin:12px 0}
- header h1{font-size:22px}header .eyebrow{font-size:9px;letter-spacing:.7px}header .badge{font-size:10px}#settings{min-width:44px;min-height:44px;font-size:20px}#clock{font-size:11px;flex:1;min-width:0}
- #play{position:sticky;top:max(4px,env(safe-area-inset-top));z-index:10;margin:5px 0;box-shadow:0 3px 12px #0005;min-height:44px}
- .metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.metric{padding:9px 6px}.metric small{font-size:10px;line-height:1.2;display:block;overflow-wrap:anywhere}.metric b{font-size:clamp(15px,4.6vw,22px);letter-spacing:-.5px;overflow-wrap:anywhere}.intro .metric b{font-size:clamp(14px,4.3vw,20px)}
- .panel{padding:10px;min-width:0}.panel p{font-size:14px}.office{border-radius:12px}.office svg{aspect-ratio:435/290;max-height:none}.officewrap>.row{margin:8px 0}.officewrap h2{margin:0}.mobile-hint{display:block;margin:4px 0;color:var(--muted);font-size:11px}.office-toggle{min-height:44px;font-size:12px;padding:7px 9px;background:#1c3045}
- .activitycards,.grid,#agentGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.activitycard,.slot{min-width:0;min-height:60px;overflow-wrap:anywhere}.activitycard small{font-size:11px}.slot{font-size:13px}
- nav{padding:5px 5px max(7px,env(safe-area-inset-bottom));gap:3px;border-radius:12px 12px 0 0}nav button{padding:6px 2px;min-height:52px;font-size:11px;gap:3px}nav svg{width:22px;height:22px}
- .toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}.toolbar button,.toolbar select{min-height:44px;min-width:0;width:100%;font-size:12px}.toolbar select{grid-column:1/-1}
- dialog[open]{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:600px;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)));border-radius:20px 20px 0 0;padding:16px 14px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;gap:6px}dialog[open] #content{min-height:0;overflow:auto;overscroll-behavior:contain;max-height:none!important;padding:0 2px 8px;flex:1 1 auto}dialog[open] #close,dialog[open] #confirmHire{flex:0 0 auto;margin:0;min-height:44px}dialog[open] #error{flex:0 0 auto;min-height:0;font-size:12px}dialog[open] #error:empty{display:none}dialog h2{font-size:21px}dialog p{font-size:14px}dialog .rolecard{padding:10px;min-height:72px;grid-template-columns:38px minmax(0,1fr) 15px;gap:9px}dialog .roleicon{width:38px;height:38px}dialog input:not([type=checkbox]):not([type=range]),dialog select,.intro input{font-size:16px}dialog select{width:100%;min-height:44px}dialog .duty label{min-height:44px;gap:9px}dialog .duty input[type=checkbox]{width:22px;height:22px;flex:none}dialog .duty input[type=range]{min-height:40px;touch-action:pan-y}dialog details summary{min-height:44px;display:flex;align-items:center}dialog .panel label{min-height:44px}dialog #releaseApprover{width:20px;height:20px;vertical-align:middle}dialog button{min-height:44px}
- /* Preserve a readable full pipeline on typical phones, no sideways page scroll. */
- .pipehead,.piperow{grid-template-columns:minmax(74px,1.6fr) repeat(5,minmax(0,1fr));gap:3px;font-size:10px}.piperow{padding:6px 3px;min-height:52px}.piperow>span:first-child{overflow-wrap:anywhere;line-height:1.15}.risk{font-size:9px;line-height:1.2;margin-top:3px}.cell{min-height:34px;display:grid;place-items:center;padding:4px 0}.celltext{font-size:10px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}.pipehead span{overflow-wrap:anywhere}.process-card .row>div{min-width:0;flex:1}.process-card h3{overflow-wrap:anywhere}.process-card button{min-height:44px;width:100%}.process-costs{gap:6px}.process-costs div{padding:8px;min-width:0}.process-costs b{font-size:13px;overflow-wrap:anywhere}#report .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#report .metric{border:0;border-bottom:1px solid var(--line)}
-}
-@media(max-width:360px){.pipehead{display:none}.piperow{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px}.piperow>span:first-child{grid-column:1/-1;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:4px}.piperow .cell{display:flex;flex-direction:column;min-height:38px;justify-content:center;gap:3px}.piperow .cell:before{font-size:9px;color:#e3e9f2;content:attr(data-stage)}.piperow .cell:nth-child(2):before{content:'BA'}.piperow .cell:nth-child(3):before{content:'Arch'}.piperow .cell:nth-child(4):before{content:'Dev'}.piperow .cell:nth-child(5):before{content:'QA'}.piperow .cell:nth-child(6):before{content:'Release'}}
-/*FIXED_MOBILE*/
-/*DESKTOP*/
-.unit-name-row{display:flex;align-items:stretch;gap:8px;margin:8px 0 12px}.unit-name-row #alias{flex:1;min-width:0;margin:0;width:auto}.unit-name-row #randomName{flex:0 0 44px;width:44px;min-height:44px;padding:0;display:grid;place-items:center;color:#9bcfff}
-</style></head><body><main><section id="intro" class="intro"><div class="eyebrow">THE AI-POWERED SDLC</div><h1>Build your delivery team</h1><div class="panel"><h2>Enterprise Document Portal</h2><p>You are a Delivery Lead inside a large enterprise. Assemble a cross-functional team and deliver a secure internal document platform. Manage execution, quality and resources as the enterprise introduces new capabilities.</p><div class="metrics"><div class="metric"><small>Budget</small><b>$145k</b></div><div class="metric"><small>Deadline</small><b>12 weeks</b></div><div class="metric"><small>Desks</small><b>8</b></div></div><label for="alias">Delivery unit name</label><div class="unit-name-row"><input id="alias" maxlength="35" value="" placeholder="e.g. Atlas" autocomplete="off"><button type="button" id="randomName" aria-label="Generate random delivery unit name" title="Generate random delivery unit name"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 7.5h.01M16.5 7.5h.01M12 12h.01M7.5 16.5h.01M16.5 16.5h.01" stroke-width="3"/></svg></button></div><input id="seed" type="hidden" value="1"><button class="primary full" id="join">Establish delivery unit</button></div></section><section id="game" class="hidden"><header><div class="row"><div><div class="eyebrow">THE AI-POWERED SDLC / DELIVERY UNIT</div><h1 id="name"></h1></div><span id="phase" class="badge"></span></div><div class="row"><div id="timeline"><span id="clock" class="small"></span><progress id="timeProgress" max="480" value="0" aria-label="Project time elapsed"></progress></div><button id="settings" aria-label="Playtest settings">⚙</button></div><div id="phases" class="phasebar hidden"></div><div id="tools" class="toolbar hidden"><button id="step">Step hour</button><button id="advance">Next milestone</button><select id="speed" aria-label="Simulation speed"><option value="3000" selected>Workshop · 1×</option><option value="300">Playtest · 10×</option><option value="100">Fast · 30×</option></select><button id="restart">Restart project</button><button id="new">New run</button><button id="layoutToggle">Desk grid</button><button id="preset">Starter team</button></div><div id="message" class="small" role="status"></div></header><button id="play" class="primary full">Launch project</button><div id="metrics" class="metrics"></div><section id="officeView"><div class="layout"><div class="officewrap"><div class="row"><h2>Delivery office</h2><span id="occupancy" class="small"></span><button class="office-toggle" id="quickLayout" aria-label="Switch to desk grid" title="Switch to desk grid" aria-pressed="false">Desk grid</button></div><div class="mobile-hint">Tap a workstation to manage it, or switch to the desk grid for larger controls.</div><div class="office" id="office"><svg id="scene" viewBox="-15 20 435 290" role="group" aria-label="Interactive isometric office"></svg></div><div class="grid hidden" id="deskGrid"></div><div id="agentPanel" class="panel hidden"><div class="row"><h2>AI infrastructure</h2><span id="agentCount" class="small"></span></div><div class="row agent-view-controls"><span class="small">Agent workstations</span><button id="agentLayout" aria-pressed="false">List view</button></div><div id="serverRoom" class="office"><svg id="serverScene" viewBox="-15 -5 480 350" role="group" aria-label="AI server room with eight agent slots"></svg></div><div class="grid hidden" id="agentGrid"></div><button id="addAgent" class="full">Activate agent</button></div></div><div><div id="activityCards" class="activitycards"></div><div class="panel" id="insight"></div><div class="panel"><h2>Recent activity</h2><div id="recent"></div></div><div class="hidden" id="flow"></div><div id="starter" hidden></div></div></div></section><section id="projectView" class="hidden"><div class="panel"><h2>Enterprise Document Portal</h2><p>Ten planned features · three scheduled waves</p><div id="backlog"></div></div></section><section id="processView" class="hidden"><div class="panel"><div class="eyebrow">ORGANIZATIONAL CAPABILITIES</div><h2>Delivery process</h2><p>Invest in repeatable workflows before or after AI adoption. Setup competes with feature work.</p><div id="processSummary"></div></div><div id="processCards"></div><div class="panel" id="knowledgePanel"></div></section><div id="roster" hidden></div><section id="insightsView" class="hidden"><div class="panel" id="report"></div><div class="panel"><h2>Delivery history</h2><div id="history"></div></div><div class="panel"><h2>Recent events</h2><div id="events"></div></div></section></section></main><nav id="nav" class="hidden"><button data-tab="office" class="active"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z"/></svg>Team</button><button data-tab="project"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Project</button><button data-tab="process"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h7v9M6 9v9h8"/></svg>Process</button><button data-tab="insights"><svg viewBox="0 0 24 24"><path d="M4 3v18h17M8 17v-5M13 17V8M18 17V4"/></svg>Insights</button></nav><dialog id="modal"><div id="content"></div><div id="error" class="error" role="status"></div><button class="full" id="close">Close</button></dialog><script>/*CONFIG*/</script><script>/*ENGINE*/</script><script>/*APP*/</script></body></html>
+      :root {
+        --bg: #0b1420;
+        --panel: #142233;
+        --line: #26394b;
+        --muted: #9eafc2;
+        --blue: #81baff;
+      }
+      body {
+        background: #0b1420;
+      }
+      main {
+        max-width: 650px;
+        padding: 20px 18px 100px;
+      }
+      header .eyebrow {
+        font-size: 10px;
+        letter-spacing: 1.4px;
+      }
+      header h1 {
+        font-size: 24px;
+      }
+      header .badge {
+        font-size: 10px;
+        letter-spacing: 0.5px;
+      }
+      #settings {
+        min-height: 34px;
+        padding: 4px 11px;
+        background: transparent;
+      }
+      #message {
+        display: none;
+      }
+      #clock {
+        font-size: 12px;
+      }
+      .layout {
+        display: block;
+      }
+      .layout > div:nth-child(2) {
+        display: block;
+      }
+      .officewrap > .row {
+        margin: 16px 0 8px;
+      }
+      .officewrap h2 {
+        font-size: 15px;
+      }
+      .office {
+        border: 0;
+        background: radial-gradient(ellipse at 50% 50%, #263e50, #0b1420 76%);
+        border-radius: 18px;
+      }
+      .office svg {
+        max-height: none;
+        width: 100%;
+        aspect-ratio: 435/290;
+      }
+      .metrics {
+        gap: 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #132131;
+        margin: 16px 0;
+      }
+      .metric {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        padding: 11px 12px;
+      }
+      .metric + .metric {
+        border-left: 1px solid var(--line);
+      }
+      .metric small {
+        font-size: 10px;
+      }
+      .metric b {
+        font-size: clamp(17px, 4.5vw, 24px);
+        letter-spacing: -0.5px;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        background: #132131;
+        margin: 10px 0;
+        padding: 13px;
+      }
+      #insight h2 {
+        font-size: 14px;
+        margin: 0;
+      }
+      #insight p {
+        font-size: 13px;
+        margin: 6px 0;
+      }
+      #insight small {
+        display: none;
+      }
+      #knowledgePanel h2,
+      #agentPanel h2 {
+        font-size: 15px;
+      }
+      #play {
+        min-height: 48px;
+        margin: 12px 0;
+        font-weight: 700;
+        background: #2874d5;
+        border: 0;
+      }
+      nav {
+        background: #101d2b;
+        max-width: 650px;
+        margin: auto;
+        padding: 7px 12px 10px;
+        border-radius: 15px 15px 0 0;
+      }
+      nav button {
+        font-size: 12px;
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        min-height: 53px;
+        color: #9eafc2;
+      }
+      nav button.active {
+        background: #1a3552;
+        color: #9bd1ff;
+      }
+      nav svg {
+        width: 21px;
+        height: 21px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.6;
+      }
+      dialog {
+        padding: 22px;
+        border-radius: 20px;
+        background: #152435;
+        border-color: #344c63;
+        max-width: 470px;
+      }
+      dialog h2 {
+        font-size: 23px;
+        margin: 6px 0 12px;
+      }
+      dialog p {
+        font-size: 13px;
+      }
+      dialog .eyebrow {
+        font-size: 10px;
+      }
+      dialog #close {
+        background: transparent;
+        border: 0;
+        color: #aebfd0;
+      }
+      button.rolecard {
+        display: grid;
+        grid-template-columns: 42px 1fr 20px;
+        text-align: left;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        margin: 8px 0;
+        background: #1b2d40;
+        border-color: #34495e;
+        padding: 12px;
+      }
+      .roleicon {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: #294461;
+        color: #9bcfff;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .rolecard b {
+        display: block;
+        font-size: 14px;
+      }
+      .rolecard small {
+        display: block;
+        margin-top: 3px;
+      }
+      .primary-duty {
+        padding: 13px;
+        background: #1c344c;
+        border-radius: 11px;
+        margin: 12px 0;
+      }
+      .duty {
+        padding: 10px 0;
+        border-bottom: 1px solid #2c4054;
+      }
+      .duty label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #edf4fc;
+        margin: 0;
+        font-size: 14px;
+      }
+      .duty input[type='checkbox'] {
+        min-height: 0;
+        width: 19px;
+        height: 19px;
+        accent-color: #65aaff;
+      }
+      .duty input[type='range'] {
+        display: block;
+        width: 100%;
+        min-height: 25px;
+        padding: 0;
+        margin: 8px 0 0;
+        accent-color: #65aaff;
+        border: 0;
+        background: transparent;
+      }
+      .percent {
+        margin-left: auto;
+        color: #9bcfff;
+        font-weight: 700;
+      }
+      .alloc-summary {
+        display: flex;
+        justify-content: space-between;
+        color: #aebfd0;
+        font-size: 13px;
+        margin: 14px 0;
+      }
+      .alloc-summary b {
+        color: #76d7b5;
+      }
+      .roleheading {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin: 12px 0;
+      }
+      .roleheading h2 {
+        margin: 0;
+      }
+      .roleheading small {
+        display: block;
+      }
+      .intro {
+        margin: 8vh auto;
+        max-width: 440px;
+      }
+      .intro h1 {
+        font-size: 34px;
+        line-height: 1.1;
+        margin: 12px 0 20px;
+      }
+      .intro .panel {
+        padding: 20px;
+      }
+      .intro .metrics {
+        margin: 20px 0;
+      }
+      .intro label {
+        font-size: 13px;
+      }
+      .intro input {
+        margin-top: 8px;
+        background: #0f1e2e;
+      }
+      .intro button {
+        margin-top: 16px;
+      }
+      .toolbar {
+        padding: 10px;
+        background: #182b3d;
+        border-radius: 10px;
+        margin-top: 10px;
+      }
+      .toolbar button,
+      .toolbar select {
+        min-height: 35px;
+      }
+      .item .small {
+        line-height: 1.5;
+      }
+      #agentGrid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      @media (max-width: 420px) {
+        main {
+          padding: 16px 12px 90px;
+        }
+        dialog {
+          padding: 17px;
+        }
+        #insight {
+          margin-top: 6px;
+        }
+        .officewrap > .row {
+          margin-top: 10px;
+        }
+      }
+      dialog:has(#confirmHire) {
+        overflow: hidden;
+      }
+      dialog:has(#confirmHire) #content {
+        max-height: calc(88vh - 145px);
+        overflow: auto;
+        padding-right: 4px;
+      }
+      dialog:has(#confirmHire) #error:empty {
+        display: none;
+      }
+      dialog:has(#confirmHire) #confirmHire {
+        margin-top: 10px;
+      }
+      dialog:has(#confirmHire) #close {
+        min-height: 32px;
+        padding: 5px;
+      }
+      .duty {
+        padding: 7px 0;
+      }
+      .duty input[type='range'] {
+        margin-top: 3px;
+      }
+      .desk .hit {
+        stroke-width: 0.8;
+      }
+      .pipeline {
+        display: grid;
+        gap: 5px;
+      }
+      .pipehead,
+      .piperow {
+        display: grid;
+        grid-template-columns: minmax(105px, 1.7fr) repeat(5, minmax(24px, 1fr));
+        gap: 4px;
+        align-items: center;
+        text-align: center;
+        width: 100%;
+        font-size: 11px;
+      }
+      .piperow {
+        padding: 7px 4px;
+        background: #1a2b3b;
+      }
+      .piperow > span:first-child {
+        text-align: left;
+      }
+      .cell {
+        border-radius: 4px;
+        padding: 6px 0;
+        background: #344454;
+      }
+      .cell.done {
+        background: #226c59;
+      }
+      .cell.working {
+        background: #315e9c;
+      }
+      .cell.waiting {
+        background: #805a2e;
+      }
+      .activitycards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .activitycard {
+        text-align: left;
+        padding: 8px;
+        font-size: 12px;
+      }
+      .activitycard small,
+      .item small {
+        display: block;
+        margin-top: 4px;
+      }
+      details summary {
+        cursor: pointer;
+        color: #9bcfff;
+        font-size: 12px;
+        padding: 6px 0;
+      }
+      nav button {
+        flex: 1;
+      }
+      nav {
+        grid-template-columns: repeat(4, 1fr) !important;
+      }
+      .cell {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        min-width: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .cellfill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: #4789d2;
+        z-index: -1;
+        transition: width 0.18s linear;
+      }
+      .celltext {
+        position: relative;
+        white-space: nowrap;
+        font-size: clamp(9px, 2.5vw, 13px);
+      }
+      .cell.working {
+        background: #243e5b;
+      }
+      .cell.verifying {
+        background: #392f53;
+      }
+      .cell.verifying .cellfill {
+        background: #8064b5;
+      }
+      .cell.rework {
+        background: #543321;
+      }
+      .cell.rework .cellfill {
+        background: #b86639;
+      }
+      .cell.interrupted {
+        background: #4b3c28;
+      }
+      .cell.interrupted .cellfill {
+        background: #98713d;
+      }
+      .cell.done .cellfill {
+        background: #226c59;
+      }
+      .cell.waiting .cellfill {
+        background: #aa793d;
+      }
+      .cell.pending .cellfill {
+        display: none;
+      }
+      .cell.blocked {
+        background: #713e46 !important;
+      }
+      .cell.blocked .cellfill {
+        background: #a85862 !important;
+      }
+      .cell.governance {
+        background: #62467e;
+      }
+      .cell.governance .cellfill {
+        background: #8864a6;
+      }
+      .cell.missing {
+        background: #733c43;
+      }
+      .cell.missing .cellfill {
+        background: #aa5960;
+      }
+      .cell.context {
+        background: #79512e;
+      }
+      .cell.context .cellfill {
+        background: #b77b43;
+      }
+      .risk {
+        display: block;
+        font-size: 10px;
+        color: #a5b8cc;
+      }
+      .risk.high {
+        color: #e6a2aa;
+      }
+      .cell.budget {
+        background: #633b37;
+      }
+      .cell.budget .cellfill {
+        background: #a66a55;
+      }
+      .process-card {
+        margin: 10px 0;
+      }
+      .process-card h3 {
+        margin: 0;
+      }
+      .process-card button {
+        min-height: 40px;
+      }
+      .process-card .row {
+        align-items: center;
+      }
+      .process-card p {
+        margin: 8px 0;
+      }
+      .process-costs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .process-costs div {
+        background: #1d2e40;
+        padding: 10px;
+        border-radius: 8px;
+      }
+      .process-costs b,
+      .process-costs small {
+        display: block;
+      }
+      .process-status {
+        font-size: 11px;
+        color: #aebfd0;
+      }
+      .process-status.active {
+        color: #76d7b5;
+      }
+      .process-status.attention {
+        color: #f4c17c;
+      } /* Portrait layout: keep the same engine, expose touch-friendly controls. */
+      [hidden] {
+        display: none !important;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      button,
+      a,
+      summary,
+      input,
+      select {
+        touch-action: manipulation;
+      }
+      button {
+        white-space: normal;
+      }
+      nav {
+        z-index: 20;
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+      }
+      main {
+        padding-bottom: calc(100px + env(safe-area-inset-bottom));
+      }
+      nav button {
+        min-width: 0;
+      }
+      header .row > div {
+        min-width: 0;
+      }
+      #name {
+        overflow-wrap: anywhere;
+      }
+      .mobile-hint {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        main {
+          width: 100%;
+          padding: max(12px, env(safe-area-inset-top)) 10px calc(90px + env(safe-area-inset-bottom));
+        }
+        .intro {
+          margin: 4vh auto;
+        }
+        .intro h1 {
+          font-size: clamp(26px, 8vw, 34px);
+        }
+        .intro .panel {
+          padding: 14px;
+        }
+        .intro .metrics {
+          margin: 12px 0;
+        }
+        header h1 {
+          font-size: 22px;
+        }
+        header .eyebrow {
+          font-size: 9px;
+          letter-spacing: 0.7px;
+        }
+        header .badge {
+          font-size: 10px;
+        }
+        #settings {
+          min-width: 44px;
+          min-height: 44px;
+          font-size: 20px;
+        }
+        #clock {
+          font-size: 11px;
+          flex: 1;
+          min-width: 0;
+        }
+        #play {
+          position: sticky;
+          top: max(4px, env(safe-area-inset-top));
+          z-index: 10;
+          margin: 5px 0;
+          box-shadow: 0 3px 12px #0005;
+          min-height: 44px;
+        }
+        .metrics {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          margin: 10px 0;
+        }
+        .metric {
+          padding: 9px 6px;
+        }
+        .metric small {
+          font-size: 10px;
+          line-height: 1.2;
+          display: block;
+          overflow-wrap: anywhere;
+        }
+        .metric b {
+          font-size: clamp(15px, 4.6vw, 22px);
+          letter-spacing: -0.5px;
+          overflow-wrap: anywhere;
+        }
+        .intro .metric b {
+          font-size: clamp(14px, 4.3vw, 20px);
+        }
+        .panel {
+          padding: 10px;
+          min-width: 0;
+        }
+        .panel p {
+          font-size: 14px;
+        }
+        .office {
+          border-radius: 12px;
+        }
+        .office svg {
+          aspect-ratio: 435/290;
+          max-height: none;
+        }
+        .officewrap > .row {
+          margin: 8px 0;
+        }
+        .officewrap h2 {
+          margin: 0;
+        }
+        .mobile-hint {
+          display: block;
+          margin: 4px 0;
+          color: var(--muted);
+          font-size: 11px;
+        }
+        .office-toggle {
+          min-height: 44px;
+          font-size: 12px;
+          padding: 7px 9px;
+          background: #1c3045;
+        }
+        .activitycards,
+        .grid,
+        #agentGrid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 7px;
+        }
+        .activitycard,
+        .slot {
+          min-width: 0;
+          min-height: 60px;
+          overflow-wrap: anywhere;
+        }
+        .activitycard small {
+          font-size: 11px;
+        }
+        .slot {
+          font-size: 13px;
+        }
+        nav {
+          padding: 5px 5px max(7px, env(safe-area-inset-bottom));
+          gap: 3px;
+          border-radius: 12px 12px 0 0;
+        }
+        nav button {
+          padding: 6px 2px;
+          min-height: 52px;
+          font-size: 11px;
+          gap: 3px;
+        }
+        nav svg {
+          width: 22px;
+          height: 22px;
+        }
+        .toolbar {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding: 8px;
+        }
+        .toolbar button,
+        .toolbar select {
+          min-height: 44px;
+          min-width: 0;
+          width: 100%;
+          font-size: 12px;
+        }
+        .toolbar select {
+          grid-column: 1/-1;
+        }
+        dialog[open] {
+          position: fixed;
+          inset: auto 0 0;
+          margin: 0 auto;
+          width: 100%;
+          max-width: 600px;
+          max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+          border-radius: 20px 20px 0 0;
+          padding: 16px 14px max(12px, env(safe-area-inset-bottom));
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          gap: 6px;
+        }
+        dialog[open] #content {
+          min-height: 0;
+          overflow: auto;
+          overscroll-behavior: contain;
+          max-height: none !important;
+          padding: 0 2px 8px;
+          flex: 1 1 auto;
+        }
+        dialog[open] #close,
+        dialog[open] #confirmHire {
+          flex: 0 0 auto;
+          margin: 0;
+          min-height: 44px;
+        }
+        dialog[open] #error {
+          flex: 0 0 auto;
+          min-height: 0;
+          font-size: 12px;
+        }
+        dialog[open] #error:empty {
+          display: none;
+        }
+        dialog h2 {
+          font-size: 21px;
+        }
+        dialog p {
+          font-size: 14px;
+        }
+        dialog .rolecard {
+          padding: 10px;
+          min-height: 72px;
+          grid-template-columns: 38px minmax(0, 1fr) 15px;
+          gap: 9px;
+        }
+        dialog .roleicon {
+          width: 38px;
+          height: 38px;
+        }
+        dialog input:not([type='checkbox']):not([type='range']),
+        dialog select,
+        .intro input {
+          font-size: 16px;
+        }
+        dialog select {
+          width: 100%;
+          min-height: 44px;
+        }
+        dialog .duty label {
+          min-height: 44px;
+          gap: 9px;
+        }
+        dialog .duty input[type='checkbox'] {
+          width: 22px;
+          height: 22px;
+          flex: none;
+        }
+        dialog .duty input[type='range'] {
+          min-height: 40px;
+          touch-action: pan-y;
+        }
+        dialog details summary {
+          min-height: 44px;
+          display: flex;
+          align-items: center;
+        }
+        dialog .panel label {
+          min-height: 44px;
+        }
+        dialog #releaseApprover {
+          width: 20px;
+          height: 20px;
+          vertical-align: middle;
+        }
+        dialog button {
+          min-height: 44px;
+        }
+        /* Preserve a readable full pipeline on typical phones, no sideways page scroll. */
+        .pipehead,
+        .piperow {
+          grid-template-columns: minmax(74px, 1.6fr) repeat(5, minmax(0, 1fr));
+          gap: 3px;
+          font-size: 10px;
+        }
+        .piperow {
+          padding: 6px 3px;
+          min-height: 52px;
+        }
+        .piperow > span:first-child {
+          overflow-wrap: anywhere;
+          line-height: 1.15;
+        }
+        .risk {
+          font-size: 9px;
+          line-height: 1.2;
+          margin-top: 3px;
+        }
+        .cell {
+          min-height: 34px;
+          display: grid;
+          place-items: center;
+          padding: 4px 0;
+        }
+        .celltext {
+          font-size: 10px;
+          line-height: 1.1;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .pipehead span {
+          overflow-wrap: anywhere;
+        }
+        .process-card .row > div {
+          min-width: 0;
+          flex: 1;
+        }
+        .process-card h3 {
+          overflow-wrap: anywhere;
+        }
+        .process-card button {
+          min-height: 44px;
+          width: 100%;
+        }
+        .process-costs {
+          gap: 6px;
+        }
+        .process-costs div {
+          padding: 8px;
+          min-width: 0;
+        }
+        .process-costs b {
+          font-size: 13px;
+          overflow-wrap: anywhere;
+        }
+        #report .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #report .metric {
+          border: 0;
+          border-bottom: 1px solid var(--line);
+        }
+      }
+      @media (max-width: 360px) {
+        .pipehead {
+          display: none;
+        }
+        .piperow {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 4px;
+          padding: 8px;
+        }
+        .piperow > span:first-child {
+          grid-column: 1/-1;
+          font-size: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 4px;
+        }
+        .piperow .cell {
+          display: flex;
+          flex-direction: column;
+          min-height: 38px;
+          justify-content: center;
+          gap: 3px;
+        }
+        .piperow .cell:before {
+          font-size: 9px;
+          color: #e3e9f2;
+          content: attr(data-stage);
+        }
+        .piperow .cell:nth-child(2):before {
+          content: 'BA';
+        }
+        .piperow .cell:nth-child(3):before {
+          content: 'Arch';
+        }
+        .piperow .cell:nth-child(4):before {
+          content: 'Dev';
+        }
+        .piperow .cell:nth-child(5):before {
+          content: 'QA';
+        }
+        .piperow .cell:nth-child(6):before {
+          content: 'Release';
+        }
+      }
+      /*FIXED_MOBILE*/
+      /*DESKTOP*/
+      .unit-name-row {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        margin: 8px 0 12px;
+      }
+      .unit-name-row #alias {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        width: auto;
+      }
+      .unit-name-row #randomName {
+        flex: 0 0 44px;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        color: #9bcfff;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="intro" class="intro">
+        <div class="eyebrow">THE AI-POWERED SDLC</div>
+        <h1>Build your delivery team</h1>
+        <div class="panel">
+          <h2>Enterprise Document Portal</h2>
+          <p>
+            You are a Delivery Lead inside a large enterprise. Assemble a cross-functional team and
+            deliver a secure internal document platform. Manage execution, quality and resources as
+            the enterprise introduces new capabilities.
+          </p>
+          <div class="metrics">
+            <div class="metric"><small>Budget</small><b>$145k</b></div>
+            <div class="metric"><small>Deadline</small><b>12 weeks</b></div>
+            <div class="metric"><small>Desks</small><b>8</b></div>
+          </div>
+          <label for="alias">Delivery unit name</label>
+          <div class="unit-name-row">
+            <input
+              id="alias"
+              maxlength="35"
+              value=""
+              placeholder="e.g. Atlas"
+              autocomplete="off"
+            /><button
+              type="button"
+              id="randomName"
+              aria-label="Generate random delivery unit name"
+              title="Generate random delivery unit name"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <path
+                  d="M7.5 7.5h.01M16.5 7.5h.01M12 12h.01M7.5 16.5h.01M16.5 16.5h.01"
+                  stroke-width="3"
+                />
+              </svg>
+            </button>
+          </div>
+          <input id="seed" type="hidden" value="1" /><button class="primary full" id="join">
+            Establish delivery unit
+          </button>
+        </div>
+      </section>
+      <section id="game" class="hidden">
+        <header>
+          <div class="row">
+            <div>
+              <div class="eyebrow">THE AI-POWERED SDLC / DELIVERY UNIT</div>
+              <h1 id="name"></h1>
+            </div>
+            <span id="phase" class="badge"></span>
+          </div>
+          <div class="row">
+            <div id="timeline">
+              <span id="clock" class="small"></span
+              ><progress
+                id="timeProgress"
+                max="480"
+                value="0"
+                aria-label="Project time elapsed"
+              ></progress>
+            </div>
+            <button id="settings" aria-label="Playtest settings">⚙</button>
+          </div>
+          <div id="phases" class="phasebar hidden"></div>
+          <div id="tools" class="toolbar hidden">
+            <button id="step">Step hour</button><button id="advance">Next milestone</button
+            ><select id="speed" aria-label="Simulation speed">
+              <option value="3000" selected>Workshop · 1×</option>
+              <option value="300">Playtest · 10×</option>
+              <option value="100">Fast · 30×</option></select
+            ><button id="restart">Restart project</button><button id="new">New run</button
+            ><button id="layoutToggle">Desk grid</button><button id="preset">Starter team</button>
+          </div>
+          <div id="message" class="small" role="status"></div>
+        </header>
+        <button id="play" class="primary full">Launch project</button>
+        <div id="metrics" class="metrics"></div>
+        <section id="officeView">
+          <div class="layout">
+            <div class="officewrap">
+              <div class="row">
+                <h2>Delivery office</h2>
+                <span id="occupancy" class="small"></span
+                ><button
+                  class="office-toggle"
+                  id="quickLayout"
+                  aria-label="Switch to desk grid"
+                  title="Switch to desk grid"
+                  aria-pressed="false"
+                >
+                  Desk grid
+                </button>
+              </div>
+              <div class="mobile-hint">
+                Tap a workstation to manage it, or switch to the desk grid for larger controls.
+              </div>
+              <div class="office" id="office">
+                <svg
+                  id="scene"
+                  viewBox="-15 20 435 290"
+                  role="group"
+                  aria-label="Interactive isometric office"
+                ></svg>
+              </div>
+              <div class="grid hidden" id="deskGrid"></div>
+              <div id="agentPanel" class="panel hidden">
+                <div class="row">
+                  <h2>AI infrastructure</h2>
+                  <span id="agentCount" class="small"></span>
+                </div>
+                <div class="row agent-view-controls">
+                  <span class="small">Agent workstations</span
+                  ><button id="agentLayout" aria-pressed="false">List view</button>
+                </div>
+                <div id="serverRoom" class="office">
+                  <svg
+                    id="serverScene"
+                    viewBox="-15 -5 480 350"
+                    role="group"
+                    aria-label="AI server room with eight agent slots"
+                  ></svg>
+                </div>
+                <div class="grid hidden" id="agentGrid"></div>
+                <button id="addAgent" class="full">Activate agent</button>
+              </div>
+            </div>
+            <div>
+              <div id="activityCards" class="activitycards"></div>
+              <div class="panel" id="insight"></div>
+              <div class="panel">
+                <h2>Recent activity</h2>
+                <div id="recent"></div>
+              </div>
+              <div class="hidden" id="flow"></div>
+              <div id="starter" hidden></div>
+            </div>
+          </div>
+        </section>
+        <section id="projectView" class="hidden">
+          <div class="panel">
+            <h2>Enterprise Document Portal</h2>
+            <p>Ten planned features · three scheduled waves</p>
+            <div id="backlog"></div>
+          </div>
+        </section>
+        <section id="processView" class="hidden">
+          <div class="panel">
+            <div class="eyebrow">ORGANIZATIONAL CAPABILITIES</div>
+            <h2>Delivery process</h2>
+            <p>
+              Invest in repeatable workflows before or after AI adoption. Setup competes with
+              feature work.
+            </p>
+            <div id="processSummary"></div>
+          </div>
+          <div id="processCards"></div>
+          <div class="panel" id="knowledgePanel"></div>
+        </section>
+        <div id="roster" hidden></div>
+        <section id="insightsView" class="hidden">
+          <div class="panel" id="report"></div>
+          <div class="panel">
+            <h2>Delivery history</h2>
+            <div id="history"></div>
+          </div>
+          <div class="panel">
+            <h2>Recent events</h2>
+            <div id="events"></div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <nav id="nav" class="hidden">
+      <button data-tab="office" class="active">
+        <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z" /></svg>Team</button
+      ><button data-tab="project">
+        <svg viewBox="0 0 24 24">
+          <rect x="5" y="4" width="14" height="17" rx="2" />
+          <path d="M9 9h6M9 13h6M9 17h4" /></svg
+        >Project</button
+      ><button data-tab="process">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="6" rx="1" />
+          <rect x="14" y="15" width="7" height="6" rx="1" />
+          <path d="M10 6h7v9M6 9v9h8" /></svg
+        >Process</button
+      ><button data-tab="insights">
+        <svg viewBox="0 0 24 24"><path d="M4 3v18h17M8 17v-5M13 17V8M18 17V4" /></svg>Insights
+      </button>
+    </nav>
+    <dialog id="modal">
+      <div id="content"></div>
+      <div id="error" class="error" role="status"></div>
+      <button class="full" id="close">Close</button>
+    </dialog>
+    <script>
+      /*CONFIG*/
+    </script>
+    <script>
+      /*ENGINE*/
+    </script>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

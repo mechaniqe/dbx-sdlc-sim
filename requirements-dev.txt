@@ -2,3 +2,4 @@ playwright
 numpy
 Pillow
 scipy
+ruff

@@ -1,8 +1,9 @@
 """Build the game, then run the engine tests (Node) and browser tests (Playwright).
 
-  python tools/check.py                # everything
-  python tools/check.py --engine-only  # skip browser tests
+python tools/check.py                # everything
+python tools/check.py --engine-only  # skip browser tests
 """
+
 from pathlib import Path
 import argparse
 import subprocess
