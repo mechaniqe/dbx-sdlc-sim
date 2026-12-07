@@ -224,7 +224,9 @@ function desk(i: number) {
     let [px, py] = iso(x + 30, y + 25, 45);
     s += releasePulse(px, py);
   }
-  let [lx, ly] = i < 4 ? iso(x + 23, y + 4, 57) : iso(x + 23, y + 66, 0);
+  // Above the person's head in both rows (playtest item 6: the front row's tag used to sit on the
+  // floor in front of the desk).
+  let [lx, ly] = iso(x + 23, y + 4, 57);
   let detail = w
     ? name(w) +
       ' · ' +

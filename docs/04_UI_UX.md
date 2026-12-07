@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.17, plus approved requirements and future production
+Describes the interface of build v0.10.18, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -35,7 +35,9 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
 
 - **Rows:** one row.
 - **Metrics:** Budget, Features and Delivery.
-- **Calendar:** week/day/hour, with a native progress bar of elapsed ticks out of 480.
+- **Calendar:** project week, weekday and time of day ("Week 6 of 12 · Wed 11:00"; the working
+  day runs 9:00–16:00), with a native progress bar of elapsed ticks out of 480. Event stamps use
+  the same calendar ("Week 6 · Wed 11:00"); the recent-activity list shows week and weekday.
 - **Play/pause:** Launch and Resume share a play icon; Pause has a pause icon. Accessible names
   identify each action.
 - Office focus and Activity are icon-only overlay buttons in the scene. The overview/workstation
@@ -58,7 +60,7 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
   selectable agent devices appear behind the rear desk row, one per column. There is no separate
   agent room and no view switcher. Selecting a vacant device opens the existing agent activation
   flow, and the phase gate and agent cap still apply.
-- **Desk overlays** are symbol-first:
+- **Desk overlays** float above the person's head in both desk rows and are symbol-first:
   - role abbreviation (PM/BA/TL/DEV/QA);
   - a state symbol;
   - an optional thin progress bar for the component;
@@ -85,7 +87,9 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
   - Rework and AI badges need a matching observable assignment.
   - Configured AI settings are distinct from current AI activity.
 - **Selection:** selecting a worker highlights its current cross-type verification or approval
-  relationship. Agent exceptions are shown separately from artifact review.
+  relationship (purple link). Selecting an agent also links it to the assigned qualified
+  supervisors of its stage (teal link, "X supervises Y"); selecting a supervisor links it to the
+  agents it covers. Agent exceptions are shown separately from artifact review.
 - **Desk grid:** an accessible alternative to the isometric desks, following the same compact
   scheme.
 
@@ -94,18 +98,24 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
 - **Inspector:** read-only summary showing status, responsibilities, salary, actual capacity, and a
   Configure action. On desktop the right column is the single vertical scroll owner, and its
   position survives live refreshes.
-- **Configuration dialog:** a modal, two-tab editor (**Responsibilities** / **Working style**)
+- **Configuration dialog:** a modal editor with a tab bar (**Responsibilities** / **Working
+  style**; flat labels on a rule, the open tab bold and underlined)
   with a shared draft, conditional activity cards, phase-gated policy options and one Save/Cancel
   footer. Saving returns to the summary.
 - **Responsibilities:** compatible checkboxes with competency labels derived from the manual work
   rate: Expert ≥1, Proficient ≥0.85, Competent ≥0.70, Basic ≥0.50, Limited >0. The tooltip shows
   the manual rate and review competency. Knowledge and supervision are marked **Service**.
   Execution and review are explicit, as is the governance authorization.
-- **Working style:** AI execution and review methods by phase.
+- **Working style:** AI execution and review methods by phase. From phase 2 each execution and
+  review method shows a one-line trade-off against human-only work, derived from the config
+  (effort or review time, defect risk or defects caught, light/heavy compute; AI-generated work
+  also notes the longer human review).
 - **Removal:** in the inspector's action menu, with confirmation. The staffing menu sits outside
   the configuration editor.
 - **Agent inspector:** status (an idle agent with open requests shows "Awaiting supervision"),
-  its review policy, its open supervision requests, and the supervision coverage for its stage.
+  its review policy, a **Supervised by** line naming the assigned qualified supervisors (or a
+  warning that nobody is), its open supervision requests, and the supervision coverage for its
+  stage.
   Deactivation is in the action menu (⋯), with a confirmation that says any open requests will be
   withdrawn. It applies at once, also while paused (as does returning an employee).
 - **Agent configuration:** the same modal shell as the employee editor, with two tabs:
@@ -123,9 +133,10 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
   supervisor and the task they will pause), or no qualified supervisor (with the qualified roles and the team members
   to assign). Waiting requests also name the people who can take the task over when free.
   Eligibility comes from the config and engine state, not from profession labels.
-- **Coverage panel** for a stage: qualified roles, then assigned qualified supervisors with their
-  activity (**Open** → inspector), assigned but unqualified supervisors (**Configure**), and
-  qualified team members without the responsibility (**Assign**). Configure and Assign open the
+- **Coverage panel** for a stage: qualified roles, then three labelled groups: **Assigned
+  supervisors** with their activity (**Open** → inspector), **Assigned, not qualified**
+  (**Configure**), and **Could supervise**: qualified team members without the responsibility
+  (**Assign**). Configure and Assign open the
   employee editor with Agent supervision highlighted; saving uses the normal validation.
 - **Activation dialog:** shows the coverage for the selected specialization before activating.
 - Supervision is presented as distinct from artifact review and QA.
@@ -167,13 +178,17 @@ authorization belong in Team. An organization-wide verification policy editor is
   - History and events are reached through the trend details.
 - **Contextual buttons:** Delivery health, Phase results, Quality & costs. On desktop, phase
   results sit in the right panel.
+- **Phase results:** a table with one column per phase and one row per measure (hours, first
+  releases, value points, spend, human/agent/rework hours, available value at phase end, the two
+  longest waits). A phase not yet started shows dashes.
 - **Capacity:** actual hours and percentages for the current week, humans and agents separately,
   including idle and overhead. Also available per worker in Team.
 - **Competency use:** reached from Insights → Capacity, Delivery health, or a worker's actual
   capacity.
   - Week-to-date and project-to-date windows.
   - Three exclusive bands (primary, other ≥70% reference, <70% reference), a weighted reference
-    coefficient, and per-activity/per-employee breakdowns.
+    coefficient, and per-activity/per-employee tables (an **Inspect** button per employee). The
+    method note is collapsed under "How this is measured".
   - The below-threshold review prompt is advisory, never a blocker.
 - Final quality and escaped defects stay hidden until the deadline.
 

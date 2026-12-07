@@ -91,7 +91,7 @@ its imports, inlining everything; output is not minified. Consequences:
 
 ## Status
 
-v0.10.17: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
+v0.10.18: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
 3 TypeScript UI; docs/09_ROADMAP.md). Next: release validation and playtesting before the v0.11
 milestone.
 Specs in `docs/` describe the current state: edit them in place when behavior

@@ -10,6 +10,7 @@ import {
   agentRequestsHtml,
   configureAgent,
   coverageHtml,
+  supervisedByHtml,
   openRequestCount,
   supervisionExplain,
 } from './supervision.ts';
@@ -107,6 +108,15 @@ export const end = () => lab.tick >= BASE.time.deadline_tick,
       ? roles[w.role]
       : label(w.stage) + ' ' + (w.fn === 'execution' ? 'execution' : 'review') + ' agent';
 export const dialog = $<HTMLDialogElement>('modal');
+// Calendar for players (playtest item 7): "Week 6 of 12 · Wed 11:00" rather than a running day
+// count. The working day starts at 9:00.
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const hoursPerWeek = () => BASE.time.hours_per_day * BASE.time.days_per_week;
+export const weekOf = (tick: number): number => Math.floor(tick / hoursPerWeek()) + 1;
+export const dayOf = (tick: number): string =>
+  DAYS[Math.floor((tick % hoursPerWeek()) / BASE.time.hours_per_day)];
+export const when = (tick: number): string =>
+  `Week ${weekOf(tick)} · ${dayOf(tick)} ${9 + (tick % BASE.time.hours_per_day)}:00`;
 function stop() {
   clearInterval(timer!); // null is ignored
   timer = null;
@@ -363,7 +373,7 @@ function status(w: Worker) {
 export function fstatus(f: Feature): string {
   if (f.released) return 'Released';
   if (lab.tick < (f.release_tick || 0))
-    return 'Scheduled · week ' + (Math.floor(f.release_tick / 40) + 1);
+    return 'Scheduled · week ' + weekOf(f.release_tick);
   if (!launched) return 'Ready for project launch';
   if (!lab.ready(f)) return 'Waiting for dependencies / handoff';
   return f.reason;
@@ -423,7 +433,7 @@ export const render = extensible(function () {
       : ['', 'TRADITIONAL', 'AI-ASSISTED', 'AGENTIC'][p];
   $('clock').textContent = end()
     ? 'Deadline reached'
-    : `Week ${Math.floor(lab.tick / 40) + 1} · Day ${Math.floor(lab.tick / 8) + 1} · Hour ${(lab.tick % 8) + 1}`;
+    : `Week ${weekOf(lab.tick)} of ${weekOf(BASE.time.deadline_tick - 1)} · ${dayOf(lab.tick)} ${9 + (lab.tick % BASE.time.hours_per_day)}:00`;
   $<HTMLProgressElement>('timeProgress').value = lab.tick;
   $('timeProgress').title = `${lab.tick}/480 hours`;
   $('phases').innerHTML = ['Traditional', 'AI-assisted', 'Agentic']
@@ -534,7 +544,7 @@ export const render = extensible(function () {
       .reverse()
       .map(
         e =>
-          `<div class="item"><small>T${e.tick} · ${esc(e.type)}</small><div>${esc(e.message)}</div></div>`,
+          `<div class="item"><small>${when(e.tick)} · ${esc(e.type)}</small><div>${esc(e.message)}</div></div>`,
       )
       .join('') || '<p>No events yet.</p>';
 });
@@ -718,11 +728,40 @@ function baseInspect(id: string) {
             .join('')}</div>`
         : `<small>${esc(label((w as AgentWorker).stage))} ${(w as AgentWorker).fn === 'execution' ? 'execution' : 'review'} · reviewed by ${esc(({ self: 'agent self-review', peer: 'independent human', agent: 'independent review agent' } as Record<string, string>)[w.review[(w as AgentWorker).stage]?.owner as string] || 'n/a')}${w.review[(w as AgentWorker).stage]?.method === 'skip' ? ' (skip where permitted)' : ''}</small>${
             launched && BASE.project.stages.includes((w as AgentWorker).stage)
-              ? `<div class="panel"><h3>Supervision requests</h3>${agentRequestsHtml(id)}</div>${coverageHtml((w as AgentWorker).stage)}`
+              ? `${supervisedByHtml((w as AgentWorker).stage)}<div class="panel"><h3>Supervision requests</h3>${agentRequestsHtml(id)}</div>${coverageHtml((w as AgentWorker).stage)}`
               : ''
           }`
     }<button class="full" data-action="capacityDetails" data-id="${esc(id)}">Actual capacity</button><button class="primary full" data-action="configureWorker" data-id="${esc(id)}" ${end() ? 'disabled' : ''}>Configure ${human ? 'employee' : 'agent'}</button>`,
   );
+}
+// One-line trade-off under each working-style option (playtest item 4), derived from the config
+// so it can't drift from the simulation: effort and risk relative to human-only work.
+const change = (f: number, what: string) =>
+  Math.abs(f - 1) < 0.005 ? '' : `${f < 1 ? '−' : '+'}${Math.round(Math.abs(1 - f) * 100)}% ${what}`;
+const computeUse = (h: number) => (h === 0 ? '' : h <= 0.25 ? 'light compute' : 'heavy compute');
+export function executionNote(k: string): string {
+  const ai = BASE.ai,
+    m = ai.execution_methods[k];
+  if (!m) return '';
+  const effort = ai.preparation_fraction * m.preparation_factor + ai.production_fraction * m.production_factor;
+  const parts = [
+    change(effort, 'effort'),
+    change(m.risk_factor, 'defect risk'),
+    computeUse(m.compute_hours_per_base_unit),
+    k === 'generated' ? change(ai.human_review_of_ai_generated_effort_multiplier, 'human review time') : '',
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Baseline effort and defect risk';
+}
+export function reviewNote(k: string): string {
+  const m = BASE.ai.review_methods[k];
+  if (!m) return '';
+  if (k === 'skip') return 'No review time; nothing is caught';
+  const parts = [
+    change(m.effort_factor, 'review time'),
+    change(m.detection_factor, 'defects caught'),
+    computeUse(m.compute_hours_per_base_unit),
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Baseline review time and detection';
 }
 export function releaseMember(id: string): void {
   let w = worker(id);
@@ -804,8 +843,14 @@ export function configureWorker(
       : d.modes[k] === 'execute' && policy(k).owner === 'self'
         ? 'peer'
         : policy(k).owner;
-  const choices = (field: string, values: string[], names: Record<string, string>, value: string) =>
-    `<div class="editor-options">${values.map(v => `<label><input type="radio" name="${field}" value="${v}" ${v === value ? 'checked' : ''}><span>${esc(names[v])}</span></label>`).join('')}</div>`;
+  const choices = (
+    field: string,
+    values: string[],
+    names: Record<string, string>,
+    value: string,
+    note: (v: string) => string = () => '',
+  ) =>
+    `<div class="editor-options">${values.map(v => `<label><input type="radio" name="${field}" value="${v}" ${v === value ? 'checked' : ''}><span>${esc(names[v])}${note(v) ? `<small class="option-note">${esc(note(v))}</small>` : ''}</span></label>`).join('')}</div>`;
   show(
     `<div class="eyebrow">EMPLOYEE CONFIGURATION</div><h2>Configure employee</h2><div class="roleheading"><span class="roleicon">${esc(roleIcons[w.role])}</span><div><b>${esc(name(w))}</b><small>${money(role.weekly_cost_cents / 100)} / week</small></div></div><div id="employeeTabs" class="editor-tabs"><button data-editor-tab="duties">Responsibilities</button><button data-editor-tab="style">Working style</button></div><div id="employeeBody"></div>`,
   );
@@ -860,7 +905,7 @@ export function configureWorker(
             ...(phase() >= 3 ? ['agent'] : []),
             'skip',
           ];
-          return `<div class="editor-policy ${open ? 'expanded' : ''}"><button class="editor-card-head" data-expand="${k}" aria-expanded="${open}"><span><b>${label(k)}</b><small>${executionNames[ex]} · ${ownerNames[o]}${o !== 'skip' ? ' · ' + (methodNames[r.method] || 'Human review') : ''}</small></span><span>${open ? '−' : '+'}</span></button>${open ? `<div class="editor-card-body"><div class="editor-groups"><div class="editor-group"><h4>Execution</h4>${choices('exec-' + k, phase() >= 2 ? Object.keys(executionNames) : ['human'], executionNames, ex)}</div><div class="editor-group"><h4>Who reviews the work?</h4>${choices('owner-' + k, owners, ownerNames, o)}</div>${o !== 'skip' ? `<div class="editor-group"><h4>How is it reviewed?</h4>${choices('method-' + k, o === 'agent' ? ['ai_only'] : phase() >= 2 ? Object.keys(methodNames) : ['human'], methodNames, r.method)}</div>` : ''}</div><div class="editor-flow">${esc(executionNames[ex])} → ${esc(o === 'skip' ? 'Next stage' : ownerNames[o])}</div>${o === 'skip' ? '<p class="small">Only skipped where permitted by risk policy. Otherwise review is required.</p>' : ''}</div>` : ''}</div>`;
+          return `<div class="editor-policy ${open ? 'expanded' : ''}"><button class="editor-card-head" data-expand="${k}" aria-expanded="${open}"><span><b>${label(k)}</b><small>${executionNames[ex]} · ${ownerNames[o]}${o !== 'skip' ? ' · ' + (methodNames[r.method] || 'Human review') : ''}</small></span><span>${open ? '−' : '+'}</span></button>${open ? `<div class="editor-card-body"><div class="editor-groups"><div class="editor-group"><h4>Execution</h4>${choices('exec-' + k, phase() >= 2 ? Object.keys(executionNames) : ['human'], executionNames, ex, phase() >= 2 ? executionNote : undefined)}</div><div class="editor-group"><h4>Who reviews the work?</h4>${choices('owner-' + k, owners, ownerNames, o)}</div>${o !== 'skip' ? `<div class="editor-group"><h4>How is it reviewed?</h4>${choices('method-' + k, o === 'agent' ? ['ai_only'] : phase() >= 2 ? Object.keys(methodNames) : ['human'], methodNames, r.method, phase() >= 2 ? reviewNote : undefined)}</div>` : ''}</div><div class="editor-flow">${esc(executionNames[ex])} → ${esc(o === 'skip' ? 'Next stage' : ownerNames[o])}</div>${o === 'skip' ? '<p class="small">Only skipped where permitted by risk policy. Otherwise review is required.</p>' : ''}</div>` : ''}</div>`;
         })
         .join('') || '<p>No execution responsibilities selected.</p>'
     }<details class="editor-help"><summary>How internal review works</summary><p>Activity execution → internal artifact review → next project stage. QA is a separate stage; mandatory release authorization is a separate governance control.</p><p>Policy changes apply to newly started work.</p></details>`;
@@ -1135,7 +1180,7 @@ function renderPipeline(prev: () => void) {
         .filter(f => !f.released && launched && !f.worker)
         .map(f => `<div class="item"><b>${esc(f.name)}</b><small>${esc(explain(f))}</small></div>`)
         .join('') || '<p class="small">No queued work.</p>'
-    }<details><summary>Upcoming scope (${future.length})</summary>${future.map(f => `<div class="item">${esc(f.name)}<small>Week ${Math.floor(f.release_tick / 40) + 1}</small></div>`).join('')}</details>`;
+    }<details><summary>Upcoming scope (${future.length})</summary>${future.map(f => `<div class="item">${esc(f.name)}<small>Week ${weekOf(f.release_tick)}</small></div>`).join('')}</details>`;
   $('activityCards').innerHTML = humans()
     .map(
       w =>
@@ -1149,7 +1194,7 @@ function renderPipeline(prev: () => void) {
       .reverse()
       .map(
         e =>
-          `<div class="item"><small>Day ${Math.floor(e.tick / 8) + 1}</small>${esc(e.message)}</div>`,
+          `<div class="item"><small>Week ${weekOf(e.tick)} · ${dayOf(e.tick)}</small>${esc(e.message)}</div>`,
       )
       .join('') || '<p class="small">No milestones or exceptions yet.</p>';
 }
@@ -1495,7 +1540,7 @@ function renderDesktop() {
     (lab.features
       .filter(x => x.release_tick > lab.tick)
       .map(
-        x => `<div class="item">${esc(x.name)} · Week ${Math.floor(x.release_tick / 40) + 1}</div>`,
+        x => `<div class="item">${esc(x.name)} · Week ${weekOf(x.release_tick)}</div>`,
       )
       .join('') || '<p>All features available.</p>');
   let ids = Object.keys(BASE.process);

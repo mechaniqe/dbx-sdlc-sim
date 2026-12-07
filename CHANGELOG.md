@@ -6,6 +6,30 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.18: Playtest UI fixes
+
+Playtest items 3, 4, 6, 7, 10 and 13. UI only; engine, config and scenarios unchanged
+(fingerprint `f265ab5d…`).
+
+- **Calendar (7):** the clock reads "Week 6 of 12 · Wed 11:00" instead of "Week 6 · Day 28 ·
+  Hour 3"; event stamps use the same calendar instead of raw ticks. `hours_per_day` and
+  `days_per_week` (already in the config) are now typed.
+- **Desk tags (6):** the front row's tags float above heads like the back row's, instead of on the
+  floor in front of the desk.
+- **Editor tabs (3):** the employee and agent editors' switch is a tab bar (underlined active
+  tab) rather than two look-alike buttons.
+- **Working-style trade-offs (4):** each execution and review method shows a one-line trade-off
+  against human-only work, computed from the config (for example AI-generated: "−51% effort ·
+  +35% defect risk · heavy compute · +50% human review time"). AI-generated execution stays
+  available from phase 2; the line makes it a visible decision.
+- **Who supervises an agent (10):** a **Supervised by** line in the agent panel; the coverage
+  card is split into Assigned supervisors / Assigned, not qualified / Could supervise; selecting
+  an agent draws a teal link to its supervisors' desks (and selecting a supervisor, to its
+  agents).
+- **Tables instead of text (13):** Phase results is a phase × measure table; competency use shows
+  per-activity and per-employee tables, with the method note collapsed.
+- **Tests:** new `test_playtest_ui.py`. Visual baselines updated (the clock is on every screen).
+
 ## v0.10.17: Closing dialogs
 
 Playtest item 12. UI only; engine, config and scenarios unchanged (fingerprint `f265ab5d…`).

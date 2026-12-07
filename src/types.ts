@@ -98,6 +98,9 @@ export interface ProcessConfig {
 export interface BalanceConfig {
   version: string;
   time: {
+    /** Calendar for display only (the engine counts hourly ticks). */
+    hours_per_day: number;
+    days_per_week: number;
     deadline_tick: number;
     assistance_unlock_tick: number;
     agents_unlock_tick: number;

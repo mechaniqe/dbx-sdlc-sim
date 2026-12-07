@@ -17,8 +17,9 @@ import {
   worker,
 } from './app.ts';
 import { officeState, officeStates, refreshOffice, selectRack } from './office.ts';
+import { supervisionCoverage } from './supervision_model.ts';
 import type { Lab } from './engine.ts';
-import type { Feature, Worker } from './types.ts';
+import type { AgentWorker, Feature, Worker } from './types.ts';
 
 /** Work one worker hands to a worker of the other type (person ↔ agent), shown as a link. */
 interface Relation {
@@ -146,21 +147,23 @@ export function refreshHybrid() {
   let rs = activeRelations().filter(
     r => r.from.id === selectedWorker || r.to.id === selectedWorker,
   );
-  if (!rs.length) return;
+  let sup = supervisionLinks(selectedWorker);
+  if (!rs.length && !sup.length) return;
   relation.hidden = false;
-  relation.textContent = rs
-    .map(
+  relation.textContent = [
+    ...sup.map(([a, h]) => `${name(h)} supervises ${name(a)}`),
+    ...rs.map(
       r =>
         `${name(r.from)} → ${name(r.to)} · ${r.f.name} · ${r.f.fn === 'approval' ? 'Approval' : 'Verification'}`,
-    )
-    .join(' | ');
+    ),
+  ].join(' | ');
   let bounds = workspace.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
   linkLayer.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
-  for (let r of rs) {
-    let a = nodeFor(r.from),
-      b = nodeFor(r.to);
-    if (!a || !b || !a.getBoundingClientRect().width || !b.getBoundingClientRect().width) continue;
+  const link = (from: Worker, to: Worker, colour: string) => {
+    let a = nodeFor(from),
+      b = nodeFor(to);
+    if (!a || !b || !a.getBoundingClientRect().width || !b.getBoundingClientRect().width) return;
     let A = a.getBoundingClientRect(),
       B = b.getBoundingClientRect(),
       x = A.x + A.width / 2 - bounds.x,
@@ -169,8 +172,24 @@ export function refreshHybrid() {
       Y = B.y + B.height / 2 - bounds.y;
     a.classList.add('collab-peer');
     b.classList.add('collab-peer');
-    linkLayer.innerHTML += `<path d="M${x} ${y} Q${(x + X) / 2} ${Math.min(y, Y) - 12} ${X} ${Y}" fill="none" stroke="#c4a5ff" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${X}" cy="${Y}" r="4" fill="#c4a5ff"/>`;
-  }
+    linkLayer.innerHTML += `<path d="M${x} ${y} Q${(x + X) / 2} ${Math.min(y, Y) - 12} ${X} ${Y}" fill="none" stroke="${colour}" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${X}" cy="${Y}" r="4" fill="${colour}"/>`;
+  };
+  for (let [a, h] of sup) link(a, h, '#64dfc1');
+  for (let r of rs) link(r.from, r.to, '#c4a5ff');
+}
+// Agent → supervisor pairs for the selection (playtest item 10): a selected agent links to the
+// assigned qualified supervisors of its stage; a selected supervisor links to the agents it covers.
+function supervisionLinks(id: string): [AgentWorker, Worker][] {
+  const sel = worker(id);
+  if (!sel) return [];
+  const covers = (a: AgentWorker) =>
+    BASE.project.stages.includes(a.stage)
+      ? supervisionCoverage(lab, a.stage).supervisors.map(s => worker(s.id)!)
+      : [];
+  if (sel.type === 'agent') return covers(sel as AgentWorker).map(h => [sel as AgentWorker, h]);
+  return (agents() as AgentWorker[])
+    .filter(a => covers(a).some(h => h.id === sel.id))
+    .map(a => [a, sel]);
 }
 export function setupHybrid() {
   buildWorkspace();

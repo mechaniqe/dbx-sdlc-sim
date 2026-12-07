@@ -1666,3 +1666,96 @@ dialog.locked #close {
 dialog #content > :first-child {
   margin-right: 40px;
 }
+/* v0.10.18: the editors' Responsibilities / Working style / Supervision switch reads as a tab
+   bar (playtest item 3): flat labels on a rule, the open tab bold and underlined in blue. */
+#modal .editor-tabs {
+  gap: 0;
+  padding: 0;
+  border-bottom: 1px solid #344c63;
+}
+#modal .editor-tabs button {
+  flex: 0 1 auto;
+  min-height: 42px;
+  margin-bottom: -1px;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #9fb3c8;
+  font-size: 15px;
+  font-weight: 600;
+}
+#modal .editor-tabs button:hover {
+  background: transparent;
+  color: #e5eef7;
+}
+#modal .editor-tabs button.active {
+  background: transparent;
+  border-color: #6cb4ff;
+  color: #fff;
+}
+/* v0.10.18: who supervises an agent (playtest item 10). */
+.supervised-by {
+  display: grid;
+  gap: 2px;
+  border-left: 3px solid #64dfc1;
+}
+.supervised-by[data-coverage='warn'] {
+  border-left-color: #ff8288;
+}
+.supervised-by[data-coverage='warn'] b {
+  color: #ffb3b7;
+}
+.coverage h4.coverage-group {
+  margin: 12px 0 2px;
+  color: #9fb3c8;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* v0.10.18: measures as a table instead of sentences (playtest item 13). */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th,
+.data-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #2a3f55;
+  text-align: right;
+  vertical-align: middle;
+}
+.data-table thead th {
+  color: #9fb3c8;
+  font-weight: 600;
+  border-bottom-color: #3d5670;
+}
+.data-table tbody th {
+  text-align: left;
+  color: #c9d6e3;
+  font-weight: 500;
+}
+.data-table td {
+  color: #f1f5f9;
+}
+.data-table td .small-action {
+  min-height: 28px;
+  padding: 2px 10px;
+}
+.method-note summary {
+  margin-top: 12px;
+  color: #9fb3c8;
+  font-size: 12px;
+  cursor: pointer;
+}
+/* v0.10.18: trade-off line under a working-style option (playtest item 4). */
+.editor-options .option-note {
+  display: block;
+  margin-top: 1px;
+  color: #8fa5bb;
+  font-size: 11px;
+  line-height: 1.35;
+}

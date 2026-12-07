@@ -19,6 +19,7 @@ import {
   name,
   onDismiss,
   returnToWorker,
+  reviewNote,
   roles,
   show,
   slots,
@@ -130,17 +131,31 @@ export function coverageHtml(stage: string, { links = true }: { links?: boolean 
         ]
       : ['warn', 'Qualified supervisors cannot be funded']
     : ['warn', 'No qualified supervisor'];
-  return `<div class="coverage" data-coverage="${status[0]}"><div class="row"><b>${esc(label(stage))} supervision</b><span class="coverage-state">${status[0] === 'ok' ? '✓' : '⚠︎'} ${esc(status[1])}</span></div><p class="small">Clarification requests and exceptions need a human with Agent supervision and at least ${esc(competencyLevelName(cov.min))} ${esc(label(stage))} competency: ${esc(roleList(cov.qualifiedRoles))}.${open.length ? ` ${open.length} open request${open.length > 1 ? 's' : ''} in ${esc(label(stage))}.` : ''}</p>${cov.supervisors
-    .map(s => person(s, activity(s), 'Open'))
-    .join('')}${cov.unqualified
-    .map(s => person(s, 'Assigned, not qualified for ' + label(stage), 'Configure'))
-    .join('')}${cov.candidates
-    .map(s => person(s, 'Qualified, supervision not assigned', 'Assign'))
-    .join('')}${
+  // Grouped so the assigned supervisors never blend in with people who could be assigned.
+  const group = (title: string, rows: string[]) =>
+    rows.length ? `<h4 class="coverage-group">${title}</h4>${rows.join('')}` : '';
+  return `<div class="coverage" data-coverage="${status[0]}"><div class="row"><b>${esc(label(stage))} supervision</b><span class="coverage-state">${status[0] === 'ok' ? '✓' : '⚠︎'} ${esc(status[1])}</span></div><p class="small">Clarification requests and exceptions need a human with Agent supervision and at least ${esc(competencyLevelName(cov.min))} ${esc(label(stage))} competency: ${esc(roleList(cov.qualifiedRoles))}.${open.length ? ` ${open.length} open request${open.length > 1 ? 's' : ''} in ${esc(label(stage))}.` : ''}</p>${group(
+    'Assigned supervisors',
+    cov.supervisors.map(s => person(s, activity(s), 'Open')),
+  )}${group(
+    'Assigned, not qualified',
+    cov.unqualified.map(s => person(s, 'Not qualified for ' + label(stage), 'Configure')),
+  )}${group(
+    'Could supervise',
+    cov.candidates.map(s => person(s, 'Supervision not assigned', 'Assign')),
+  )}${
     !cov.supervisors.length && !cov.candidates.length
       ? `<p class="small">No current team member qualifies. Hire a ${esc(roleList(cov.qualifiedRoles))}.</p>`
       : ''
   }</div>`;
+}
+// One line at the top of an agent's panel: who supervises it (playtest item 10).
+export function supervisedByHtml(stage: string): string {
+  if (!BASE.project.stages.includes(stage)) return '';
+  const s = supervisionCoverage(lab, stage).supervisors;
+  return `<div class="panel supervised-by" data-coverage="${s.length ? 'ok' : 'warn'}"><small>Supervised by</small><b>${
+    s.length ? s.map(x => esc(who(x.id))).join(', ') : '⚠︎ Nobody: assign a qualified supervisor below'
+  }</b></div>`;
 }
 function competencyLevelName(v: number) {
   return v >= 1
@@ -206,8 +221,14 @@ export function configureAgent(id: string, tab = 'style'): void {
   const owner = () => (d.review.method === 'skip' ? 'skip' : d.review.owner);
   const methods = (o: string) => (o === 'peer' ? ['human', 'assisted', 'ai_only'] : ['ai_only']);
   const dirty = () => d.review.owner !== saved.owner || d.review.method !== saved.method;
-  const choices = (field: string, values: string[], names: Record<string, string>, value: string) =>
-    `<div class="editor-options">${values.map(v => `<label><input type="radio" name="${field}" value="${v}" ${v === value ? 'checked' : ''}><span>${esc(names[v])}</span></label>`).join('')}</div>`;
+  const choices = (
+    field: string,
+    values: string[],
+    names: Record<string, string>,
+    value: string,
+    note: (v: string) => string = () => '',
+  ) =>
+    `<div class="editor-options">${values.map(v => `<label><input type="radio" name="${field}" value="${v}" ${v === value ? 'checked' : ''}><span>${esc(names[v])}${note(v) ? `<small class="option-note">${esc(note(v))}</small>` : ''}</span></label>`).join('')}</div>`;
   show(
     `<div class="eyebrow">AGENT CONFIGURATION</div><h2>Configure agent</h2><div class="roleheading"><span class="roleicon">${esc(stageAgents[stage] || 'AI')}</span><div><b>${esc(name(w))}</b><small>${money(BASE.economy.agent_active_tick_cents / 100)} per active hour + ${money(BASE.economy.agent_compute_cents_per_hour / 100)} per compute hour</small></div></div><div id="agentTabs" class="editor-tabs"><button data-agent-tab="style">Working style</button><button data-agent-tab="supervision">Supervision${openRequestCount(id) ? ' · ' + openRequestCount(id) : ''}</button></div><div id="agentBody"></div>`,
   );
@@ -240,7 +261,7 @@ export function configureAgent(id: string, tab = 'style'): void {
     const o = owner();
     body.innerHTML = `<p class="small">Choose how this agent's ${esc(label(stage))} output is reviewed.</p><div class="editor-policy expanded"><div class="editor-card-head"><span><b>${esc(label(stage))}</b><small>Autonomous agent · ${esc(ownerNames[o])}${o !== 'skip' ? ' · ' + esc(methodNames[d.review.method] || '') : ''}</small></span></div><div class="editor-card-body"><h4>Execution</h4><p class="small">Autonomous agent (fixed). Context below ${Math.round(BASE.agents.context_threshold * 100)}% raises a clarification request for a human supervisor.</p><h4>Who reviews the work?</h4>${choices('owner', Object.keys(ownerNames), ownerNames, o)}${
       o !== 'skip'
-        ? `<h4>How is it reviewed?</h4>${choices('method', methods(o), methodNames, d.review.method)}`
+        ? `<h4>How is it reviewed?</h4>${choices('method', methods(o), methodNames, d.review.method, reviewNote)}`
         : ''
     }<div class="editor-flow">Autonomous agent → ${esc(o === 'skip' ? 'Next stage' : ownerNames[o])}</div>${
       o === 'skip'

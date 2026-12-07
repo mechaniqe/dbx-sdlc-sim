@@ -67,23 +67,37 @@ function performanceDiagnostics() {
         .join('')
     : '<p>No waiting-work bottlenecks in the latest observation.</p>';
 }
+// One column per phase, one row per measure (playtest item 13: this used to be a list of
+// sentences per phase). A phase that has not started shows dashes.
 function phaseReport() {
-  return (
-    '<h3>Performance by phase</h3><p class="small">First releases are counted once; current availability may fall after incidents.</p>' +
-    lab.telemetry.phases
-      .map(
-        (p, i) =>
-          `<div class="item"><b>${['Human-led', 'AI-assisted', 'Agentic'][i]}</b><small>${p.ticks}h elapsed · ${p.firstReleases} first releases · ${p.firstValue} value points</small><small>${money(p.spend)} spent · ${p.human.toFixed(1)} human work hours · ${p.agent.toFixed(1)} agent work hours</small><small>${p.rework.toFixed(1)} rework hours · ${pct(p.endValue)} available value at phase end/latest observation</small><small>${
-            Object.entries(p.blocked)
-              .filter(([k]) => k !== 'handoff')
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 2)
-              .map(([k, v]) => esc(performanceNames[k]) + ': ' + v + ' feature-hours')
-              .join(' · ') || 'No recorded non-handoff waiting'
-          }</small></div>`,
-      )
-      .join('')
-  );
+  const phases = lab.telemetry.phases,
+    cell = (p: (typeof phases)[number], v: string) => (p.ticks ? v : '—');
+  const rows: [string, (p: (typeof phases)[number]) => string][] = [
+    ['Hours elapsed', p => String(p.ticks)],
+    ['First releases', p => String(p.firstReleases)],
+    ['Value points', p => String(p.firstValue)],
+    ['Spent', p => money(p.spend)],
+    ['Human work hours', p => p.human.toFixed(1)],
+    ['Agent work hours', p => p.agent.toFixed(1)],
+    ['Rework hours', p => p.rework.toFixed(1)],
+    ['Available value at end', p => pct(p.endValue)],
+    [
+      'Longest waits',
+      p =>
+        Object.entries(p.blocked)
+          .filter(([k]) => k !== 'handoff')
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+          .map(([k, v]) => esc(performanceNames[k]) + ' ' + v + 'h')
+          .join('<br>') || 'None',
+    ],
+  ];
+  return `<h3>Performance by phase</h3><p class="small">First releases are counted once; available value may fall after incidents. Waits are in feature-hours, excluding handoffs.</p><table class="data-table"><thead><tr><th></th>${['Human-led', 'AI-assisted', 'Agentic'].map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${rows
+    .map(
+      ([name, f]) =>
+        `<tr><th scope="row">${name}</th>${phases.map(p => `<td>${cell(p, f(p))}</td>`).join('')}</tr>`,
+    )
+    .join('')}</tbody></table>`;
 }
 function renderPerformance(prev: () => void) {
   prev();
@@ -308,20 +322,22 @@ function showCompetency(period = 'week', id: string | null = null) {
   show(
     `<h2>${id === null ? 'Team' : 'Employee'} competency use</h2><div class="row"><button data-action="showCompetency" data-period="week"${idAttr} ${period === 'week' ? 'disabled' : ''}>Current week</button><button data-action="showCompetency" data-period="all"${idAttr} ${period === 'all' ? 'disabled' : ''}>Project to date</button></div><p class="small">${week === null ? 'Project to date' : 'Week ' + (week + 1) + ' to date'} · human execution and verification hours only</p>${competencySummary(c)}${competencyNote(c)}${
       c.totals.hours
-        ? `<h3>By activity</h3>${Object.entries(c.stages)
+        ? `<h3>By activity</h3><table class="data-table"><thead><tr><th></th><th>Hours</th><th>Execution</th><th>Verification</th><th>Primary</th><th>Below 70%</th><th>Reference</th></tr></thead><tbody>${Object.entries(
+            c.stages,
+          )
             .map(
               ([k, v]) =>
-                `<div class="item"><div class="row"><b>${esc(label(k))}</b><b>${v.hours.toFixed(1)}h</b></div><small>Primary ${competencyShare(v.primary, v.hours)} · Below 70% ${competencyShare(v.low, v.hours)} · Reference ${competencyShare(v.reference, v.hours)}</small><small>Execution ${v.execution.toFixed(1)}h · Verification ${v.verification.toFixed(1)}h</small></div>`,
+                `<tr><th scope="row">${esc(label(k))}</th><td>${v.hours.toFixed(1)}h</td><td>${v.execution.toFixed(1)}h</td><td>${v.verification.toFixed(1)}h</td><td>${competencyShare(v.primary, v.hours)}</td><td>${competencyShare(v.low, v.hours)}</td><td>${competencyShare(v.reference, v.hours)}</td></tr>`,
             )
-            .join('')}<h3>By employee</h3>${c.workers
+            .join('')}</tbody></table><h3>By employee</h3><table class="data-table"><thead><tr><th></th><th>Hours</th><th>Primary</th><th>Below 70%</th><th>Reference</th>${id === null ? '<th></th>' : ''}</tr></thead><tbody>${c.workers
             .sort((a, b) => b.low - a.low || b.hours - a.hours)
             .map(
               w =>
-                `<div class="item"><div class="row"><b>${esc(roles[w.role] || w.role)} · ${esc(w.id)}</b><b>${w.hours.toFixed(1)}h</b></div><small>Primary ${competencyShare(w.primary, w.hours)} · Below 70% ${competencyShare(w.low, w.hours)} · Reference ${competencyShare(w.reference, w.hours)}</small>${id === null ? `<button class="full" data-action="showCompetency" data-period="${period}" data-id="${esc(w.id)}">Inspect employee</button>` : ''}</div>`,
+                `<tr><th scope="row">${esc(roles[w.role] || w.role)} · ${esc(w.id)}</th><td>${w.hours.toFixed(1)}h</td><td>${competencyShare(w.primary, w.hours)}</td><td>${competencyShare(w.low, w.hours)}</td><td>${competencyShare(w.reference, w.hours)}</td>${id === null ? `<td><button class="small-action" aria-label="Inspect employee" data-action="showCompetency" data-period="${period}" data-id="${esc(w.id)}">Inspect</button></td>` : ''}</tr>`,
             )
-            .join('')}`
+            .join('')}</tbody></table>`
         : ''
-    }<p class="small">The reference is the existing manual productivity or review coefficient, weighted by recorded hours. AI, process, context and accuracy effects are not included. Secondary work can be valuable; a low rating alone is not a diagnosis of poor performance. Coordination, approval, process setup, maintenance, idle, agent hours and other services are excluded. Rework overlaps delivery hours. Review prompt threshold: at least 8h assessed and at least 25% below 70% (provisional).</p>`,
+    }<details class="method-note"><summary>How this is measured</summary><p class="small">The reference is the existing manual productivity or review coefficient, weighted by recorded hours. AI, process, context and accuracy effects are not included. Secondary work can be valuable; a low rating alone is not a diagnosis of poor performance. Coordination, approval, process setup, maintenance, idle, agent hours and other services are excluded. Rework overlaps delivery hours. Review prompt threshold: at least 8h assessed and at least 25% below 70% (provisional).</p></details>`,
   );
 }
 function capacityDetailCompetency(prev: (d: InsightModel) => string, d: InsightModel) {
