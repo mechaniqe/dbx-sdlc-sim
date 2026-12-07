@@ -4,7 +4,27 @@
 keeps the original v1.0 TDD's architecture proposal, updated for the current engine. That TDD is
 not in this repository; its old engine command mapping and baseline version are superseded.
 
-## Architecture
+## First stage: facilitator clock (lockstep)
+
+The first goal is to keep every team at the same point in the session. Teams that forget to press
+Play, or resume late, must not drift apart. A shared clock is enough for that. Full server
+authority (below) comes later, only if participants join on their own devices.
+
+- **Clock:** the server owns the tick. Each laptop runs its own `Lab` and calls `step()` once per
+  tick the server sends. Synced sessions have no local Run/Pause or speed control.
+- **Commands:** decisions still go through `lab.command(...)` on the laptop and apply at the next
+  tick boundary. Each laptop uploads its journal of `{ tick, commandId, command }`.
+- **Catch-up:** a laptop behind the server (sleep, reconnect) steps quickly up to the server's
+  tick. The seeded engine makes the result identical to an uninterrupted run.
+- **Pauses:** the day-2 process beat (tick `hours_per_day`) and the milestone announcements (ticks
+  120 and 240) are global pauses. Teams can still make their choice or press Done, which shows as
+  acknowledged on the facilitator screen. Only the facilitator resumes, for everyone at once.
+- **Facilitator view:** every unit's reported tick, connection and acknowledgement state, so
+  stragglers are visible before resuming.
+- **Results:** the server replays each journal (config, scenario, seed) to verify the reported
+  metrics and to produce the final report.
+
+## Full server authority (later)
 
 - **Engine:** wrap the pinned current engine as a server-authoritative unit service. There is one
   `Lab` per delivery unit, all with the same immutable config and shared seed.
@@ -24,7 +44,7 @@ not in this repository; its old engine command mapping and baseline version are 
 | PREP | Join with an alias and get a unique unit credential; configure the team; mark ready |
 | RUNNING | The facilitator starts global ticks; accepted commands apply at tick boundaries |
 | PAUSED | No simulated work and no recurring charges; resume from the committed tick |
-| Milestones | At ticks 120 and 240: prompt the facilitator, unlock capabilities |
+| Milestones | Day 2 (process beat) and ticks 120 and 240: pause globally, unlock capabilities, collect team acknowledgements; only the facilitator resumes |
 | FINISHED | Deadline or explicit early finish; label the report incomplete if applicable |
 
 The active roster locks at launch. Late joins are observer-only (proposed; the config already
