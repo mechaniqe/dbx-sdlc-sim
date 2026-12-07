@@ -29,10 +29,12 @@ def game_html():
     return html.replace('<head>', '<head><script>window.__sdlcTestMode = true</script>', 1)
 
 
-def past_day_two(page):
-    """Launch and run to day 2, where the Process tab opens with its own announcement (every
-    advance stops there), then close it and return to the Team tab."""
-    page.evaluate('__sdlc.advance(__sdlc.lab.tick < 8 ? 8 - __sdlc.lab.tick : 0)')
+def past_process_announcement(page):
+    """Launch and run to week 2 (time.process_unlock_tick), where the Process tab opens with its
+    own announcement (every advance stops there), then close it and return to the Team tab."""
+    page.evaluate(
+        '(t => __sdlc.advance(Math.max(0, t - __sdlc.lab.tick)))(__sdlc.lab.c.time.process_unlock_tick)'
+    )
     page.click('#ack')
     page.evaluate("__sdlc.switchTab('office')")
 

@@ -70,7 +70,7 @@ with sync_playwright() as p:
         if page.locator('dialog[open]').count():
             page.click('#close')
 
-        # Process (opens on day 2 with its own announcement): plan, then cancel.
+        # Process (opens in week 2 with its own announcement): plan, then cancel.
         tool(page, '#advance')
         page.click('#ack')
         page.click('#settings')  # the toolbar stayed open behind the announcement

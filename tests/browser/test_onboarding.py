@@ -1,5 +1,5 @@
 """Onboarding beats (playtest items 1, 2 and 5): only the Team tab before launch; Project and
-Insights open at launch; Process opens on day 2 with its own announcement; after each AI
+Insights open at launch; Process opens in week 2 with its own announcement; after each AI
 announcement only the Team tab is open until the players change how someone works with AI, press
 Done, or resume the clock. Restart locks the tabs again."""
 
@@ -43,15 +43,16 @@ with sync_playwright() as p:
         page.click('[data-tab=insights]', force=True)
         assert visible_tab() == 'office'
         assert 'opens when the project launches' in page.locator('#message').inner_text()
-        assert 'day 2' in page.locator('[data-tab=process]').get_attribute('title')
+        assert 'week 2' in page.locator('[data-tab=process]').get_attribute('title')
 
-        # Launch: Project and Insights open; Process waits for day 2.
+        # Launch: Project and Insights open; Process waits for week 2.
         page.evaluate('__sdlc.advance(1)')
         assert locked() == ['process'], locked()
 
-        # Item 2: every advance stops on day 2 for the Process announcement.
-        page.evaluate('__sdlc.advance(20)')
-        assert page.evaluate('__sdlc.lab.tick') == 8
+        # Item 2: every advance stops in week 2 (Monday 9:00) for the Process announcement.
+        page.evaluate('__sdlc.advance(60)')
+        assert page.evaluate('__sdlc.lab.tick') == 40
+        assert 'WEEK 2' in page.locator('dialog .eyebrow').inner_text()
         assert 'Process improvements are now available' in page.locator('dialog h2').inner_text()
         assert not page.locator('#close').is_visible()  # an announcement: only its button closes it
         assert page.locator('dialog .item').count() == 5  # one per improvement in the config

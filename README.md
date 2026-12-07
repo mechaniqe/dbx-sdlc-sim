@@ -96,6 +96,7 @@ the committed sprites).
 ## Where things stand
 
 See [docs/00_CURRENT_STATE.md](docs/00_CURRENT_STATE.md) and [docs/09_ROADMAP.md](docs/09_ROADMAP.md).
-v0.11.0 adds organization-wide working-style policies. Remaining release validation: the
-interaction regression, the projector and accessibility. Multiplayer
+v0.11.1 adds the automated interaction regression and moves the Process announcement to week 2;
+v0.11.0 added organization-wide working-style policies. Remaining release validation: the
+projector and accessibility. Multiplayer
 is planned but not implemented.

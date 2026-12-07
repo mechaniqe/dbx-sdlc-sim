@@ -102,6 +102,8 @@ export interface BalanceConfig {
     hours_per_day: number;
     days_per_week: number;
     deadline_tick: number;
+    /** UI onboarding: the Process tab opens, with its own announcement, at this tick. */
+    process_unlock_tick: number;
     assistance_unlock_tick: number;
     agents_unlock_tick: number;
   };

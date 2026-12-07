@@ -1,17 +1,20 @@
 # Roadmap & Backlog
 
-Current build: v0.11.0. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.11.1. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
-## Agent supervision: check in playtests
+## Agent supervision and organization policy: check in the v0.13 playtests
 
 v0.10.9 made agent supervision visible, and v0.10.10 stopped open requests from blocking people
-and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in playtests:
+and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). v0.11.0 added the
+organization policy, not yet played by people. Check in the v0.13 physical playtests:
 
 - whether supervision coverage is discoverable enough, or needs an earlier prompt (for example in
   the phase 3 announcement);
 - whether players notice an agent idling for lack of supervision now that the work flows to
-  people instead of stalling.
+  people instead of stalling;
+- whether players find Process › Organization policy, and whether week 2 is the right moment
+  for the Process announcement (moved from day 2 in v0.11.1).
 
 ## Release validation before any workshop (P0)
 
@@ -19,8 +22,9 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
   - Resolve any historical test assumptions carried forward.
   - ~~Test on the workshop laptops and real Safari~~: done by hand. (Firefox and WebKit also
     pass the automated browser suite since v0.10.11.) The projector is still to check.
-  - Complete the interaction regression (see [06_QA.md](06_QA.md)). Key screens have visual
-    baselines in all three browser engines since v0.10.12.
+  - ~~Complete the interaction regression~~: automated in `test_regression.py` (v0.11.1; see
+    [06_QA.md](06_QA.md)). Key screens have visual baselines in all three browser engines since
+    v0.10.12.
   - ~~Do representative live runs through all three phases~~: automated in `test_playthrough.py`
     (v0.10.11); still do them by hand on real devices.
 - ~~**Human playtests:**~~ done; the feedback is in v0.10.15–v0.10.19 (see
@@ -38,7 +42,7 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 | --- | --- |
 | v0.11 | Organization-wide execution/review policies with per-worker overrides (done in v0.11.0); context/readiness and supervision UX: covered by the playtest fixes, further work once concrete gaps are named |
 | v0.12 | Onboarding and milestone transitions, selected enterprise events, guided debrief |
-| v0.13 | Single-player release candidate, physical playtests, performance profiling |
+| v0.13 | Single-player release candidate, physical playtests (including the supervision and organization-policy questions above), performance profiling |
 | v0.14 | Server-authoritative multiplayer foundation: shared clock, scoped commands, replay, recovery, filtered projections |
 | v0.15 | Facilitator controls and projector views (ecosystem, live performance, competitive landscape) |
 | v1.0 | Workshop readiness after security, load, device and venue rehearsal gates |

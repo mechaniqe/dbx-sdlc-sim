@@ -166,11 +166,11 @@ with sync_playwright() as p:
                 for _ in range(3):
                     tool(page, '#step')
                 tool(page, '#advance')
-                if target == 120:  # day 2: Process opens with its own announcement
-                    assert page.evaluate('__sdlc.lab.tick') == 8, strategy
+                if target == 120:  # week 2: Process opens with its own announcement
+                    assert page.evaluate('__sdlc.lab.tick') == 40, strategy
                     page.click('#ack')
                     assert page.locator('#processView').is_visible()
-                    check_milestone(page, f'{strategy}@day2')
+                    check_milestone(page, f'{strategy}@week2')
                     tool(page, '#advance')
                 assert page.evaluate('__sdlc.lab.tick') == target, (strategy, target)
                 if target < 480:

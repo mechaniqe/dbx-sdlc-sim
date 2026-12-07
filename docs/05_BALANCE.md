@@ -1,6 +1,6 @@
 # Balancing & Economy
 
-Describes configuration **1.2.1** (`src/config/balance_config.json`), used by build v0.11.0. The
+Describes configuration **1.2.2** (`src/config/balance_config.json`), used by build v0.11.1. The
 config is the numerical authority. The tables below are a readable reference, not an alternative
 configuration. All values are provisional game values, not empirical, and are not yet validated by
 human playtests. The historical v1.0 configuration is not in this repository; tune only this one.
@@ -8,7 +8,7 @@ human playtests. The historical v1.0 configuration is not in this repository; tu
 ## Time and budget
 
 - 480 ticks (hours); 8 h/day, 5 days/week. AI assistance unlocks at tick 120 and agents at tick 240.
-  Snapshots every 40 ticks.
+  Snapshots every 40 ticks. The Process tab opens at tick 40 (week 2; `process_unlock_tick`, UI only).
 - **Starting budget:** $145,000.
 - **AI compute:** human $20/h; agent $35/h plus a $5 active fee per tick. Shared knowledge activation
   costs $1,000.

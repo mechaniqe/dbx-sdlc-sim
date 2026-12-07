@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.11.0** · config 1.2.1 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.11.1** · config 1.2.2 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -26,7 +26,7 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 - **Interface:**
   - Compact fixed-viewport shell with four tabs: Team, Project, Process, Insights. Compact HUD with
     timeline progress and play/pause icons; activity overlay.
-  - Onboarding beats: only Team before launch; Process opens on day 2 with its own
+  - Onboarding beats: only Team before launch; Process opens in week 2 with its own
     announcement; after each AI announcement only Team is open until the players make an AI
     choice or press Done.
   - Integrated isometric office with four agent devices in phase 3, plus a desk-grid fallback.
@@ -51,9 +51,10 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Validation
 
-- **Automated:** 9 engine and 17 browser test scripts (plus the build) pass. The browser suite
+- **Automated:** 9 engine and 18 browser test scripts (plus the build) pass. The browser suite
   passes in Chromium, Firefox and WebKit (emulated viewports), including UI-driven live runs of
-  three strategies through all three phases and a visual regression of the key screens against
+  three strategies through all three phases, an interaction regression that clicks every control
+  and dialog link at each stage of a run, and a visual regression of the key screens against
   baseline screenshots. See [06_QA.md](06_QA.md).
 - **Done by hand:** real Safari and the workshop laptops; human playtests, whose feedback is in
   v0.10.15–v0.10.19.

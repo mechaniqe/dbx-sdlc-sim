@@ -104,11 +104,11 @@ const TAB_NAMES: Record<string, string> = {
   insights: 'Insights',
 };
 /** Why a tab is closed, or '' when it is open (playtest items 1, 2 and 5). The Team tab is
- *  always open; Project and Insights open at launch, Process on day 2 with its own beat. */
+ *  always open; Project and Insights open at launch, Process at `time.process_unlock_tick` (week 2) with its own beat. */
 export function tabLock(t: string): string {
   if (t === 'office' || !lab || end()) return '';
-  if (t === 'process' && (!launched || lab.tick < BASE.time.hours_per_day))
-    return 'Process opens on day 2 of the project.';
+  if (t === 'process' && (!launched || lab.tick < BASE.time.process_unlock_tick))
+    return `Process opens in week ${weekOf(BASE.time.process_unlock_tick)} of the project.`;
   if (!launched) return `${TAB_NAMES[t]} opens when the project launches.`;
   if (focus)
     return `${TAB_NAMES[t]} opens again once you finish the ${focus.phase === 2 ? 'AI assistance' : 'agent'} setup on the Team tab (or press Done).`;
@@ -276,7 +276,7 @@ export function advance(n: number): void {
   for (let i = 0; i < n && !end(); i++) {
     lab.step();
     const beat =
-      lab.tick === BASE.time.hours_per_day
+      lab.tick === BASE.time.process_unlock_tick
         ? processBeat
         : [BASE.time.assistance_unlock_tick, BASE.time.agents_unlock_tick].includes(lab.tick)
           ? announce
@@ -315,10 +315,11 @@ function announce() {
     $('insight').parentElement!.scrollTop = 0;
   };
 }
-// Day 2 (playtest item 2): the Process tab opens with its own beat, once the team is under way.
+// Week 2 (playtest item 2; day 2 until v0.11.1): the Process tab opens with its own beat, once
+// the team is under way.
 function processBeat() {
   show(
-    `<div class="eyebrow">DAY 2 · NEW CAPABILITY</div><h2>Process improvements are now available</h2><p>Your team can invest in how it works:</p>${Object.values(
+    `<div class="eyebrow">WEEK ${weekOf(BASE.time.process_unlock_tick)} · NEW CAPABILITY</div><h2>Process improvements are now available</h2><p>Your team can invest in how it works:</p>${Object.values(
       BASE.process,
     )
       .map(p => `<div class="item">${esc(p.name)}</div>`)
@@ -873,9 +874,11 @@ export function returnToWorker(id: string): void {
   dialog.close();
   inspect(id);
 }
+/** back: whose inspector Cancel and Save return to (an agent's, when its coverage panel opened
+ *  the editor to assign a supervisor). */
 export function configureWorker(
   id: string,
-  { focus = null }: { focus?: string | null } = {},
+  { focus = null, back = id }: { focus?: string | null; back?: string } = {},
 ): void {
   const w = worker(id);
   if (!w || end()) return;
@@ -954,7 +957,7 @@ export function configureWorker(
   footer.innerHTML =
     '<button id="cancelEmployee">Cancel</button><button class="primary" id="saveEmployee">Save changes</button>';
   dialog.append(footer);
-  onDismiss(() => returnToWorker(id));
+  onDismiss(() => returnToWorker(back));
   const body = $('employeeBody');
   function draw() {
     document.querySelectorAll<HTMLElement>('[data-editor-tab]').forEach(b => {
@@ -1067,7 +1070,7 @@ export function configureWorker(
       draw();
     }
   };
-  $('cancelEmployee').onclick = () => returnToWorker(id);
+  $('cancelEmployee').onclick = () => returnToWorker(back);
   $('saveEmployee').onclick = () => {
     // The same person as w, looked up again in case they left meanwhile.
     const current = worker(id) as HumanWorker | undefined;
@@ -1113,7 +1116,7 @@ export function configureWorker(
         });
     }
     if (!actAll(cmds)) return;
-    returnToWorker(id);
+    returnToWorker(back);
   };
   draw();
   if (focus) body.querySelector('.editor-focus')?.scrollIntoView({ block: 'center' });
