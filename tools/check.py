@@ -1,5 +1,5 @@
-"""Build the game, type-check the engine and models, then run the engine tests (Node) and
-browser tests (Playwright).
+"""Build the game, type-check it (all modules, then the engine and models without the DOM), then
+run the engine tests (Node) and browser tests (Playwright).
 
 python tools/check.py                # everything
 python tools/check.py --engine-only  # build, typecheck and engine tests (no browser)
@@ -26,7 +26,9 @@ TSC = ROOT / 'node_modules' / 'typescript' / 'bin' / 'tsc'
 commands = [(ROOT, [sys.executable, 'tools/build.py'])]
 engine = ROOT / 'tests' / 'engine'
 if not args.browser_only:
-    commands.append((ROOT, ['node', str(TSC), '--noEmit']))  # npm run typecheck
+    # npm run typecheck
+    commands.append((ROOT, ['node', str(TSC), '--noEmit']))
+    commands.append((ROOT, ['node', str(TSC), '--noEmit', '-p', 'tsconfig.engine.json']))
     commands += [(engine, ['node', f.name]) for f in sorted(engine.glob('test_*.js'))]
 if not args.engine_only:
     browser = ROOT / 'tests' / 'browser'

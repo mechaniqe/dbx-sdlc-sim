@@ -4,12 +4,12 @@ import './app.css';
 import './fixed_mobile.css';
 import './desktop.css';
 import './unit_name.css';
-import { installActions } from './actions.js';
-import { setupApp } from './app.js';
-import { exposeDebugSurface } from './debug.js';
-import { setupHybrid } from './hybrid.js';
-import { setupOffice } from './office.js';
-import { setupPerformance } from './performance.js';
+import { installActions } from './actions.ts';
+import { setupApp } from './app.ts';
+import { exposeDebugSurface } from './debug.ts';
+import { setupHybrid } from './hybrid.ts';
+import { setupOffice } from './office.ts';
+import { setupPerformance } from './performance.ts';
 
 setupApp();
 setupOffice();

@@ -1,6 +1,6 @@
 // Presentation-only: statuses are sampled from the last simulated hour.
-import BASE from './config/balance_config.json';
-import { registerActions } from './actions.js';
+import { BASE } from './config/typed.ts';
+import { registerActions } from './actions.ts';
 import {
   $,
   addAgent,
@@ -23,13 +23,25 @@ import {
   slots,
   timer,
   worker,
-} from './app.js';
+} from './app.ts';
 import { OFFICE_ASSETS } from './assets.js';
 import { clamp } from './engine.ts';
-import { refreshHybrid } from './hybrid.js';
-import { openRequestCount } from './supervision.js';
+import { refreshHybrid } from './hybrid.ts';
+import { openRequestCount } from './supervision.ts';
+import type { Worker } from './types.ts';
 
-export const officeStates = {
+/** What the office shows for a worker (or a vacant desk): a key into officeStates. */
+export interface OfficeState {
+  key: string;
+  task: string;
+  /** Percent of the current activity, when it has one. */
+  progress?: number | null;
+  ai?: boolean;
+  stage?: string;
+}
+
+/** State key → [label, colour, symbol]. */
+export const officeStates: Record<string, [string, string, string]> = {
   vacant: ['Vacant', '#93a7b7', '+'],
   ready: ['Ready', '#a9c0d3', '○'],
   idle: ['Idle', '#a9b8c6', 'Ⅱ'],
@@ -43,7 +55,7 @@ export const officeStates = {
   approval: ['Approving', '#d5b4ff', '◆'],
   context: ['Context work', '#64dfc1', '?'],
 };
-export function officeState(w) {
+export function officeState(w: Worker | undefined): OfficeState {
   if (!w) return { key: 'vacant', task: 'Hire employee' };
   if (!launched) return { key: 'ready', task: 'Ready for launch' };
   const s = w.status || 'Idle',
@@ -73,7 +85,7 @@ export function officeState(w) {
   const requests = w.type === 'agent' && key === 'idle' ? openRequestCount(w.id) : 0;
   if (requests) key = 'context';
   let progress = f
-    ? Math.round(clamp(1 - f.remaining / Math.max(f.initialWork, 1e-9), 0, 1) * 100)
+    ? Math.round(clamp(1 - f.remaining! / Math.max(f.initialWork!, 1e-9), 0, 1) * 100)
     : null;
   let j = Object.values(lab.process).find(j => j.owner === w.id && key === 'setup');
   if (j) progress = Math.round(clamp(1 - j.remaining / BASE.process[j.id].setup, 0, 1) * 100);
@@ -81,7 +93,7 @@ export function officeState(w) {
     f &&
     w.type === 'human' &&
     (((key === 'execute' || key === 'rework') && f.method !== 'human') ||
-      (key === 'review' && ['assisted', 'ai_only'].includes(f.policy?.method)))
+      (key === 'review' && ['assisted', 'ai_only'].includes(f.policy?.method!)))
   );
   return {
     key,
@@ -97,14 +109,20 @@ export function officeState(w) {
     stage: f ? label(BASE.project.stages[f.stage]) : '',
   };
 }
-const officeRole = { pm: 'PM', ba: 'BA', tech_lead: 'TL', dev: 'DEV', qa: 'QA' };
+const officeRole: Record<string, string> = {
+  pm: 'PM',
+  ba: 'BA',
+  tech_lead: 'TL',
+  dev: 'DEV',
+  qa: 'QA',
+};
 function officeRoom() {
   return (
     `<image href="${phase() >= 3 ? OFFICE_ASSETS.room_integrated : OFFICE_ASSETS.room}" x="-15" y="-5" width="${phase() >= 3 ? 525 : 480}" height="350" pointer-events="none"/>` +
     `<defs><radialGradient id="deskGlow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`
   );
 }
-export function officeActive(o) {
+export function officeActive(o: OfficeState): boolean {
   return [
     'execute',
     'review',
@@ -117,7 +135,7 @@ export function officeActive(o) {
   ].includes(o.key);
 }
 // Match a release only to the worker whose last-hour status uniquely names that feature.
-function officeReleased(w) {
+function officeReleased(w: Worker | undefined) {
   return (
     !!w &&
     !!timer &&
@@ -135,11 +153,11 @@ function officeReleased(w) {
     )
   );
 }
-function releasePulse(x, y) {
+function releasePulse(x: number, y: number) {
   return `<g class="release-pulse" pointer-events="none"><circle cx="${x}" cy="${y}" r="11" fill="#143d32" stroke="#8af2bc" stroke-width="1.5"/><path d="M${x - 4} ${y} l3 3 6 -7" stroke="#b9ffda" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`;
 }
 
-function desk(i) {
+function desk(i: number) {
   let x = 27 + (i % 4) * 65,
     y = 33 + Math.floor(i / 4) * 115,
     w = worker(slots[i]),
@@ -218,22 +236,22 @@ function desk(i) {
     : 'Vacant desk ' + (i + 1) + ' · Hire employee';
   let width = w ? 47 : 24;
   s += `<title>${esc(detail)}</title>`;
-  s += `<g class="desk-tag"><title>${esc(detail)}</title><rect x="${lx - width / 2}" y="${ly - 1}" width="${width}" height="${w ? 22 : 20}" rx="5" fill="#101b27" fill-opacity=".94" stroke="${selected ? '#fff2b8' : c}" stroke-width="${selected ? 1.6 : 0.7}"/><text x="${lx}" y="${ly + 13}" text-anchor="middle" font-size="${w ? 12 : 17}" font-weight="750" fill="${c}">${esc(w ? officeRole[w.role] + ' ' + symbol : symbol)}</text>${o.progress != null ? `<rect x="${lx - 18}" y="${ly + 17}" width="36" height="3" rx="1" fill="#3a4d60"/><rect x="${lx - 18}" y="${ly + 17}" width="${(36 * o.progress) / 100}" height="3" rx="1" fill="${c}"/>` : ''}</g></g>`;
+  s += `<g class="desk-tag"><title>${esc(detail)}</title><rect x="${lx - width / 2}" y="${ly - 1}" width="${width}" height="${w ? 22 : 20}" rx="5" fill="#101b27" fill-opacity=".94" stroke="${selected ? '#fff2b8' : c}" stroke-width="${selected ? 1.6 : 0.7}"/><text x="${lx}" y="${ly + 13}" text-anchor="middle" font-size="${w ? 12 : 17}" font-weight="750" fill="${c}">${esc(w ? officeRole[w.role!] + ' ' + symbol : symbol)}</text>${o.progress != null ? `<rect x="${lx - 18}" y="${ly + 17}" width="36" height="3" rx="1" fill="#3a4d60"/><rect x="${lx - 18}" y="${ly + 17}" width="${(36 * o.progress) / 100}" height="3" rx="1" fill="${c}"/>` : ''}</g></g>`;
   return s;
 }
-function openDesk(i) {
+function openDesk(i: number) {
   editDesk(i);
   refreshOffice();
   refreshHybrid();
 }
 export function refreshOffice() {
   if (!lab) return;
-  let scene = $('scene');
+  let scene = $<SVGSVGElement>('scene');
   let rackFocus = scene.contains(document.activeElement)
-    ? document.activeElement.getAttribute('data-rack')
+    ? document.activeElement!.getAttribute('data-rack')
     : null;
   let focused = scene.contains(document.activeElement)
-    ? Array.from(scene.querySelectorAll('.office-desk')).indexOf(document.activeElement)
+    ? Array.from(scene.querySelectorAll('.office-desk')).indexOf(document.activeElement!)
     : -1;
   scene.setAttribute('viewBox', phase() >= 3 ? '-15 -5 525 350' : '-15 -5 480 350');
   scene.classList.toggle('office-running', !!timer);
@@ -243,21 +261,22 @@ export function refreshOffice() {
     (phase() >= 3 ? integratedRacks() : '') +
     Array.from({ length: 8 }, (_, i) => desk(i)).join('');
   let all = humans().map(officeState),
-    counts = {};
+    counts: Record<string, number> = {};
   for (let o of all) counts[o.key] = (counts[o.key] || 0) + 1;
   counts.vacant = 8 - all.length;
-  for (const g of scene.querySelectorAll('.desk-tag')) {
-    const parent = g.parentNode;
+  for (const g of scene.querySelectorAll<SVGGElement>('.desk-tag')) {
+    const parent = g.parentNode as Element;
     const i = Array.from(scene.querySelectorAll('.office-desk')).indexOf(parent);
-    g.setAttribute('data-desk', i);
+    g.setAttribute('data-desk', i as unknown as string); // converted to a string
     g.style.pointerEvents = 'auto';
     g.style.cursor = 'pointer';
     g.addEventListener('click', () => openDesk(i));
     scene.append(g);
   }
-  if (focused >= 0) scene.querySelectorAll('.office-desk')[focused]?.focus({ preventScroll: true });
+  if (focused >= 0)
+    scene.querySelectorAll<SVGGElement>('.office-desk')[focused]?.focus({ preventScroll: true });
   if (rackFocus !== null)
-    scene.querySelector(`[data-rack="${rackFocus}"]`)?.focus({ preventScroll: true });
+    scene.querySelector<SVGGElement>(`[data-rack="${rackFocus}"]`)?.focus({ preventScroll: true });
   let summary = $('officeStatus');
   summary.innerHTML = `<div class="office-status-caption">${!launched ? 'Workforce readiness' : end() ? 'Final simulated hour' : 'Last simulated hour'} · ${all.filter(o => o.ai).length} confirmed AI assignments</div><div class="office-status-chips">${Object.entries(
     counts,
@@ -291,7 +310,7 @@ export function refreshOffice() {
           (o.progress != null ? ' · ' + o.progress + '%' : '')
         : 'Hire employee at desk ' + (i + 1);
       b.setAttribute('aria-label', b.title);
-      b.innerHTML = `<b>${esc(w ? officeRole[w.role] : '＋ Desk ' + (i + 1))}</b><small class="slot-state">${s}${o.ai ? ' · ✦' : ''}</small>${o.progress != null ? `<span class="slot-progress"><span style="width:${o.progress}%"></span></span>` : ''}`;
+      b.innerHTML = `<b>${esc(w ? officeRole[w.role!] : '＋ Desk ' + (i + 1))}</b><small class="slot-state">${s}${o.ai ? ' · ✦' : ''}</small>${o.progress != null ? `<span class="slot-progress"><span style="width:${o.progress}%"></span></span>` : ''}`;
     });
   $('agentGrid')
     .querySelectorAll('button')
@@ -311,11 +330,11 @@ export function refreshOffice() {
         })
         .join(
           '',
-        )}</svg><b>${esc(name(w))}</b><small class="slot-state">${s} ${t}</small><small>${esc(o.task)}${o.progress != null ? ' · ' + o.progress + '%' : ''}</small>`;
+        )}</svg><b>${esc(name(w!))}</b><small class="slot-state">${s} ${t}</small><small>${esc(o.task)}${o.progress != null ? ' · ' + o.progress + '%' : ''}</small>`;
     });
 }
 let agentListMode = false;
-export function selectRack(i) {
+export function selectRack(i: number): void {
   let w = agents()[i];
   if (w) {
     inspect(w.id);
@@ -323,7 +342,7 @@ export function selectRack(i) {
       refreshServerRoom();
       refreshHybrid();
     }
-  } else if (phase() >= 3 && !$('addAgent').disabled) addAgent();
+  } else if (phase() >= 3 && !$<HTMLButtonElement>('addAgent').disabled) addAgent();
 }
 function integratedRacks() {
   let s = '';
@@ -340,7 +359,12 @@ function integratedRacks() {
     let [sx, sy] = iso(x, y),
       [lx, ly] = iso(x, y, 49);
     let short = w
-      ? ({ ba: 'BA', arch: 'AR', dev: 'DEV', qa: 'QA', deploy: 'RL', pm: 'PM' }[w.stage] || 'AI') +
+      ? ((
+          { ba: 'BA', arch: 'AR', dev: 'DEV', qa: 'QA', deploy: 'RL', pm: 'PM' } as Record<
+            string,
+            string
+          >
+        )[w.stage] || 'AI') +
         ' ' +
         symbol
       : '+';

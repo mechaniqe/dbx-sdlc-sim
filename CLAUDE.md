@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-Workshop simulation game, "The AI-powered SDLC". Single-player standalone prototype: ES modules
-(TypeScript engine and models, plain-JS UI), built with Vite into one offline HTML file. Originally generated with ChatGPT, then reorganized; see
+Workshop simulation game, "The AI-powered SDLC". Single-player standalone prototype: TypeScript
+ES modules (engine, models and UI), built with Vite into one offline HTML file. Originally generated with ChatGPT, then reorganized; see
 README.md for layout and CHANGELOG.md for history.
 
 ## Commands
@@ -11,40 +11,48 @@ README.md for layout and CHANGELOG.md for history.
 - All checks: `.venv/Scripts/python tools/check.py` (build + typecheck + Node engine tests +
   Playwright browser tests, including the visual regression). Other engines:
   `--browser firefox|webkit --browser-only` (skips typecheck and engine tests)
-- Typecheck: `npm run typecheck` (`tsc --noEmit`; engine, models, `src/config/check.ts`)
+- Typecheck: `npm run typecheck` (`tsc --noEmit` twice: `tsconfig.json`, every module with the DOM
+  types; `tsconfig.engine.json`, the engine, models and `src/config/check.ts` without them)
 - Engine only (fast): `python tools/check.py --engine-only`
-- Format: `npm run format` (Prettier for JS/CSS/HTML/JSON, Ruff for Python)
+- Format: `npm run format` (Prettier for TS/JS/CSS/HTML/JSON, Ruff for Python)
 - Behavior fingerprint: `node tools/fingerprint.js` (hash of all 300 scenario × seed runs)
 - Visual baselines: `cd tests/browser && python test_visual.py --update` (set `SDLC_BROWSER` for
   firefox/webkit). Only for intended UI changes; review the images.
 
 ## How the build works
 
-Vite (`vite.config.js`) with `vite-plugin-singlefile` bundles `src/app.html` → `src/main.js` and
+Vite (`vite.config.js`) with `vite-plugin-singlefile` bundles `src/app.html` → `src/main.ts` and
 its imports, inlining everything; output is not minified. Consequences:
 
-- `src/*.js` and `src/*.ts` are ES modules with explicit imports (`package.json` has `"type": "module"`). Config is
-  imported as JSON (`import BASE from './config/balance_config.json'`). There are no page globals.
+- `src/*.ts` are ES modules with explicit imports (`package.json` has `"type": "module"`). The UI
+  imports the config typed from `src/config/typed.ts` (`BASE`, `SCENARIOS`: the JSON objects as
+  `BalanceConfig` and `ScenarioSuite`); the engine gets it passed in. There are no page globals.
 - UI modules (`app`, `office`, `hybrid`, `supervision`, `performance`) import each other cyclically.
   Keep their top level free of side effects: DOM work, event bindings and render layers go in the
-  module's `setup…()` function, which `main.js` calls in order (app, office, hybrid, performance).
+  module's `setup…()` function, which `main.ts` calls in order (app, office, hybrid, performance).
 - To add to `render`, `inspect`, `featureDetails`, `showPerformance`, … call `.extend(prev => …)`
-  (`src/hooks.js`) during setup; ES module bindings can't be reassigned.
+  (`src/hooks.ts`) during setup; ES module bindings can't be reassigned.
 - Generated markup uses `data-action="name"` + `data-*` arguments, registered with
-  `registerActions` (`src/actions.js`). Never write inline `onclick=` and similar attributes.
+  `registerActions` (`src/actions.ts`). Never write inline `onclick=` and similar attributes.
 - The bundle shares one scope, so a missing import can silently resolve to another module's
-  top-level name in the build. Keep imports explicit and complete.
+  top-level name in the build. Keep imports explicit and complete (`npm run typecheck` catches a
+  missing one).
 - `engine.ts`, `insights_model.ts`, `supervision_model.ts` are pure: only `import type`, no DOM. Node
-  imports them directly; the engine must stay browser-free.
+  imports them directly; the engine must stay browser-free (`tsconfig.engine.json` has no DOM types).
 - TypeScript is **erasable syntax only** (`erasableSyntaxOnly`): Node runs the `.ts` files by type
   stripping and Vite bundles them, with nothing emitted. No enums, namespaces or parameter
   properties. Declare `Lab` fields with `declare` (a plain field declaration emits a field and
   changes the runtime objects). Import with the `.ts` extension, and types with `import type`.
+- Strict, no `any` (justify one in a comment if ever needed). Use `!` or `as` only for invariants
+  the compiler can't see, commented where not obvious. UI conventions: `$(id)` is typed as found;
+  pass the element type where it matters (`$<HTMLInputElement>('seed')`). `lab` is typed as
+  present (null only between sessions; code that can run then checks `if (!lab)`). Action handlers
+  get `data-*` arguments as strings (`ActionData`). `window.__sdlc` is typed by `DebugSurface`.
 - Domain types live in `src/types.ts`; they describe the code and the config's shape, never its
   values. `src/config/check.ts` checks the JSON against them, so a config change that breaks a type
   fails `npm run typecheck`.
 - `src/assets.js` (1.3 MB) is **generated** by `tools/render_assets.py` (`--manifest-only` rebuilds
-  it from `src/assets/`). Never hand-edit or format it.
+  it from `src/assets/`). Never hand-edit or format it. `src/assets.d.ts` types its export.
 
 ## Rules
 
@@ -73,7 +81,7 @@ its imports, inlining everything; output is not minified. Consequences:
   `test-output/batch_results.json`.
 - `tests/browser/*.py`: Playwright scripts (not pytest). Load the built HTML via
   `browser_helpers.game_html()`; screenshots go to `browser_helpers.OUT` (`test-output/`).
-  They drive the game through `window.__sdlc` (`src/debug.js`: `lab`, `advance()`, `slots`, …) via
+  They drive the game through `window.__sdlc` (`src/debug.ts`: `lab`, `advance()`, `slots`, …) via
   `page.evaluate`; add to that surface deliberately.
 - `game_html()` sets test mode, so the random unit name is seeded and screenshots repeat exactly.
   `test_visual.py` compares 24 screens × 2 viewports with `tests/browser/baselines/<browser>/`
@@ -81,8 +89,8 @@ its imports, inlining everything; output is not minified. Consequences:
 
 ## Status
 
-v0.10.13: toolchain migration stages 1 (Vite, ES modules) and 2 (TypeScript engine and models)
-of 3 done. Next: stage 3, TypeScript for the UI (docs/09_ROADMAP.md), before more game logic.
-Release validation and playtesting precede the v0.11 milestone.
+v0.10.14: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
+3 TypeScript UI; docs/09_ROADMAP.md). Next: release validation and playtesting before the v0.11
+milestone.
 Specs in `docs/` describe the current state: edit them in place when behavior
 changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

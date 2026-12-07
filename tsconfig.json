@@ -1,13 +1,14 @@
 {
-  // Type checking only (`npm run typecheck`): Node runs the .ts files with type stripping and
-  // Vite bundles them, so nothing is emitted. Covers the engine, the pure models and the config
-  // check; the UI modules stay plain JS until toolchain stage 3.
+  // Type checking only (`npm run typecheck`): Vite bundles the .ts files and Node runs the engine
+  // by type stripping, so nothing is emitted. This config covers every module, the UI included,
+  // with the DOM types and the module resolution Vite uses. tsconfig.engine.json checks the
+  // engine, models and config check again without the DOM, to keep them browser-free.
   "compilerOptions": {
     "target": "es2022",
-    "lib": ["es2022"], // no DOM: the engine and models must stay browser-free
-    "types": [],
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": ["vite/client"], // CSS imports
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,

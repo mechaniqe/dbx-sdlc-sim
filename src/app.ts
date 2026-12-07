@@ -1,11 +1,10 @@
 // Game shell: state, controls, dialogs, the base render and the mobile and desktop layers.
 // Side effects (event bindings, extra DOM, render layers) run in setupApp(), called by main.js.
-import BASE from './config/balance_config.json';
-import SCENARIOS from './config/scenarios.json';
-import { registerActions } from './actions.js';
+import { BASE, SCENARIOS } from './config/typed.ts';
+import { registerActions } from './actions.ts';
 import { Lab, clamp, copy } from './engine.ts';
-import { extensible } from './hooks.js';
-import { officeState } from './office.js';
+import { extensible } from './hooks.ts';
+import { officeState } from './office.ts';
 import {
   activationCoverage,
   agentRequestsHtml,
@@ -13,25 +12,54 @@ import {
   coverageHtml,
   openRequestCount,
   supervisionExplain,
-} from './supervision.js';
+} from './supervision.ts';
+import type {
+  Allocations,
+  AgentWorker,
+  Command,
+  Feature,
+  HumanWorker,
+  ReviewPolicy,
+  RoleId,
+  Worker,
+} from './types.ts';
 
-export const $ = id => document.getElementById(id),
-  esc = s =>
+/** A team member as hired at launch; Restart hires the same team again. */
+interface TeamMember {
+  id: string;
+  role: RoleId;
+  allocations: Allocations;
+  exec: HumanWorker['exec'];
+  review: HumanWorker['review'];
+  releaseApprover: boolean;
+}
+
+// Elements in app.html always exist, and the markup a dialog builds exists while it shows, so a
+// lookup is typed as found. Name the element type where it matters: $<HTMLInputElement>('seed').
+export const $ = <T extends Element | null = HTMLElement>(id: string): NoInfer<T> =>
+    document.getElementById(id) as Element as T,
+  esc = (s: unknown) =>
     String(s ?? '').replace(
       /[&<>"']/g,
-      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      c =>
+        (
+          ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<
+            string,
+            string
+          >
+        )[c],
     ),
-  money = x => '$' + Math.round(x).toLocaleString(),
-  pct = x => Math.round(x) + '%',
-  roles = {
+  money = (x: number) => '$' + Math.round(x).toLocaleString(),
+  pct = (x: number) => Math.round(x) + '%',
+  roles: Record<RoleId, string> = {
     pm: 'Project Manager',
     ba: 'Business Analyst',
     tech_lead: 'Technical Lead',
     dev: 'Software Developer',
     qa: 'QA Engineer',
   },
-  short = { pm: 'PM', ba: 'BA', tech_lead: 'Lead', dev: 'Dev', qa: 'QA' },
-  stages = {
+  short: Record<RoleId, string> = { pm: 'PM', ba: 'BA', tech_lead: 'Lead', dev: 'Dev', qa: 'QA' },
+  stages: Record<string, string> = {
     pm: 'Coordination',
     ba: 'Analysis',
     arch: 'Architecture',
@@ -41,48 +69,51 @@ export const $ = id => document.getElementById(id),
     knowledge: 'Knowledge maintenance',
     supervision: 'Agent supervision',
   },
-  label = k =>
+  label = (k: string) =>
     k.endsWith('_execute')
       ? stages[k.replace('_execute', '')] + ' execution'
       : k.endsWith('_review')
         ? stages[k.replace('_review', '')] + ' review'
         : stages[k] || k,
-  opts = (a, n = {}) =>
+  opts = (a: string[], n: Record<string, string> = {}) =>
     a.map(x => `<option value="${esc(x)}">${esc(n[x] || label(x))}</option>`).join('');
-export let initialTeam = [],
-  initialProcess = [],
-  pendingRelease = [],
-  lab = null,
+export let initialTeam: TeamMember[] = [],
+  initialProcess: string[] = [],
+  pendingRelease: string[] = [],
+  // Null only before the first session and after New session, when no game UI runs: code that
+  // can run then checks it (`if (!lab)`); everything else may assume a session.
+  lab: Lab = null!,
   alias = '',
   launched = false,
-  timer = null,
+  timer: number | null = null,
   tab = 'office',
-  slots = Array(8).fill(null),
+  /** Worker id per desk. */
+  slots: (string | null)[] = Array(8).fill(null),
   serial = 0,
   gridMode = false;
 // Assignment hooks for state other modules and the test surface change.
-export function setSerial(v) {
+export function setSerial(v: number): void {
   serial = v;
 }
-export function setSelectedWorker(id) {
+export function setSelectedWorker(id: string | null): void {
   selectedWorker = id;
 }
 export const end = () => lab.tick >= BASE.time.deadline_tick,
   phase = () => lab.phase(),
-  humans = () => lab.workers.filter(w => w.type === 'human'),
-  agents = () => lab.workers.filter(w => w.type === 'agent'),
-  worker = id => lab.workers.find(w => w.id === id),
-  name = w =>
+  humans = () => lab.workers.filter((w): w is HumanWorker => w.type === 'human'),
+  agents = () => lab.workers.filter((w): w is AgentWorker => w.type === 'agent'),
+  worker = (id: string | null | undefined) => lab.workers.find(w => w.id === id),
+  name = (w: Worker) =>
     w.type === 'human'
       ? roles[w.role]
       : label(w.stage) + ' ' + (w.fn === 'execution' ? 'execution' : 'review') + ' agent';
-export const dialog = $('modal');
+export const dialog = $<HTMLDialogElement>('modal');
 function stop() {
-  clearInterval(timer);
+  clearInterval(timer!); // null is ignored
   timer = null;
 }
-let noteTimer;
-function note(s) {
+let noteTimer: number | undefined;
+function note(s: string) {
   let e = $('message');
   clearTimeout(noteTimer);
   e.textContent = s;
@@ -90,8 +121,8 @@ function note(s) {
     e.textContent = '';
   }, 6000);
 }
-let captured = null;
-export function show(html) {
+let captured: { html: string } | null = null;
+export function show(html: string): void {
   if (captured) {
     captured.html = html;
     return;
@@ -104,10 +135,10 @@ export function show(html) {
   $('error').textContent = '';
   if (!dialog.open) dialog.showModal();
 }
-export function err(s) {
+export function err(s: string): void {
   $('error').textContent = s;
 }
-export function act(c) {
+export function act(c: Command): boolean {
   if (end()) {
     err('This project has ended.');
     return false;
@@ -140,10 +171,10 @@ function start() {
   }
   if (end()) return;
   stop();
-  timer = setInterval(() => advance(1), Number($('speed').value));
+  timer = setInterval(() => advance(1), Number($<HTMLSelectElement>('speed').value));
   render();
 }
-export function advance(n) {
+export function advance(n: number): void {
   if (!launched) {
     if (!humans().length) {
       note('Add at least one team member before launch.');
@@ -195,12 +226,12 @@ function announce() {
     switchTab('office');
   };
 }
-export function switchTab(t) {
+export function switchTab(t: string): void {
   tab = t;
   for (let k of ['office', 'project', 'process', 'insights'])
     $(k + 'View').classList.toggle('hidden', k !== t);
   document
-    .querySelectorAll('[data-tab]')
+    .querySelectorAll<HTMLElement>('[data-tab]')
     .forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   if (lab) render();
 }
@@ -208,7 +239,7 @@ export function switchTab(t) {
 // set window.__sdlcTestMode before the page loads, which makes the names (and screenshots)
 // repeatable.
 const nameRandom = window.__sdlcTestMode ? seededRandom(1) : Math.random;
-function seededRandom(seed) {
+function seededRandom(seed: number) {
   // mulberry32
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -268,7 +299,7 @@ const unitNames = [
   'Onyx',
 ];
 function randomUnitName() {
-  const input = $('alias'),
+  const input = $<HTMLInputElement>('alias'),
     previous = input.value.trim().toLowerCase(),
     choices = unitNames.filter(n => n.toLowerCase() !== previous);
   input.value = choices[Math.floor(nameRandom() * choices.length)];
@@ -276,12 +307,12 @@ function randomUnitName() {
 }
 function init() {
   stop();
-  alias = $('alias').value.trim() || randomUnitName();
-  $('alias').value = alias;
+  alias = $<HTMLInputElement>('alias').value.trim() || randomUnitName();
+  $<HTMLInputElement>('alias').value = alias;
   lab = new Lab(
     copy(BASE),
     { id: 'solo', initial_workers: [], commands: [] },
-    Number($('seed').value) || 1,
+    Number($<HTMLInputElement>('seed').value) || 1,
   );
   slots = Array(8).fill(null);
   serial = 0;
@@ -296,10 +327,10 @@ function init() {
   switchTab('office');
   note('Add team members, then launch when ready.');
 }
-function status(w) {
+function status(w: Worker) {
   return launched ? w.status : 'Ready for launch';
 }
-export function fstatus(f) {
+export function fstatus(f: Feature): string {
   if (f.released) return 'Released';
   if (lab.tick < (f.release_tick || 0))
     return 'Scheduled · week ' + (Math.floor(f.release_tick / 40) + 1);
@@ -307,16 +338,17 @@ export function fstatus(f) {
   if (!lab.ready(f)) return 'Waiting for dependencies / handoff';
   return f.reason;
 }
-export function bar(v) {
+export function bar(v: number): string {
   return `<div class="bar"><i style="width:${clamp(v, 0, 100)}%"></i></div>`;
 }
-export function iso(x, y, z = 0) {
+export function iso(x: number, y: number, z = 0): [number, number] {
   return [200 + (x - y) * 0.86, 72 + (x + y) * 0.48 - z];
 }
-export function poly(points, fill, stroke = 'none') {
+/** Points are [x, y, z?] in office space. */
+export function poly(points: [number, number, number?][], fill: string, stroke = 'none'): string {
   return `<polygon points="${points.map(p => iso(...p).join(',')).join(' ')}" fill="${fill}" stroke="${stroke}"/>`;
 }
-function cube(x, y, w, d, h, colors, z = 0) {
+function cube(x: number, y: number, w: number, d: number, h: number, colors: string[], z = 0) {
   return (
     poly(
       [
@@ -362,7 +394,7 @@ export const render = extensible(function () {
   $('clock').textContent = end()
     ? 'Deadline reached'
     : `Week ${Math.floor(lab.tick / 40) + 1} · Day ${Math.floor(lab.tick / 8) + 1} · Hour ${(lab.tick % 8) + 1}`;
-  $('timeProgress').value = lab.tick;
+  $<HTMLProgressElement>('timeProgress').value = lab.tick;
   $('timeProgress').title = `${lab.tick}/480 hours`;
   $('phases').innerHTML = ['Traditional', 'AI-assisted', 'Agentic']
     .map((s, i) => `<span class="${i + 1 === p ? 'active' : ''}">${s}</span>`)
@@ -372,7 +404,7 @@ export const render = extensible(function () {
   $('play').title = playLabel;
   $('play').innerHTML =
     `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${end() ? 'M5 12l4 4 10-10' : timer ? 'M7 5h4v14H7zM14 5h4v14h-4z' : 'm8 5 12 7-12 7z'}" fill="currentColor"/></svg>`;
-  for (let id of ['play', 'step', 'advance']) $(id).disabled = end();
+  for (let id of ['play', 'step', 'advance']) $<HTMLButtonElement>(id).disabled = end();
   $('metrics').innerHTML = [
     ['Budget', money(lab.balance / 100)],
     ['Features', m.released + '/10'],
@@ -388,7 +420,7 @@ export const render = extensible(function () {
     .join('');
   $('agentPanel').classList.toggle('hidden', p < 3);
   $('agentCount').textContent = a.length + '/' + BASE.agents.active_limit + ' active';
-  $('addAgent').disabled = a.length >= BASE.agents.active_limit || end();
+  $<HTMLButtonElement>('addAgent').disabled = a.length >= BASE.agents.active_limit || end();
   $('agentGrid').innerHTML =
     a
       .map(
@@ -397,7 +429,7 @@ export const render = extensible(function () {
       )
       .join('') || '<p class="small">No agents active.</p>';
   $('starter').hidden = true;
-  $('preset').disabled = launched || h.length > 0;
+  $<HTMLButtonElement>('preset').disabled = launched || h.length > 0;
   let ready = lab.features.filter(f => lab.ready(f)),
     blocked = lab.features.filter(
       f =>
@@ -421,7 +453,7 @@ export const render = extensible(function () {
   $('backlog').innerHTML = lab.features
     .map(
       f =>
-        `<div class="item"><div class="row"><b>${esc(f.name)}</b><small>${esc(f.risk)} risk · ${f.value} value</small></div>${bar(f.released ? 100 : f.stage * 20 + (f.remaining !== null && f.initialWork ? clamp(1 - f.remaining / f.initialWork) * 10 : 0))}<small>${esc(f.released ? 'Released' : lab.tick < (f.release_tick || 0) ? fstatus(f) : label(BASE.project.stages[f.stage]) + ' · ' + f.fn + ' · ' + fstatus(f))}</small>${f.prerequisites.length ? `<p class="small">Depends on: ${f.prerequisites.map(id => esc(lab.features.find(x => x.id === id).name)).join(', ')}</p>` : ''}</div>`,
+        `<div class="item"><div class="row"><b>${esc(f.name)}</b><small>${esc(f.risk)} risk · ${f.value} value</small></div>${bar(f.released ? 100 : f.stage * 20 + (f.remaining !== null && f.initialWork ? clamp(1 - f.remaining / f.initialWork) * 10 : 0))}<small>${esc(f.released ? 'Released' : lab.tick < (f.release_tick || 0) ? fstatus(f) : label(BASE.project.stages[f.stage]) + ' · ' + f.fn + ' · ' + fstatus(f))}</small>${f.prerequisites.length ? `<p class="small">Depends on: ${f.prerequisites.map(id => esc(lab.features.find(x => x.id === id)!.name)).join(', ')}</p>` : ''}</div>`,
     )
     .join('');
   $('roster').innerHTML =
@@ -476,18 +508,24 @@ export const render = extensible(function () {
       )
       .join('') || '<p>No events yet.</p>';
 });
-let draftAlloc = {},
-  draftKeys = [],
+let draftAlloc: Record<string, number> = {},
+  draftKeys: string[] = [],
   draftPrimary = '';
-const roleIcons = { pm: 'PM', ba: 'BA', tech_lead: 'TL', dev: '</>', qa: 'QA' },
-  roleDescriptions = {
+const roleIcons: Record<RoleId, string> = {
+    pm: 'PM',
+    ba: 'BA',
+    tech_lead: 'TL',
+    dev: '</>',
+    qa: 'QA',
+  },
+  roleDescriptions: Record<RoleId, string> = {
     pm: 'Plan and coordinate delivery',
     ba: 'Define business requirements',
     tech_lead: 'Design solutions and review work',
     dev: 'Implement software features',
     qa: 'Test functionality and find defects',
   };
-export function editDesk(i) {
+export function editDesk(i: number): void {
   let w = worker(slots[i]);
   if (w) return inspect(w.id);
   if (end()) return;
@@ -509,12 +547,12 @@ export function editDesk(i) {
       .join('')}`,
   );
 }
-function approvalField(role, enabled = false) {
+function approvalField(role: RoleId, enabled = false) {
   return ['tech_lead', 'dev', 'qa'].includes(role)
     ? `<div class="panel"><h3>Governance authorization</h3><label><input type="checkbox" id="releaseApprover" ${enabled ? 'checked' : ''}> Authorized release approver</label><p class="small">Approve high-risk releases prepared by another worker. Uses working time, no Deployment responsibility required.</p></div>`
     : '';
 }
-export function hireRole(i, r) {
+export function hireRole(i: number, r: RoleId): void {
   show(
     `<button data-action="editDesk" data-desk="${i}" style="background:transparent;border:0;padding:0;min-height:26px;color:#9bcfff">‹ Choose profession</button><div class="roleheading"><span class="roleicon">${esc(roleIcons[r])}</span><div><h2>${esc(roles[r])}</h2><small>${money(BASE.workforce.roles[r].weekly_cost_cents / 100)} / week</small></div></div><div id="hireAlloc"></div>${approvalField(r)}<button id="confirmHire" class="primary full">Add team member</button>`,
   );
@@ -530,7 +568,7 @@ export function hireRole(i, r) {
         id,
         role: r,
         allocations: a,
-        releaseApprover: !!$('releaseApprover')?.checked,
+        releaseApprover: !!$<HTMLInputElement>('releaseApprover')?.checked,
       })
     ) {
       slots[i] = id;
@@ -539,7 +577,7 @@ export function hireRole(i, r) {
     }
   };
 }
-export function competencyBadge(r, k) {
+export function competencyBadge(r: RoleId, k: string): string {
   let role = BASE.workforce.roles[r],
     stage = k.replace(/_(review|execute)$/, '');
   if (['knowledge', 'supervision'].includes(stage)) return 'Service';
@@ -558,7 +596,7 @@ export function competencyBadge(r, k) {
               : 'Not qualified';
   return `<span class="competency" data-level="${level}" title="Manual work rate: ${Math.round(v * 100)}% of specialist reference; review competency ${Math.round((role.review_competency[stage] || 0) * 100)}%">${level}</span>`;
 }
-function allocationForm(target, r, a) {
+function allocationForm(target: string, r: RoleId, a: Allocations) {
   let role = BASE.workforce.roles[r];
   draftPrimary = role.primary;
   draftKeys = [
@@ -567,7 +605,7 @@ function allocationForm(target, r, a) {
     ...(phase() >= 3 ? ['supervision'] : []),
   ];
   draftAlloc = {};
-  let modes = {};
+  let modes: Record<string, string> = {};
   for (let k of draftKeys) {
     draftAlloc[k] = Number(!!(a[k] || a[k + '_review'] || a[k + '_execute']));
     modes[k] = a[k + '_review'] && !a[k] ? 'review' : a[k + '_execute'] ? 'execute' : 'both';
@@ -576,17 +614,17 @@ function allocationForm(target, r, a) {
     `<p class="small">Select responsibilities. Work is assigned dynamically by demand, flow and competency.</p>${draftKeys.map(k => `<div class="duty"><label><input type="checkbox" data-check="${k}" ${draftAlloc[k] ? 'checked' : ''}><span>${label(k)}${k === draftPrimary ? ' · Primary' : ''}</span>${competencyBadge(r, k)}</label>${BASE.project.stages.includes(k) ? `<details id="modebox-${k}"><summary>Execution / verification</summary><select id="mode-${k}"><option value="both">Execution & verification</option><option value="execute">Execution only</option>${role.review_competency[k] >= BASE.workforce.independent_review_min_competency ? '<option value="review">Verification only</option>' : ''}</select></details>` : ''}</div>`).join('')}<div class="alloc-summary"><span>Demand-driven capacity</span><b id="total"></b></div>`;
   function update() {
     for (let k of draftKeys) {
-      let d = $('modebox-' + k);
+      let d = $<HTMLDetailsElement | null>('modebox-' + k);
       if (d) d.hidden = !draftAlloc[k];
     }
     $('total').textContent = Object.values(draftAlloc).filter(Boolean).length + ' responsibilities';
   }
   for (let k of draftKeys) {
-    document.querySelector(`[data-check="${k}"]`).onchange = e => {
-      draftAlloc[k] = Number(e.target.checked);
+    document.querySelector<HTMLInputElement>(`[data-check="${k}"]`)!.onchange = e => {
+      draftAlloc[k] = Number((e.target as HTMLInputElement).checked);
       update();
     };
-    let m = $('mode-' + k);
+    let m = $<HTMLSelectElement | null>('mode-' + k);
     if (m) {
       m.value = modes[k];
       if (!m.value) m.value = 'both';
@@ -599,7 +637,7 @@ function readAlloc() {
     Object.entries(draftAlloc)
       .filter(([k, v]) => v > 0)
       .map(([k]) => {
-        let m = $('mode-' + k)?.value;
+        let m = $<HTMLSelectElement | null>('mode-' + k)?.value;
         return [m === 'review' ? k + '_review' : m === 'execute' ? k + '_execute' : k, 1];
       }),
   );
@@ -609,11 +647,11 @@ function readAlloc() {
   }
   return a;
 }
-export const capacityDetails = extensible(function (id) {
-  let w = worker(id),
+export const capacityDetails = extensible(function (id: string) {
+  let w = worker(id)!,
     row = lab.capacityHistory[id],
     week = Math.max(0, Math.floor(Math.max(0, lab.tick - 1) / 40)),
-    data = row?.weeks[week] || {},
+    data: Record<string, number> = row?.weeks[week] || {},
     total = Object.values(data).reduce((a, b) => a + b, 0);
   show(
     `<h2>${esc(name(w))} · Capacity</h2><p class="small">Week ${week + 1} to date · actual hours, including idle and overhead</p>${
@@ -630,7 +668,7 @@ export const capacityDetails = extensible(function (id) {
   );
 });
 export const inspect = extensible(baseInspect);
-function baseInspect(id) {
+function baseInspect(id: string) {
   let w = worker(id);
   if (!w) return;
   let f = lab.features.find(x => x.worker === id),
@@ -639,24 +677,24 @@ function baseInspect(id) {
   show(
     `<div class="eyebrow">${human ? 'TEAM MEMBER' : 'AI INFRASTRUCTURE'}</div><div class="row"><h2>${esc(name(w))}</h2>${!end() ? `<details class="staff-menu"><summary aria-label="${human ? 'Employee' : 'Agent'} actions">⋯</summary><button data-action="releaseMember" data-id="${esc(id)}">${human ? 'Return to talent pool' : 'Deactivate agent'}</button></details>` : ''}</div><p>${esc(launched && !human && openRequestCount(id) && w.status === 'Idle' ? officeState(w).task : status(w))}</p><div class="panel"><small>Current task</small><h3>${f ? esc(f.name) : /Setting up|Maintaining/.test(w.status) ? esc(w.status) : 'No active task'}</h3>${o.progress != null ? bar(o.progress) + `<small>${o.progress}% of current activity</small>` : ''}${o.ai ? '<small>✦ AI active in this assignment</small>' : ''}</div>${
       human
-        ? `<small>${money(BASE.workforce.roles[w.role].weekly_cost_cents / 100)} / week${w.releaseApprover ? ' · Authorized release approver' : ''}</small><div class="panel">${Object.entries(
-            w.allocations,
+        ? `<small>${money(BASE.workforce.roles[(w as HumanWorker).role].weekly_cost_cents / 100)} / week${(w as HumanWorker).releaseApprover ? ' · Authorized release approver' : ''}</small><div class="panel">${Object.entries(
+            (w as HumanWorker).allocations,
           )
             .filter(([k, v]) => v > 0)
             .map(
               ([k, v]) =>
-                `<div class="item row"><span>${label(k)}</span><b>${competencyBadge(w.role, k)}</b></div>`,
+                `<div class="item row"><span>${label(k)}</span><b>${competencyBadge((w as HumanWorker).role, k)}</b></div>`,
             )
             .join('')}</div>`
-        : `<small>${esc(label(w.stage))} ${w.fn === 'execution' ? 'execution' : 'review'} · reviewed by ${esc({ self: 'agent self-review', peer: 'independent human', agent: 'independent review agent' }[w.review[w.stage]?.owner] || 'n/a')}${w.review[w.stage]?.method === 'skip' ? ' (skip where permitted)' : ''}</small>${
-            launched && BASE.project.stages.includes(w.stage)
-              ? `<div class="panel"><h3>Supervision requests</h3>${agentRequestsHtml(id)}</div>${coverageHtml(w.stage)}`
+        : `<small>${esc(label((w as AgentWorker).stage))} ${(w as AgentWorker).fn === 'execution' ? 'execution' : 'review'} · reviewed by ${esc(({ self: 'agent self-review', peer: 'independent human', agent: 'independent review agent' } as Record<string, string>)[w.review[(w as AgentWorker).stage]?.owner as string] || 'n/a')}${w.review[(w as AgentWorker).stage]?.method === 'skip' ? ' (skip where permitted)' : ''}</small>${
+            launched && BASE.project.stages.includes((w as AgentWorker).stage)
+              ? `<div class="panel"><h3>Supervision requests</h3>${agentRequestsHtml(id)}</div>${coverageHtml((w as AgentWorker).stage)}`
               : ''
           }`
     }<button class="full" data-action="capacityDetails" data-id="${esc(id)}">Actual capacity</button><button class="primary full" data-action="configureWorker" data-id="${esc(id)}" ${end() ? 'disabled' : ''}>Configure ${human ? 'employee' : 'agent'}</button>`,
   );
 }
-export function releaseMember(id) {
+export function releaseMember(id: string): void {
   let w = worker(id);
   if (!w) return;
   function release() {
@@ -679,11 +717,14 @@ export function releaseMember(id) {
   );
   $('confirmRelease').onclick = release;
 }
-export function returnToWorker(id) {
+export function returnToWorker(id: string): void {
   dialog.close();
   inspect(id);
 }
-export function configureWorker(id, { focus = null } = {}) {
+export function configureWorker(
+  id: string,
+  { focus = null }: { focus?: string | null } = {},
+): void {
   const w = worker(id);
   if (!w || end()) return;
   if (w.type !== 'human') return configureAgent(id);
@@ -694,13 +735,13 @@ export function configureWorker(id, { focus = null } = {}) {
       ...(phase() >= 3 ? ['supervision'] : []),
     ];
   const d = {
-    enabled: {},
-    modes: {},
+    enabled: {} as Record<string, boolean>,
+    modes: {} as Record<string, string>,
     exec: copy(w.exec),
     review: copy(w.review),
     approval: w.releaseApprover,
     tab: 'duties',
-    expanded: null,
+    expanded: null as string | null,
   };
   for (const k of keys) {
     d.enabled[k] = !!(
@@ -714,30 +755,30 @@ export function configureWorker(id, { focus = null } = {}) {
         ? 'review'
         : 'both';
   }
-  const executionNames = {
+  const executionNames: Record<string, string> = {
       human: 'Human only',
       assisted: 'AI-assisted',
       generated: 'AI-generated',
     },
-    ownerNames = {
+    ownerNames: Record<string, string> = {
       self: 'Original worker (self-review)',
       peer: 'Another eligible human',
       agent: 'Independent review agent',
       skip: 'Skip internal review',
     },
-    methodNames = {
+    methodNames: Record<string, string> = {
       human: 'Human review',
       assisted: 'AI-assisted human review',
       ai_only: 'AI-only review',
     };
-  const policy = k => d.review[k] || { owner: 'self', method: 'human' };
-  const ownerFor = k =>
+  const policy = (k: string): ReviewPolicy => d.review[k] || { owner: 'self', method: 'human' };
+  const ownerFor = (k: string) =>
     policy(k).method === 'skip'
       ? 'skip'
       : d.modes[k] === 'execute' && policy(k).owner === 'self'
         ? 'peer'
         : policy(k).owner;
-  const choices = (field, values, names, value) =>
+  const choices = (field: string, values: string[], names: Record<string, string>, value: string) =>
     `<div class="editor-options">${values.map(v => `<label><input type="radio" name="${field}" value="${v}" ${v === value ? 'checked' : ''}><span>${esc(names[v])}</span></label>`).join('')}</div>`;
   show(
     `<div class="eyebrow">EMPLOYEE CONFIGURATION</div><h2>Configure employee</h2><div class="roleheading"><span class="roleicon">${esc(roleIcons[w.role])}</span><div><b>${esc(name(w))}</b><small>${money(role.weekly_cost_cents / 100)} / week</small></div></div><div id="employeeTabs" class="editor-tabs"><button data-editor-tab="duties">Responsibilities</button><button data-editor-tab="style">Working style</button></div><div id="employeeBody"></div>`,
@@ -750,7 +791,7 @@ export function configureWorker(id, { focus = null } = {}) {
   dialog.insertBefore(footer, $('close'));
   const body = $('employeeBody');
   function draw() {
-    document.querySelectorAll('[data-editor-tab]').forEach(b => {
+    document.querySelectorAll<HTMLElement>('[data-editor-tab]').forEach(b => {
       b.classList.toggle('active', b.dataset.editorTab === d.tab);
       b.setAttribute('aria-pressed', String(b.dataset.editorTab === d.tab));
     });
@@ -758,7 +799,7 @@ export function configureWorker(id, { focus = null } = {}) {
       body.innerHTML = `<p class="small">Choose what this employee can do. Work is assigned dynamically.</p>${keys
         .map(
           k =>
-            `<div class="editor-duty ${k === focus ? 'editor-focus' : ''}" data-duty-row="${k}"><label class="editor-duty-head"><input type="checkbox" data-duty="${k}" ${d.enabled[k] ? 'checked' : ''}><span>${label(k)}${k === role.primary ? ' · Primary' : ''}</span>${competencyBadge(w.role, k)}</label>${
+            `<div class="editor-duty ${k === focus ? 'editor-focus' : ''}" data-duty-row="${k}"><label class="editor-duty-head"><input type="checkbox" data-duty="${k}" ${d.enabled[k] ? 'checked' : ''}><span>${label(k)}${k === role.primary ? ' · Primary' : ''}</span>${competencyBadge((w as HumanWorker).role, k)}</label>${
               d.enabled[k] && BASE.project.stages.includes(k)
                 ? `<div class="editor-modes">${['execute', 'review', 'both']
                     .filter(
@@ -775,7 +816,7 @@ export function configureWorker(id, { focus = null } = {}) {
                 : ''
             }</div>`,
         )
-        .join('')}${approvalField(w.role, d.approval)}`;
+        .join('')}${approvalField((w as HumanWorker).role, d.approval)}`;
       return;
     }
     const stages = BASE.project.stages.filter(k => d.enabled[k] && d.modes[k] !== 'review');
@@ -798,14 +839,15 @@ export function configureWorker(id, { focus = null } = {}) {
     }<details class="editor-help"><summary>How internal review works</summary><p>Activity execution → internal artifact review → next project stage. QA is a separate stage; mandatory release authorization is a separate governance control.</p><p>Policy changes apply to newly started work.</p></details>`;
   }
   $('employeeTabs').onclick = e => {
-    const b = e.target.closest('[data-editor-tab]');
+    const b = (e.target as Element).closest<HTMLElement>('[data-editor-tab]');
     if (b) {
-      d.tab = b.dataset.editorTab;
+      d.tab = b.dataset.editorTab!;
       draw();
     }
   };
   body.onchange = e => {
-    const t = e.target;
+    // Checkboxes and radio buttons.
+    const t = e.target as HTMLInputElement;
     if (t.id === 'releaseApprover') {
       d.approval = t.checked;
       return;
@@ -822,7 +864,7 @@ export function configureWorker(id, { focus = null } = {}) {
       const old = policy(k);
       d.review[k] = {
         ...old,
-        owner: t.value === 'skip' ? old.owner || 'self' : t.value,
+        owner: t.value === 'skip' ? old.owner || 'self' : (t.value as ReviewPolicy['owner']),
         method:
           t.value === 'skip'
             ? 'skip'
@@ -833,14 +875,14 @@ export function configureWorker(id, { focus = null } = {}) {
                 : old.method,
       };
     } else if (field === 'method')
-      d.review[k] = { ...policy(k), owner: ownerFor(k), method: t.value };
+      d.review[k] = { ...policy(k), owner: ownerFor(k) as ReviewPolicy['owner'], method: t.value };
     draw();
   };
   body.onclick = e => {
-    const b = e.target.closest('button');
+    const b = (e.target as Element).closest('button');
     if (!b) return;
     if (b.dataset.modeKey) {
-      d.modes[b.dataset.modeKey] = b.dataset.mode;
+      d.modes[b.dataset.modeKey] = b.dataset.mode!;
       draw();
     } else if (b.dataset.expand) {
       d.expanded = d.expanded === b.dataset.expand ? null : b.dataset.expand;
@@ -849,7 +891,8 @@ export function configureWorker(id, { focus = null } = {}) {
   };
   $('cancelEmployee').onclick = () => returnToWorker(id);
   $('saveEmployee').onclick = () => {
-    const current = worker(id);
+    // The same person as w, looked up again in case they left meanwhile.
+    const current = worker(id) as HumanWorker | undefined;
     if (!current || end()) {
       err('Employee no longer available for configuration.');
       return;
@@ -863,7 +906,7 @@ export function configureWorker(id, { focus = null } = {}) {
       err('Select at least one valid responsibility.');
       return;
     }
-    const cmds = [];
+    const cmds: Command[] = [];
     if (JSON.stringify(lab.normalizeAlloc(a)) !== JSON.stringify(current.allocations))
       cmds.push({ op: 'set_allocations', worker: id, allocations: a });
     if (lab.canAuthorize(current) && d.approval !== current.releaseApprover)
@@ -903,8 +946,8 @@ export function addAgent() {
   $('agentStage').onchange = $('agentFn').onchange = activationCoverage;
   activationCoverage();
   $('activate').onclick = () => {
-    let stage = $('agentStage').value,
-      fn = $('agentFn').value;
+    let stage = $<HTMLSelectElement>('agentStage').value,
+      fn = $<HTMLSelectElement>('agentFn').value as 'execution' | 'verification';
     if (stage === 'pm' && fn === 'verification') {
       err('Coordination agents use continuous execution.');
       return;
@@ -983,9 +1026,9 @@ function bindControls() {
   };
   $('preset').onclick = () => {
     if (humans().length || launched) return;
-    for (let w of SCENARIOS.scenarios.find(s => s.id === 'traditional_balanced').initial_workers) {
+    for (let w of SCENARIOS.scenarios.find(s => s.id === 'traditional_balanced')!.initial_workers) {
       let id = 'H' + ++serial;
-      let allocations = {};
+      let allocations: Allocations = {};
       for (let [k, v] of Object.entries(w.allocations)) {
         let base = k.replace('_review', '');
         let key = w.allocations[base] ? base : k;
@@ -997,10 +1040,10 @@ function bindControls() {
   };
   $('addAgent').onclick = addAgent;
   document
-    .querySelectorAll('[data-tab]')
-    .forEach(b => (b.onclick = () => switchTab(b.dataset.tab)));
+    .querySelectorAll<HTMLElement>('[data-tab]')
+    .forEach(b => (b.onclick = () => switchTab(b.dataset.tab!)));
 }
-export function restartDialog(keep) {
+export function restartDialog(keep: boolean): void {
   stop();
   show(
     `<h2>${keep ? 'Restart project?' : 'New session?'}</h2><p>${keep ? 'Restore the team at launch and reset all progress.' : 'Discard this run and return to onboarding.'}</p><button id="confirmRestart" class="primary full">Confirm</button>`,
@@ -1025,15 +1068,15 @@ export function restartDialog(keep) {
       for (let w of team) {
         if (lab.command({ op: 'hire', ...w })) {
           slots[slots.indexOf(null)] = w.id;
-          worker(w.id).exec = copy(w.exec || {});
-          worker(w.id).review = copy(w.review || {});
+          (worker(w.id) as HumanWorker).exec = copy(w.exec || {});
+          worker(w.id)!.review = copy(w.review || {});
         }
         serial = Math.max(serial, Number(w.id.slice(1)) || 0);
       }
       for (const id of plans) lab.command({ op: 'queue_process', id });
       render();
     } else {
-      lab = null;
+      lab = null!;
       $('game').classList.add('hidden');
       $('nav').classList.add('hidden');
       $('intro').classList.remove('hidden');
@@ -1043,7 +1086,7 @@ export function restartDialog(keep) {
 }
 
 // Project tab: live pipeline; team activity cards and recent milestones.
-function renderPipeline(prev) {
+function renderPipeline(prev: () => void) {
   prev();
   if (!lab) return;
   let active = lab.features.filter(f => lab.tick >= (f.release_tick || 0)),
@@ -1083,7 +1126,7 @@ function renderPipeline(prev) {
       )
       .join('') || '<p class="small">No milestones or exceptions yet.</p>';
 }
-function waitingKind(f) {
+function waitingKind(f: Feature) {
   if (lab.missingDependencies(f).length) return 'blocked';
   if (f.request) return 'context';
   if (f.ready > lab.tick) return 'waiting';
@@ -1095,13 +1138,13 @@ function waitingKind(f) {
   }
   return 'waiting';
 }
-export function explain(f) {
+export function explain(f: Feature): string {
   let missing = lab.missingDependencies(f);
   if (missing.length)
     return (
       'Dependency blocked: waiting for ' +
       missing
-        .map(x => x.name + ' · ' + label(BASE.project.stages[f.stage]) + ' completion')
+        .map(x => x!.name + ' · ' + label(BASE.project.stages[f.stage]) + ' completion')
         .join(', ')
     );
   if (f.request) return supervisionExplain(f);
@@ -1123,7 +1166,7 @@ export function explain(f) {
   let busy = eligible.filter(w => lab.features.some(x => x.worker === w.id && x.id !== f.id));
   if (eligible.length === 1 && busy.length === 1) {
     let task = lab.features.find(x => x.worker === busy[0].id);
-    return 'Waiting for ' + name(busy[0]) + ' · working on ' + task.name;
+    return 'Waiting for ' + name(busy[0]) + ' · working on ' + task!.name;
   }
   return f.fn === 'verification'
     ? 'Waiting for ' +
@@ -1132,20 +1175,20 @@ export function explain(f) {
       ? 'Waiting for independent release approval'
       : 'Waiting for available ' + label(BASE.project.stages[f.stage]) + ' capacity';
 }
-function workerActivity(w) {
+function workerActivity(w: Worker) {
   if (!launched) return 'Ready for launch';
   if (w.status === 'Idle') return 'Waiting · no eligible work available';
   return w.status;
 }
 export const featureDetails = extensible(baseFeatureDetails);
-function baseFeatureDetails(id) {
-  let f = lab.features.find(x => x.id === id);
+function baseFeatureDetails(id: string) {
+  let f = lab.features.find(x => x.id === id)!;
   show(
-    `<h2>${esc(f.name)}</h2><p>${esc(f.released ? 'Released' : label(BASE.project.stages[f.stage]) + ' · ' + f.fn)}</p><p>${esc(f.released ? 'All required stages completed' : lab.missingDependencies(f).length ? explain(f) : f.worker && worker(f.worker) ? name(worker(f.worker)) : explain(f))}</p>${f.remaining !== null ? bar(100 * clamp(1 - f.remaining / Math.max(f.initialWork, 1e-9))) : ''}<p class="small">${esc(f.risk)} risk · ${f.value} business value${BASE.governance.mandatory_human_approval_risk.includes(f.risk) ? ' · Independent human release approval required' : ''}</p>`,
+    `<h2>${esc(f.name)}</h2><p>${esc(f.released ? 'Released' : label(BASE.project.stages[f.stage]) + ' · ' + f.fn)}</p><p>${esc(f.released ? 'All required stages completed' : lab.missingDependencies(f).length ? explain(f) : f.worker && worker(f.worker) ? name(worker(f.worker)!) : explain(f))}</p>${f.remaining !== null ? bar(100 * clamp(1 - f.remaining / Math.max(f.initialWork!, 1e-9))) : ''}<p class="small">${esc(f.risk)} risk · ${f.value} business value${BASE.governance.mandatory_human_approval_risk.includes(f.risk) ? ' · Independent human release approval required' : ''}</p>`,
   );
 }
 
-function pipelineCell(f, i) {
+function pipelineCell(f: Feature, i: number) {
   let state = 'pending',
     pct = 0,
     txt = '–',
@@ -1246,7 +1289,7 @@ function pipelineCell(f, i) {
   return `<span class="cell ${state}" title="${esc(detail)}" aria-label="${esc(detail)}"><span class="cellfill" style="width:${pct}%"></span><span class="celltext">${txt}</span></span>`;
 }
 
-function renderProcessLayer(prev) {
+function renderProcessLayer(prev: () => void) {
   prev();
   if (!lab) return;
   renderProcess();
@@ -1268,7 +1311,7 @@ function renderProcess() {
     })
     .join('');
 }
-function processDecision(id) {
+function processDecision(id: string) {
   let d = BASE.process[id];
   show(
     `<h2>${esc(d.name)}</h2><p>${esc(d.description)}</p><p>Setup requires ${d.setup} reference work units and ${money(d.cost / 100)}. Eligible employees finish their current task first, then prioritize setup. Costs are charged when work begins. Maintenance and operating costs continue after activation.</p><p class="small">No existing work is retroactively accelerated. Cancelling setup does not refund expenditure.</p><button id="confirmProcess" class="primary full">Queue improvement</button>`,
@@ -1287,26 +1330,26 @@ function bindQuickLayout() {
 // Mobile-first shell: existing engine and desktop render remain untouched.
 const mobileMedia = matchMedia('(max-width:600px)');
 let agentView = false;
-export function mobileDetails(id, title) {
+export function mobileDetails(id: string, title: string): void {
   show(`<h2>${esc(title)}</h2>${$(id).innerHTML}`);
 }
-function mobileProcess(id) {
+function mobileProcess(id: string) {
   let card = [...$('processCards').querySelectorAll('.process-card')][
     Object.keys(BASE.process).indexOf(id)
   ];
   if (card) {
     show(card.outerHTML);
-    let cancel = $('content').querySelector('button[data-action=cancelProcess]');
+    let cancel = $('content').querySelector<HTMLButtonElement>('button[data-action=cancelProcess]');
     if (cancel) cancel.dataset.action = 'cancelProcessAndClose';
   }
 }
-function mobileButton(text, action) {
+function mobileButton(text: string, action: () => void) {
   let b = document.createElement('button');
   b.textContent = text;
   b.onclick = action;
   return b;
 }
-function mobileActions(id, items) {
+function mobileActions(id: string, items: [string, () => void][]) {
   let e = document.createElement('div');
   e.id = id;
   e.className = 'mobile-only mobile-actions';
@@ -1390,10 +1433,10 @@ function buildMobileActions() {
 // Replaced by the integrated office (hybrid.js).
 export const syncMobileTeam = extensible(function () {
   document
-    .querySelector('.officewrap')
+    .querySelector('.officewrap')!
     .classList.toggle('mobile-agents', agentView && phase() >= 3);
 });
-function renderMobile(prev) {
+function renderMobile(prev: () => void) {
   prev();
   if (!lab) return;
   syncMobileTeam();
@@ -1426,7 +1469,7 @@ function renderMobile(prev) {
   $('report').append(chart);
 }
 let projectPage = 0,
-  pageControl;
+  pageControl: HTMLButtonElement;
 function buildPageControl() {
   pageControl = mobileButton('Next features', () => {
     projectPage = 1 - projectPage;
@@ -1445,36 +1488,40 @@ function syncProjectPage() {
   pageControl.hidden = n <= 5;
   pageControl.textContent = projectPage ? '‹ Features 1–5' : 'Features 6–' + n + ' ›';
 }
-function renderProjectPage(prev) {
+function renderProjectPage(prev: () => void) {
   prev();
   if (lab) syncProjectPage();
 }
 // Desktop contextual panels reuse the existing detail builders and commands.
 export const desktopMedia = matchMedia('(min-width:601px)');
-export let selectedWorker = null;
-let selectedFeature = null,
+export let selectedWorker: string | null = null;
+let selectedFeature: string | null = null,
   selectedProcess = 'ci',
   selectedLog = 'events';
-function desktopPanel(id, parent) {
+function desktopPanel(id: string, parent: Element) {
   const el = document.createElement('div');
   el.id = id;
   el.className = 'desktop-only desktop-side';
   parent.append(el);
   return el;
 }
-let workerSide, featureSide, processSide, insightSide;
+/** _markup: the inspector markup last written, to skip identical rewrites. */
+let workerSide: HTMLDivElement & { _markup?: string },
+  featureSide: HTMLDivElement,
+  processSide: HTMLDivElement,
+  insightSide: HTMLDivElement;
 function buildDesktopPanels() {
   workerSide = desktopPanel(
     'desktopWorker',
-    document.querySelector('#officeView .layout>div:nth-child(2)'),
+    document.querySelector('#officeView .layout>div:nth-child(2)')!,
   );
-  workerSide.parentNode.prepend(workerSide);
+  workerSide.parentNode!.prepend(workerSide);
   featureSide = desktopPanel('desktopFeature', $('projectView'));
   processSide = desktopPanel('desktopProcess', $('processView'));
   insightSide = desktopPanel('desktopInsights', $('insightsView'));
 }
 // Runs a dialog builder and returns the markup it would show.
-function captureDetails(fn, id) {
+function captureDetails(fn: (id: string) => void, id: string) {
   const outer = captured;
   captured = { html: '' };
   try {
@@ -1484,23 +1531,23 @@ function captureDetails(fn, id) {
     captured = outer;
   }
 }
-function inspectDesktop(prev, id) {
+function inspectDesktop(prev: (id: string) => void, id: string) {
   if (!desktopMedia.matches || dialog.open) return prev(id);
   selectedWorker = id;
   renderDesktop();
 }
-function featureDetailsDesktop(prev, id) {
+function featureDetailsDesktop(prev: (id: string) => void, id: string) {
   if (!desktopMedia.matches || dialog.open) return prev(id);
   selectedFeature = id;
   renderDesktop();
 }
 function renderDesktop() {
   if (!lab || !desktopMedia.matches) return;
-  const w = selectedWorker && worker(selectedWorker);
-  const right = workerSide.parentNode;
+  const w = (selectedWorker && worker(selectedWorker)) as Worker | null | undefined;
+  const right = workerSide.parentNode as Element;
   const scroll = right.scrollTop;
   const changed = workerSide.dataset.worker !== (w?.id || '');
-  const menuOpen = workerSide.querySelector('.staff-menu')?.open;
+  const menuOpen = workerSide.querySelector<HTMLDetailsElement>('.staff-menu')?.open;
   const markup = w
     ? captureDetails(baseInspect, w.id)
     : '<h2>Team management</h2><p>Select a workstation or team member to inspect and configure responsibilities.</p>';
@@ -1508,7 +1555,7 @@ function renderDesktop() {
     workerSide.innerHTML = markup;
     workerSide._markup = markup;
     if (menuOpen && !changed && workerSide.querySelector('.staff-menu'))
-      workerSide.querySelector('.staff-menu').open = true;
+      workerSide.querySelector<HTMLDetailsElement>('.staff-menu')!.open = true;
     right.scrollTop = changed ? 0 : scroll;
   }
   workerSide.dataset.worker = w?.id || '';
@@ -1534,9 +1581,9 @@ function renderDesktop() {
   let ids = Object.keys(BASE.process);
   if (!ids.includes(selectedProcess) && !['knowledge', 'summary'].includes(selectedProcess))
     selectedProcess = ids[0];
-  const rows = $('mobileProcessRows');
+  const rows = $<HTMLElement | null>('mobileProcessRows');
   if (rows)
-    [...rows.children].forEach((b, i) => {
+    [...(rows.children as HTMLCollectionOf<HTMLButtonElement>)].forEach((b, i) => {
       let id = ids[i] || (i === ids.length ? 'knowledge' : 'summary');
       b.onclick = () => {
         selectedProcess = id;
@@ -1557,7 +1604,7 @@ function renderDesktop() {
     $(selectedLog).innerHTML +
     '</div>';
 }
-function renderDesktopLayer(prev) {
+function renderDesktopLayer(prev: () => void) {
   prev();
   renderDesktop();
 }

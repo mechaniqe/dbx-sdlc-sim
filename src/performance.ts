@@ -1,5 +1,5 @@
 // Performance presentation; latent defects remain hidden before deadline.
-import { registerActions } from './actions.js';
+import { registerActions } from './actions.ts';
 import {
   $,
   bar,
@@ -18,11 +18,14 @@ import {
   roles,
   show,
   switchTab,
-} from './app.js';
-import { extensible } from './hooks.js';
+} from './app.ts';
+import { extensible } from './hooks.ts';
 import { competencyModel, insightModel } from './insights_model.ts';
+import type { CompetencyModel, InsightModel } from './insights_model.ts';
+import type { WaitingItem, WorkerType } from './types.ts';
 
-const performanceNames = {
+/** Keyed by WaitingKind. */
+const performanceNames: Record<string, string> = {
   dependency: 'Dependency bottleneck',
   context: 'Agent clarification backlog',
   handoff: 'Scheduled handoff',
@@ -34,7 +37,7 @@ const performanceNames = {
   'review capacity': 'Verification queue',
   'execution capacity': 'Execution queue',
 };
-const performanceAdvice = {
+const performanceAdvice: Record<string, string> = {
   dependency: 'Finish prerequisite activities.',
   context: 'Assign qualified supervision and maintain context.',
   handoff: 'Allow scheduled handoffs to complete.',
@@ -48,7 +51,7 @@ const performanceAdvice = {
 };
 function performanceDiagnostics() {
   if (!launched) return '<p>Launch delivery to collect operational diagnostics.</p>';
-  let counts = {};
+  let counts: Record<string, WaitingItem[]> = {};
   for (const f of lab.waitingWork(Math.max(0, lab.tick - 1))) {
     let key = f.kind;
     (counts[key] ??= []).push(f);
@@ -83,7 +86,7 @@ function phaseReport() {
       .join('')
   );
 }
-function renderPerformance(prev) {
+function renderPerformance(prev: () => void) {
   prev();
   if (!lab) return;
   let m = lab.metrics(),
@@ -103,7 +106,7 @@ function renderPerformance(prev) {
     side.innerHTML = `<div class="row"><h2>Delivery details</h2><button data-action="showPerformance" data-mode="phase">Phases</button><button data-action="showPerformance" data-mode="quality">Quality</button></div>${phaseReport()}<button class="full" data-action="mobileDetails" data-id="events" data-title="Recent events">Events / decisions</button>`;
   }
 }
-const showPerformance = extensible(function (mode) {
+const showPerformance = extensible(function (mode: string) {
   let m = lab.metrics();
   show(
     mode === 'diagnostics'
@@ -141,22 +144,22 @@ const showPerformance = extensible(function (mode) {
   );
 });
 // v0.10.1: live decision feedback, compact charts and actionable inspection.
-function trendChart(d) {
+function trendChart(d: InsightModel) {
   const W = 320,
     H = 108,
     X = 30,
     Y = 8,
     B = 86,
     R = 310;
-  const x = t => X + ((R - X) * t) / d.deadline,
-    y = v => B - ((B - Y) * Math.max(0, Math.min(100, v))) / 100;
-  const line = (key, scale = 1) =>
+  const x = (t: number) => X + ((R - X) * t) / d.deadline,
+    y = (v: number) => B - ((B - Y) * Math.max(0, Math.min(100, v))) / 100;
+  const line = (key: 'spent' | 'value', scale = 1) =>
     d.points
       .map((p, i) => `${i ? 'L' : 'M'}${x(p.tick).toFixed(1)} ${y(p[key] * scale).toFixed(1)}`)
       .join(' ');
   return `<div class="ins-trend"><div class="row"><b>Delivery trajectory</b><small>Weekly history + live</small></div><svg role="img" aria-label="Value delivered and budget spent over project time, with linear reference" viewBox="0 0 ${W} ${H}">${[0, 50, 100].map(v => `<path d="M${X} ${y(v)}H${R}" stroke="#405368" stroke-dasharray="3 4"/><text x="${X - 4}" y="${y(v) + 3}" text-anchor="end" fill="#aebfd0" font-size="9">${v}%</text>`).join('')}${[120, 240].map(t => `<path d="M${x(t)} ${Y}V${B}" stroke="#63728a" stroke-dasharray="2 4"/>`).join('')}<path d="M${X} ${B}L${R} ${Y}" stroke="#8392a4" stroke-dasharray="5 4" fill="none"/><path d="${line('spent', 100 / d.budget)}" stroke="#f4c17c" stroke-width="2" fill="none"/><path d="${line('value')}" stroke="#76d7b5" stroke-width="2.5" fill="none"/><circle cx="${x(d.t)}" cy="${y(d.m.value)}" r="3" fill="#76d7b5"/><circle cx="${x(d.t)}" cy="${y(d.spent)}" r="3" fill="#f4c17c"/>${[0, 120, 240, 480].map((t, i) => `<text x="${x(t)}" y="101" fill="#aebfd0" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}" font-size="9">${['Start', 'W4', 'W7', 'Deadline'][i]}</text>`).join('')}</svg><div class="ins-legend"><span style="color:#76d7b5">● Value</span><span style="color:#f4c17c">● Spend</span><span>┄ Linear reference</span></div></div>`;
 }
-function issueRows(d, limit = Infinity) {
+function issueRows(d: InsightModel, limit = Infinity) {
   return (
     d.issues
       .slice(0, limit)
@@ -167,14 +170,14 @@ function issueRows(d, limit = Infinity) {
       .join('') || '<p class="small">No non-handoff waiting work in the latest observation.</p>'
   );
 }
-function showIssue(k) {
+function showIssue(k: string) {
   let d = insightModel(lab),
     g = d.issues.find(x => x.kind === k);
   show(
     `<h2>${esc(performanceNames[k])}</h2><p>${esc(performanceAdvice[k])}</p>${g ? g.items.map(x => `<button class="full" data-action="featureDetails" data-id="${esc(x.id)}">${esc(lab.features.find(f => f.id === x.id)?.name)} · ${esc(label(x.stage))} ›</button>`).join('') : '<p>This issue has cleared in the latest observation.</p>'}<p class="small">Based on the latest completed tick; not a prediction.</p><button class="full" data-action="openProject">Open project</button>`,
   );
 }
-const feedbackSummary = extensible(function (d) {
+const feedbackSummary = extensible(function (d: InsightModel): string {
   if (!launched)
     return '<b>Ready to launch</b><small>Build your team and plan process investments to begin collecting feedback.</small>';
   if (end())
@@ -185,12 +188,12 @@ const feedbackSummary = extensible(function (d) {
     return `<b class="ins-warn">${esc(performanceNames[d.issues[0].kind])}</b><small>${d.waiting} feature${d.waiting === 1 ? '' : 's'} waiting (excluding handoffs). ${esc(performanceAdvice[d.issues[0].kind])}</small>`;
   return '<b>Delivery in progress</b><small>No waiting-work bottleneck observed. Monitor delivery and spending trends.</small>';
 });
-function compactPhase(d) {
+function compactPhase(d: InsightModel) {
   return `<h3>Phase comparison</h3><p class="small">First releases per 40h; phases have different durations.</p><div class="ins-phases">${d.phases.map((p, i) => `<div><small>${['Human-led', 'AI-assisted', 'Agentic'][i]}</small><b>${p.rate === null ? '—' : p.rate.toFixed(1)}</b><small>${p.ticks ? p.firstReleases + ' first releases · ' + money(p.spend) : 'Not started'}</small></div>`).join('')}</div>`;
 }
-const capacityDetail = extensible(function (d) {
+const capacityDetail = extensible(function (d: InsightModel): string {
   let week = Math.max(0, Math.floor(Math.max(0, lab.tick - 1) / 40)),
-    groups = { human: {}, agent: {} };
+    groups: Record<WorkerType, Record<string, number>> = { human: {}, agent: {} };
   for (let row of Object.values(lab.capacityHistory))
     for (let [k, v] of Object.entries(row.weeks[week] || {}))
       groups[row.type][k] = (groups[row.type][k] || 0) + v;
@@ -224,7 +227,7 @@ const capacityDetail = extensible(function (d) {
     '<p class="small">Human and agent hours are separate. Rework overlaps work hours and must not be added to them.</p>'
   );
 });
-function showPerformanceInsights(prev, mode) {
+function showPerformanceInsights(prev: (mode: string) => void, mode: string) {
   let d = insightModel(lab);
   if (mode === 'diagnostics')
     show(
@@ -241,7 +244,7 @@ function showPerformanceInsights(prev, mode) {
     );
   else prev(mode);
 }
-function renderInsights(prev) {
+function renderInsights(prev: () => void) {
   prev();
   if (!lab) return;
   let d = insightModel(lab),
@@ -275,17 +278,19 @@ function renderInsights(prev) {
 function competencyWeek() {
   return Math.floor(Math.max(0, lab.tick - 1) / 40);
 }
-function competencyShare(n, total) {
+function competencyShare(n: number, total: number) {
   return total ? `${Math.round((100 * n) / total)}%` : '—';
 }
-function competencySummary(c) {
+function competencySummary(c: CompetencyModel) {
   if (!c.totals.hours)
     return '<p class="small">No human delivery execution or verification recorded in this period.</p>';
-  return `<div class="item"><div class="row"><b>Competency use</b><small>${c.totals.hours.toFixed(1)}h assessed</small></div><div style="display:flex;height:12px;border-radius:5px;overflow:hidden;background:#304052;margin:8px 0">${[
-    [c.bands.primary, '#76d7b5'],
-    [c.bands.secondary, '#79b5ed'],
-    [c.bands.low, '#f4c17c'],
-  ]
+  return `<div class="item"><div class="row"><b>Competency use</b><small>${c.totals.hours.toFixed(1)}h assessed</small></div><div style="display:flex;height:12px;border-radius:5px;overflow:hidden;background:#304052;margin:8px 0">${(
+    [
+      [c.bands.primary, '#76d7b5'],
+      [c.bands.secondary, '#79b5ed'],
+      [c.bands.low, '#f4c17c'],
+    ] as [number, string][]
+  )
     .filter(([n]) => n > 0)
     .map(
       ([n, color]) =>
@@ -293,14 +298,14 @@ function competencySummary(c) {
     )
     .join(
       '',
-    )}</div><div class="row"><small style="color:#76d7b5">Primary ${competencyShare(c.bands.primary, c.totals.hours)}</small><small style="color:#79b5ed">Other ≥70% ${competencyShare(c.bands.secondary, c.totals.hours)}</small><small style="color:#f4c17c">Below 70% ${competencyShare(c.bands.low, c.totals.hours)}</small></div><small>Weighted reference competency: ${Math.round(c.reference)}% · not actual productivity</small></div>`;
+    )}</div><div class="row"><small style="color:#76d7b5">Primary ${competencyShare(c.bands.primary, c.totals.hours)}</small><small style="color:#79b5ed">Other ≥70% ${competencyShare(c.bands.secondary, c.totals.hours)}</small><small style="color:#f4c17c">Below 70% ${competencyShare(c.bands.low, c.totals.hours)}</small></div><small>Weighted reference competency: ${Math.round(c.reference!)}% · not actual productivity</small></div>`;
 }
-function competencyNote(c) {
+function competencyNote(c: CompetencyModel) {
   return c.warning
-    ? `<div class="item"><b class="ins-warn">Review lower-competency assignments</b><p>${Math.round(c.lowShare)}% of assessed human delivery hours used competencies below 70% of the specialist reference. Compare value, rework and waiting work before changing duties.</p></div>`
+    ? `<div class="item"><b class="ins-warn">Review lower-competency assignments</b><p>${Math.round(c.lowShare!)}% of assessed human delivery hours used competencies below 70% of the specialist reference. Compare value, rework and waiting work before changing duties.</p></div>`
     : '';
 }
-function showCompetency(period = 'week', id = null) {
+function showCompetency(period = 'week', id: string | null = null) {
   const week = period === 'all' ? null : competencyWeek(),
     c = competencyModel(lab, week, id);
   const idAttr = id === null ? '' : ` data-id="${esc(id)}"`;
@@ -323,7 +328,7 @@ function showCompetency(period = 'week', id = null) {
     }<p class="small">The reference is the existing manual productivity or review coefficient, weighted by recorded hours. AI, process, context and accuracy effects are not included. Secondary work can be valuable; a low rating alone is not a diagnosis of poor performance. Coordination, approval, process setup, maintenance, idle, agent hours and other services are excluded. Rework overlaps delivery hours. Review prompt threshold: at least 8h assessed and at least 25% below 70% (provisional).</p>`,
   );
 }
-function capacityDetailCompetency(prev, d) {
+function capacityDetailCompetency(prev: (d: InsightModel) => string, d: InsightModel) {
   let c = competencyModel(lab, competencyWeek());
   return prev(d).replace(
     '<h2>Capacity & spending</h2>',
@@ -333,16 +338,16 @@ function capacityDetailCompetency(prev, d) {
       '<button class="full" data-action="showCompetency">Inspect competency use</button>',
   );
 }
-function feedbackSummaryCompetency(prev, d) {
+function feedbackSummaryCompetency(prev: (d: InsightModel) => string, d: InsightModel) {
   let previous = prev(d);
   if (!launched || end() || d.issues.length || (d.projected !== null && d.projected > d.budget))
     return previous;
   let c = competencyModel(lab, competencyWeek());
   return c.warning
-    ? `<b class="ins-warn">Review competency use</b><small>${Math.round(c.lowShare)}% of assessed delivery hours below 70% reference competency. See Capacity.</small>`
+    ? `<b class="ins-warn">Review competency use</b><small>${Math.round(c.lowShare!)}% of assessed delivery hours below 70% reference competency. See Capacity.</small>`
     : previous;
 }
-function showPerformanceCompetency(prev, mode) {
+function showPerformanceCompetency(prev: (mode: string) => void, mode: string) {
   if (mode === 'diagnostics') {
     let d = insightModel(lab),
       c = competencyModel(lab, competencyWeek());
@@ -354,7 +359,7 @@ function showPerformanceCompetency(prev, mode) {
     );
   } else prev(mode);
 }
-function capacityDetailsCompetency(prev, id) {
+function capacityDetailsCompetency(prev: (id: string) => void, id: string) {
   prev(id);
   const button = document.createElement('button');
   button.className = 'full';

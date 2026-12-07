@@ -6,6 +6,33 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.14: Toolchain migration, stage 3 (TypeScript UI)
+
+No behavior, mechanics or UI changes. Config and scenarios unchanged (1.2.0); engine unchanged
+apart from two unused type imports. Fingerprint unchanged (`52700b99…`); every key screen matches
+its baseline in Chromium, Firefox and WebKit. With the types stripped, every UI module parses to
+the same syntax tree as its v0.10.13 `.js` (comments aside); only import paths differ.
+
+- **TypeScript UI:** `main`, `app`, `office`, `hybrid`, `supervision`, `performance`, `hooks`,
+  `actions` and `debug` are now `.ts`: strict, no `any`, erasable syntax only, like the engine.
+  `app.html` loads `main.ts`. Types only: the code is unchanged, and invariants the compiler
+  cannot see are asserted with `!` or `as` (for example, an element a dialog just rendered exists,
+  or a desk's worker is a person). `$(id)` takes the element type where it matters, `lab` is typed
+  as present (it is null only between sessions), `extensible()` keeps each function's signature,
+  action handlers get typed `data-*` arguments, and `window.__sdlc` has a declared type
+  (`DebugSurface`).
+- **Typed config for the UI:** new `src/config/typed.ts` re-exports the two JSON objects as
+  `BalanceConfig` and `ScenarioSuite` (`BASE`, `SCENARIOS`); the UI imports them from there. The
+  JSON import's own type has one literal key per role and process, which a runtime id cannot
+  index. Same objects, same values.
+- **Generated assets:** `src/assets.js` is untouched; the hand-written `src/assets.d.ts` types its
+  `OFFICE_ASSETS` export.
+- **Two typecheck configs:** `tsconfig.json` now covers every module, with the DOM types and
+  Vite's module resolution. The new `tsconfig.engine.json` checks the engine, the models, the
+  domain types and the config check again without the DOM types and with Node's module
+  resolution, so the engine stays browser-free. `npm run typecheck` runs both, and so does
+  `tools/check.py` (23 commands). `vite.config.js` and the tools stay JavaScript.
+
 ## v0.10.13: Toolchain migration, stage 2 (TypeScript engine and models)
 
 No behavior, mechanics or UI changes. Config and scenarios unchanged (1.2.0). Fingerprint

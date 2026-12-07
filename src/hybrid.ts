@@ -1,5 +1,5 @@
 // Integrated office: four agent devices share the existing room.
-import BASE from './config/balance_config.json';
+import { BASE } from './config/typed.ts';
 import {
   $,
   agents,
@@ -15,12 +15,24 @@ import {
   slots,
   syncMobileTeam,
   worker,
-} from './app.js';
-import { officeState, officeStates, refreshOffice, selectRack } from './office.js';
+} from './app.ts';
+import { officeState, officeStates, refreshOffice, selectRack } from './office.ts';
+import type { Lab } from './engine.ts';
+import type { Feature, Worker } from './types.ts';
 
-let wrap, workspace, linkLayer, relation;
+/** Work one worker hands to a worker of the other type (person ↔ agent), shown as a link. */
+interface Relation {
+  f: Feature;
+  from: Worker;
+  to: Worker;
+}
+
+let wrap: HTMLElement,
+  workspace: HTMLDivElement,
+  linkLayer: SVGSVGElement,
+  relation: HTMLDivElement;
 function buildWorkspace() {
-  wrap = document.querySelector('.officewrap');
+  wrap = document.querySelector<HTMLElement>('.officewrap')!;
   workspace = document.createElement('div');
   workspace.id = 'hybridWorkspace';
   const humanZone = document.createElement('div');
@@ -38,15 +50,15 @@ function buildWorkspace() {
   relation.hidden = true;
   workspace.after(relation);
   const actions = $('teamActions');
-  while (actions.children.length > 1) actions.firstChild.remove();
-  const activity = actions.firstElementChild;
+  while (actions.children.length > 1) actions.firstChild!.remove();
+  const activity = actions.firstElementChild as HTMLElement;
   activity.title = 'Activity';
   activity.setAttribute('aria-label', 'Activity');
   activity.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>';
   wrap.append(actions);
 }
-let hybridLab = null;
+let hybridLab: Lab | null = null;
 function syncHybridTeam() {
   if (!lab) return;
   if (hybridLab !== lab) {
@@ -58,7 +70,7 @@ function syncHybridTeam() {
   $('agentPanel').classList.add('hidden');
   $('quickLayout').hidden = false;
 }
-function activeRelations() {
+function activeRelations(): Relation[] {
   return lab.features
     .filter(
       f =>
@@ -77,9 +89,9 @@ function activeRelations() {
         r.from.type !== r.to.type &&
         officeState(r.to).key === (r.f.fn === 'approval' ? 'approval' : 'review') &&
         r.to.status.endsWith(' · ' + r.f.name),
-    );
+    ) as Relation[];
 }
-function nodeFor(w) {
+function nodeFor(w: Worker) {
   return $('office').classList.contains('hidden')
     ? $('deskGrid').children[w.type === 'human' ? slots.indexOf(w.id) : 8 + agents().indexOf(w)]
     : w.type === 'human'
@@ -113,7 +125,7 @@ export function refreshHybrid() {
         BASE.agents.active_limit;
     let chips = $('officeStatus').querySelector('.office-status-chips');
     if (chips) {
-      let counts = {};
+      let counts: Record<string, number> = {};
       for (let w of [...humans(), ...agents()]) {
         let k = officeState(w).key;
         counts[k] = (counts[k] || 0) + 1;
@@ -174,7 +186,7 @@ export function setupHybrid() {
     refreshOffice();
     refreshHybrid();
   });
-  const prevLayout = $('layoutToggle').onclick;
+  const prevLayout = $('layoutToggle').onclick as () => void; // set by app.ts
   $('layoutToggle').onclick = () => {
     prevLayout();
     refreshHybrid();

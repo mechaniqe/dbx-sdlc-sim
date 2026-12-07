@@ -1,7 +1,7 @@
 // Agent supervision presentation (v0.10.9, takeover v0.10.10). Reads supervisionCoverage/supervisionRequests;
 // never changes simulation state except through validated commands (act).
-import BASE from './config/balance_config.json';
-import { registerActions } from './actions.js';
+import { BASE } from './config/typed.ts';
+import { registerActions } from './actions.ts';
 import {
   $,
   act,
@@ -22,46 +22,55 @@ import {
   show,
   slots,
   worker,
-} from './app.js';
+} from './app.ts';
 import { supervisionCoverage, supervisionRequests } from './supervision_model.ts';
+import type { SupervisionRequest, SupervisorInfo } from './supervision_model.ts';
+import type { Feature, ReviewPolicy } from './types.ts';
 
 const requestKindNames = { clarification: 'Clarification request', exception: 'Exception' };
-const stageAgents = { ba: 'BA', arch: 'AR', dev: 'DEV', qa: 'QA', deploy: 'RL', pm: 'PM' };
+const stageAgents: Record<string, string> = {
+  ba: 'BA',
+  arch: 'AR',
+  dev: 'DEV',
+  qa: 'QA',
+  deploy: 'RL',
+  pm: 'PM',
+};
 
 // "Business Analyst · desk 2" (desk numbers disambiguate repeated roles).
-function who(id) {
+function who(id: string | null) {
   const w = worker(id);
   if (!w) return 'Former team member';
   const desk = slots.indexOf(id);
   return name(w) + (w.type === 'human' && desk >= 0 ? ' · desk ' + (desk + 1) : '');
 }
-function roleList(list) {
+function roleList(list: { role: string }[]) {
   const names = list.map(r => roles[r.role]);
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names.at(-1) : names[0];
 }
-function requestFor(f) {
+function requestFor(f: Feature) {
   return supervisionRequests(lab).find(r => r.id === f.id) || null;
 }
 
 // Who may take the task over instead of waiting (a person start withdraws the request).
-function takeoverText(r) {
+function takeoverText(r: SupervisionRequest) {
   return r.executors.length
     ? ` ${r.executors.map(who).join(' or ')} can take the task over when free.`
     : '';
 }
 // One-sentence explanation of why a request is (not) being cleared. Plain text.
-export function supervisionExplain(f) {
+export function supervisionExplain(f: Feature): string {
   const r = requestFor(f);
   if (!r) return 'Awaiting agent supervision.';
   return supervisionReason(r) + (r.state === 'resolving' ? '' : takeoverText(r));
 }
-function supervisionReason(r) {
+function supervisionReason(r: SupervisionRequest) {
   const cov = r.coverage,
     stage = label(r.stage),
     kind = requestKindNames[r.kind];
   switch (r.state) {
     case 'resolving': {
-      const s = cov.supervisors.find(s => s.id === r.resolver);
+      const s = cov.supervisors.find(s => s.id === r.resolver)!;
       return `${kind} being resolved by ${who(r.resolver)} · about ${Math.max(1, Math.ceil(r.remaining / s.rate))} h left.`;
     }
     case 'busy':
@@ -95,24 +104,24 @@ const requestStateNames = {
 };
 
 // Supervision coverage for one stage, with links into the (validated) employee editor.
-export function coverageHtml(stage, { links = true } = {}) {
+export function coverageHtml(stage: string, { links = true }: { links?: boolean } = {}): string {
   if (!BASE.project.stages.includes(stage))
     return '<p class="small">Coordination agents do not raise supervision requests.</p>';
   const cov = supervisionCoverage(lab, stage),
     open = supervisionRequests(lab).filter(r => r.stage === stage);
-  const person = (s, note, action) =>
+  const person = (s: SupervisorInfo, note: string, action: string) =>
     `<div class="item row supervisor" data-supervisor="${esc(s.id)}"><span>${esc(who(s.id))}<small>${competencyBadge(s.role, stage)}${note ? ' · ' + esc(note) : ''}</small></span>${
       action && links && !end()
         ? `<button class="small-action" data-action="openSupervisorConfig" data-id="${esc(s.id)}" data-mode="${action === 'Open' ? 'inspect' : 'configure'}">${action}</button>`
         : ''
     }</div>`;
-  const activity = s =>
+  const activity = (s: SupervisorInfo) =>
     s.blocked
       ? 'Budget blocked'
       : s.supervising
-        ? 'Resolving ' + lab.features.find(f => f.id === s.supervising).name
+        ? 'Resolving ' + lab.features.find(f => f.id === s.supervising)!.name
         : s.busyWith
-          ? 'Busy · ' + lab.features.find(f => f.id === s.busyWith).name
+          ? 'Busy · ' + lab.features.find(f => f.id === s.busyWith)!.name
           : 'Available';
   const status = cov.supervisors.length
     ? cov.supervisors.some(s => !s.blocked)
@@ -134,7 +143,7 @@ export function coverageHtml(stage, { links = true } = {}) {
       : ''
   }</div>`;
 }
-function competencyLevelName(v) {
+function competencyLevelName(v: number) {
   return v >= 1
     ? 'Expert'
     : v >= 0.85
@@ -147,7 +156,7 @@ function competencyLevelName(v) {
 }
 // Supervisors already assigned open their inspector; others open the responsibilities editor
 // with Agent supervision highlighted. Saving still goes through set_allocations validation.
-function openSupervisorConfig(id, mode = 'configure') {
+function openSupervisorConfig(id: string, mode = 'configure') {
   if (!worker(id)) return;
   if (mode === 'inspect') inspect(id);
   else configureWorker(id, { focus: 'supervision' });
@@ -155,7 +164,7 @@ function openSupervisorConfig(id, mode = 'configure') {
 registerActions({ openSupervisorConfig: d => openSupervisorConfig(d.id, d.mode) });
 
 // Outstanding requests raised by one agent.
-export function agentRequestsHtml(id) {
+export function agentRequestsHtml(id: string): string {
   const rs = supervisionRequests(lab).filter(r => r.agent === id);
   if (!rs.length) return '<p class="small">No open supervision requests.</p>';
   return rs
@@ -164,7 +173,7 @@ export function agentRequestsHtml(id) {
         `<div class="item agent-request" data-request="${esc(r.id)}" data-state="${r.state}"><div class="row"><b>${esc(r.name)}</b><span class="request-state">${esc(requestStateNames[r.state])}</span></div><small>${esc(requestKindNames[r.kind])} · ${esc(label(r.stage))} ${r.fn === 'execution' ? 'execution' : 'review'} · ${r.remaining.toFixed(1)} of ${r.work.toFixed(1)} h remaining</small>${r.remaining < r.work ? bar(100 * (1 - r.remaining / Math.max(r.work, 1e-9))) : ''}${
           // "No qualified supervisor" is explained once, by the coverage panel below.
           r.state !== 'none'
-            ? `<p class="small">${esc(supervisionExplain(lab.features.find(f => f.id === r.id)))}</p>`
+            ? `<p class="small">${esc(supervisionExplain(lab.features.find(f => f.id === r.id)!))}</p>`
             : takeoverText(r)
               ? `<p class="small">${esc(takeoverText(r).trim())}</p>`
               : ''
@@ -172,33 +181,33 @@ export function agentRequestsHtml(id) {
     )
     .join('');
 }
-export function openRequestCount(id) {
-  return lab.features.filter(f => f.request > 0 && !f.released && f.requestBy === id).length;
+export function openRequestCount(id: string): number {
+  return lab.features.filter(f => f.request! > 0 && !f.released && f.requestBy === id).length;
 }
 
 // Agent editor: same modal shell as the employee editor, agent-specific options only.
-export function configureAgent(id, tab = 'style') {
+export function configureAgent(id: string, tab = 'style'): void {
   const w = worker(id);
   if (!w || w.type !== 'agent' || end()) return;
   const stage = w.stage,
     producer = w.fn === 'execution' && BASE.project.stages.includes(stage),
     saved = w.review[stage] || { owner: 'self', method: 'ai_only' },
     d = { tab, review: { ...saved } };
-  const ownerNames = {
+  const ownerNames: Record<string, string> = {
       self: 'Agent self-review',
       peer: 'Independent qualified human',
       agent: 'Independent review agent',
       skip: 'Skip internal review',
     },
-    methodNames = {
+    methodNames: Record<string, string> = {
       human: 'Human review',
       assisted: 'AI-assisted human review',
       ai_only: 'AI-only review',
     };
   const owner = () => (d.review.method === 'skip' ? 'skip' : d.review.owner);
-  const methods = o => (o === 'peer' ? ['human', 'assisted', 'ai_only'] : ['ai_only']);
+  const methods = (o: string) => (o === 'peer' ? ['human', 'assisted', 'ai_only'] : ['ai_only']);
   const dirty = () => d.review.owner !== saved.owner || d.review.method !== saved.method;
-  const choices = (field, values, names, value) =>
+  const choices = (field: string, values: string[], names: Record<string, string>, value: string) =>
     `<div class="editor-options">${values.map(v => `<label><input type="radio" name="${field}" value="${v}" ${v === value ? 'checked' : ''}><span>${esc(names[v])}</span></label>`).join('')}</div>`;
   show(
     `<div class="eyebrow">AGENT CONFIGURATION</div><h2>Configure agent</h2><div class="roleheading"><span class="roleicon">${esc(stageAgents[stage] || 'AI')}</span><div><b>${esc(name(w))}</b><small>${money(BASE.economy.agent_active_tick_cents / 100)} per active hour + ${money(BASE.economy.agent_compute_cents_per_hour / 100)} per compute hour</small></div></div><div id="agentTabs" class="editor-tabs"><button data-agent-tab="style">Working style</button><button data-agent-tab="supervision">Supervision${openRequestCount(id) ? ' · ' + openRequestCount(id) : ''}</button></div><div id="agentBody"></div>`,
@@ -211,11 +220,11 @@ export function configureAgent(id, tab = 'style') {
   dialog.insertBefore(footer, $('close'));
   const body = $('agentBody');
   function draw() {
-    document.querySelectorAll('[data-agent-tab]').forEach(b => {
+    document.querySelectorAll<HTMLElement>('[data-agent-tab]').forEach(b => {
       b.classList.toggle('active', b.dataset.agentTab === d.tab);
       b.setAttribute('aria-pressed', String(b.dataset.agentTab === d.tab));
     });
-    $('saveAgent').disabled = !producer || !dirty();
+    $<HTMLButtonElement>('saveAgent').disabled = !producer || !dirty();
     if (d.tab === 'supervision') {
       body.innerHTML = `<h4>Open requests</h4>${agentRequestsHtml(id)}${coverageHtml(stage, { links: !dirty() })}${dirty() ? '<p class="small">Save or cancel working-style changes before opening a team member.</p>' : ''}<p class="small">Supervision clears clarification requests and exceptions so the agent can start. It is not artifact review or QA: independent review still follows the working style.</p>`;
       return;
@@ -242,20 +251,21 @@ export function configureAgent(id, tab = 'style') {
     }</div></div><details class="editor-help"><summary>How agent review works</summary><p>Agent execution → internal artifact review → next project stage. QA is a separate stage; mandatory release authorization is a separate governance control. Policy changes apply to newly started work.</p></details>`;
   }
   $('agentTabs').onclick = e => {
-    const b = e.target.closest('[data-agent-tab]');
+    const b = (e.target as Element).closest<HTMLElement>('[data-agent-tab]');
     if (b) {
-      d.tab = b.dataset.agentTab;
+      d.tab = b.dataset.agentTab!;
       draw();
     }
   };
   body.onchange = e => {
-    const t = e.target;
+    // Radio buttons.
+    const t = e.target as HTMLInputElement;
     if (t.name === 'owner')
       d.review =
         t.value === 'skip'
           ? { owner: d.review.owner, method: 'skip' }
           : {
-              owner: t.value,
+              owner: t.value as ReviewPolicy['owner'],
               // Keep the method only when staying with the same reviewer type.
               method:
                 t.value === d.review.owner && methods(t.value).includes(d.review.method)
@@ -289,8 +299,8 @@ export function configureAgent(id, tab = 'style') {
 export function activationCoverage() {
   const box = $('agentCoverage');
   if (!box) return;
-  const stage = $('agentStage').value,
-    fn = $('agentFn').value;
+  const stage = $<HTMLSelectElement>('agentStage').value,
+    fn = $<HTMLSelectElement>('agentFn').value;
   box.innerHTML =
     stage === 'pm' && fn === 'verification'
       ? '<p class="small">Coordination agents use continuous execution.</p>'

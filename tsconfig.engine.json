@@ -1,0 +1,19 @@
+{
+  // The pure modules on their own, as Node runs them (`npm run typecheck` runs both configs): no
+  // DOM types, so any browser API in the engine or models fails the check.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022"],
+    "types": [],
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": [],
+  "files": [
+    "src/engine.ts",
+    "src/insights_model.ts",
+    "src/supervision_model.ts",
+    "src/types.ts",
+    "src/config/check.ts"
+  ]
+}

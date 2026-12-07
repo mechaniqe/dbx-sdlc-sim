@@ -2,7 +2,6 @@
    (tests, tools/fingerprint.js). TypeScript with erasable syntax only: Node runs it with type
    stripping, and the code left after stripping is the runtime code. */
 import type {
-  AgentWorker,
   BalanceConfig,
   CapacityRow,
   Command,
@@ -11,7 +10,6 @@ import type {
   Duty,
   Feature,
   FeatureFunction,
-  HumanWorker,
   Knowledge,
   LabEvent,
   Metrics,
