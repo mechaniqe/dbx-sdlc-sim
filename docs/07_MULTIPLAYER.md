@@ -54,6 +54,53 @@ Versioned envelope: `{ v, type, sessionId, revision, tick, payload }`.
 
 Exact wire schemas, the persistence adapter and hosting remain implementation decisions.
 
+## Lockstep groundwork (`src/net/`)
+
+Pure, browser-free modules for the facilitator clock, checked by `tsconfig.engine.json` and not
+yet used by the game:
+
+- `journal.ts`: journal entry `{ tick, commandId, command }` (`tick` is `lab.tick` when the
+  decision was made); `replay(config, seed, journal, target)` rebuilds a unit's Lab; `digest(lab)`
+  hashes its state (canonical JSON, config excluded); `serialize`/`restore` round-trip it.
+- `protocol.ts`: the versioned envelope and message payloads (join/bootstrap, tick, command,
+  journal upload, command result, status report with acknowledgement, facilitator control).
+- `session.ts`: PREP → RUNNING ⇄ PAUSED → FINISHED; ticks only while running; auto-pause at
+  `hours_per_day` and the two unlock ticks; per-unit acknowledgements; facilitator-only resume;
+  `commandId` dedupe; stragglers by last reported tick.
+- `follower.ts`: steps a Lab to the server tick, in capped bursts, reporting the beats it passes.
+
+Tests: `tests/engine/test_lockstep.js` (replay equals live play across scenarios × seeds, bursts
+equal single steps, JSON round-trip at several ticks continues to the same digest) and
+`test_session.js`. A full digest of a finished Lab takes under 1 ms (about 27 KB of JSON).
+
+### Engine gaps
+
+Found while building the groundwork; none is fixed yet (the engine and UI are frozen for v0.11):
+
+- **Snapshot/restore isn't an engine API.** `journal.ts` restores by assigning parsed JSON to a
+  bare `Lab` instance, which works only because every field is `declare`d and set in the
+  constructor. It round-trips today (tested at ticks 0, 8, 41, 130 and 300), but a class field
+  initializer, a `Map`/`Set` or a non-JSON number in Lab state would silently break it. Give
+  `Lab` its own `toJSON()`/`Lab.restore(config, json)` and keep the round-trip test.
+- **`hire()` copies every command field into the worker.** A hired worker keeps `op: 'hire'`, and
+  a scripted hire also keeps `tick`, so the same team reached through `scenario.commands` and
+  through live `lab.command()` digests differently (behavior is identical). `hire()` should pick
+  the `WorkerSpec` fields.
+- **Commands at the deadline.** `Lab.command()` accepts most commands at tick 480 (only
+  `queue_process` checks the deadline); the UI blocks them with `end()`. The session rejects
+  journal entries at or after the deadline; the engine should too.
+- **Beat ticks live in two places.** `app.ts` `advance()` hard-codes the beats (process beat and
+  unlock ticks); `session.ts` `beatsFrom()` and `follower.ts` `beatTicks()` derive the same list
+  from config. Move it to one shared helper (or a config list) when `app.ts` is next open.
+- **No build or config identity.** `bootstrap` carries a `build` string, but nothing identifies
+  the engine + config pair yet; use `VERSION` plus `hash64(canonicalJson(config))`.
+- **Hooking `app.ts` to the follower (after v0.11 lands).** Replace the `setInterval` →
+  `advance(1)` loop with `follow(lab, serverTick)` on each `tick` message; create the Lab from
+  `EMPTY_SCENARIO` with the session seed; give every `lab.command()` in `actAll()` and the launch
+  hires a `commandId` and upload it as a journal entry (rejected ones too: a rejection is logged
+  state); turn the beat dialogs' "continue" into an acknowledgement, with resume left to the
+  facilitator; on reload, `replay()` the bootstrap journal, then follow.
+
 ## Projections and security
 
 - **Participants** see only their own authorized state.
