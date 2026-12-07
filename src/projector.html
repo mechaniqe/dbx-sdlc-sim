@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>SDLC Projector</title>
+    <style>
+      /* Projector: one light theme (projected light backgrounds read best in a lit room), sized
+         for 1920×1080 and readable from the back: body text 28px, numbers larger. */
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --panel: #f3f4f6;
+        --ink: #111827;
+        --muted: #4b5563;
+        --line: #d1d5db;
+        --grid: #e5e7eb;
+        --accent: #1d4ed8;
+        --warn: #92400e;
+        --reveal: #7c2d12;
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --series-3: #00b894;
+        --series-4: #f2a600;
+        --series-5: #ee7fac;
+        --series-6: #008a17;
+        --series-7: #6a4ce2;
+        --series-8: #ec4647;
+        --series-other: #6b7280;
+        font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        /* 28px at 1920×1080, scaled down on smaller screens (20px at 1366×768). */
+        font-size: min(28px, 1.46vw, 2.6vh);
+        color: var(--ink);
+        background: var(--bg);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        overflow: hidden;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        padding: 1rem 1.7rem 0.8rem;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 1.4rem;
+        border-bottom: 3px solid var(--ink);
+        padding-bottom: 0.5rem;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 2.1rem;
+        font-weight: 700;
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .clock {
+        font-size: 1.15rem;
+        color: var(--muted);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .clock b {
+        color: var(--ink);
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        padding-top: 0.8rem;
+      }
+      .subtitle {
+        margin: 0 0 0.6rem;
+        font-size: 1rem;
+        color: var(--muted);
+      }
+      .message {
+        margin: auto;
+        text-align: center;
+        font-size: 1.6rem;
+        color: var(--muted);
+        max-width: 30em;
+      }
+      .swatch {
+        display: inline-block;
+        width: 0.8em;
+        height: 0.8em;
+        border-radius: 4px;
+        margin-right: 0.35em;
+        vertical-align: -0.05em;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .behind {
+        color: var(--warn);
+        font-weight: 600;
+      }
+
+      /* Ecosystem */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+        gap: 0.7rem;
+        align-content: start;
+      }
+      .card {
+        background: var(--panel);
+        border-radius: 12px;
+        padding: 0.5rem 0.75rem 0.65rem;
+        border-top: 0.28rem solid var(--team);
+        min-width: 0;
+      }
+      .card h2 {
+        margin: 0 0 0.2rem;
+        font-size: 1.3rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .card h3 {
+        margin: 0.35rem 0 0.2rem;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      .card ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.2rem 0.28rem;
+        font-size: 0.78rem;
+      }
+      .card li {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.07rem 0.36rem;
+        white-space: nowrap;
+      }
+      .card li.none {
+        background: none;
+        border: none;
+        padding: 2px 0;
+        color: var(--muted);
+      }
+      .card li b {
+        font-variant-numeric: tabular-nums;
+        margin-right: 0.2em;
+      }
+      .totals {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .cards.compact .card {
+        padding: 10px 16px;
+      }
+      .cards.compact .card ul {
+        font-size: 0.66rem;
+      }
+
+      /* Tables */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 0.35rem 0.5rem;
+        border-bottom: 2px solid var(--grid);
+        text-align: right;
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td:first-child {
+        max-width: 13em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      td small.behind {
+        display: block;
+        font-size: 0.62rem;
+        margin-left: 1.15em;
+      }
+      th {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        font-weight: 600;
+        white-space: normal;
+        vertical-align: bottom;
+      }
+      td {
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+      table.dense td {
+        padding: 0.2rem 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      /* Charts */
+      .chart {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+      .chart svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      svg text {
+        font-family: inherit;
+        fill: var(--ink);
+      }
+      svg .axis {
+        fill: var(--muted);
+        font-size: 0.72rem;
+      }
+      svg .label {
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+      svg .grid {
+        stroke: var(--grid);
+        stroke-width: 2;
+      }
+      svg .phase {
+        stroke: var(--line);
+        stroke-width: 2;
+        stroke-dasharray: 8 8;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.2rem 1rem;
+        font-size: 0.85rem;
+        margin: 4px 0 10px;
+      }
+      .live {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+        flex: 1;
+        min-height: 0;
+      }
+      .note {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin: 0.35rem 0 0;
+      }
+
+      /* Reveal */
+      .reveal-title {
+        color: var(--reveal);
+      }
+      .bars {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+        min-width: 7em;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .bar span.track {
+        flex: 1;
+        height: 14px;
+        background: var(--grid);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .bar span.fill {
+        display: block;
+        height: 100%;
+        border-radius: 0 4px 4px 0;
+      }
+      .bar span.fill.observed {
+        background: var(--muted);
+      }
+      .bar span.fill.true {
+        background: var(--reveal);
+      }
+      .bar em {
+        font-style: normal;
+        width: 4.6em;
+        text-align: left;
+        color: var(--muted);
+      }
+      .bar b {
+        width: 2.8em;
+        text-align: right;
+      }
+      td.wide {
+        width: 34%;
+      }
+      footer {
+        font-size: 0.7rem;
+        color: var(--muted);
+        padding-top: 0.35rem;
+        display: flex;
+        justify-content: space-between;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="title">The AI-powered SDLC</h1>
+      <div class="clock" id="clock"></div>
+    </header>
+    <main id="main">
+      <p class="message">Connecting…</p>
+    </main>
+    <footer><span id="footer-note"></span><span id="conn"></span></footer>
+    <script type="module" src="./projector.ts"></script>
+  </body>
+</html>

@@ -1,8 +1,8 @@
 # Workshop & Facilitator Guide
 
-**Status:** the session plan below is usable with the standalone build. Synchronized multiplayer,
-projector views and facilitator tooling are planned, not implemented (see
-[07_MULTIPLAYER.md](07_MULTIPLAYER.md)).
+**Status:** the session plan below is usable with the standalone build. The session server,
+facilitator console and projector views exist, but the game doesn't follow the server clock yet
+(see [07_MULTIPLAYER.md](07_MULTIPLAYER.md)); until it does they run with fake teams only.
 
 ## Audience and setup
 
@@ -74,15 +74,30 @@ one step per phase (see "What the build provides today").
 - The defects-by-method table carries a caveat: it is a simulated outcome of the team's choices,
   not evidence about AI in general. Say so out loud if a team reads it as a finding.
 
-## Projector and facilitator tools (planned)
+## Projector and facilitator tools
+
+The projector page (`/projector` on the session server, [server/README.md](../server/README.md))
+is read-only and sized for 1920×1080 (it scales down to 1366×768). Open it from the console's
+**Open projector** link on the machine driving the projector; the link carries the projector's
+own token, which can't control the clock. Teams always appear in join order with a fixed colour:
+no ranking, no winner. Every view compares teams at the same hour (the slowest team keeping up);
+a team behind the clock is marked as catching up.
 
 - **Projector views:**
-  - *Ecosystem:* delivery units and their workforce/agent infrastructure.
-  - *Live performance:* common-tick delivery, throughput, spending and observed reliability.
-  - *Competitive landscape:* value vs. cost vs. observed quality, with no unmarked latent metrics.
-  - *Final reveal:* may show the simulated hidden defects explicitly.
-- **Facilitator controls:** create session, start/pause/resume, unlock phases, switch display,
-  export, final reveal.
+  - *Ecosystem:* each delivery unit's people by role, AI agents by stage and function, and the
+    process automation it runs.
+  - *Live performance:* delivered value over the session (phases marked) and a table at the
+    common hour: delivered value, features released, releases in the last week (throughput),
+    spending, value per $10k, production incidents and observed reliability.
+  - *Competitive landscape:* delivered value against spending, each team labelled with its
+    observed reliability (releases without a production incident). No latent metrics.
+  - *Final reveal:* observed reliability next to the simulated final quality, with escaped,
+    critical and never-detected defects. Available only once the session finished.
+- **Facilitator controls** (console): create session, start/pause/resume/finish, switch the
+  projector's view, final reveal (asks for confirmation; can't be undone), a new projector link
+  (the old one stops working), and **Download results** (JSON: every team's full metrics,
+  phases, team and decisions; Markdown: a readable summary). The milestones unlock with the
+  clock; there is no separate unlock control.
 
 ## Facilitation checklist
 
@@ -100,8 +115,10 @@ one step per phase (see "What the build provides today").
   - Pause at milestones.
   - Invite diagnosis rather than optimization tips.
 - **After:**
-  - Reveal the final simulated quality.
+  - Reveal the final simulated quality (console: Final reveal).
   - Ask teams what they would change.
+  - Download the results before starting another session: a new session discards everything
+    (the console warns first).
 
 ## Recovery plan
 

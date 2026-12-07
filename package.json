@@ -6,16 +6,24 @@
   "scripts": {
     "dev": "vite --open /app.html",
     "build": "vite build",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json && tsc --noEmit -p server/tsconfig.json",
     "test": "python tools/check.py",
     "test:engine": "python tools/check.py --engine-only",
     "format": "prettier --write . && ruff format",
-    "format:check": "prettier --check . && ruff format --check"
+    "format:check": "prettier --check . && ruff format --check",
+    "build:facilitator": "vite build --config vite.facilitator.config.js && vite build --config vite.facilitator.config.js --mode projector",
+    "server": "node server/index.ts",
+    "test:server": "node server/test_integration.ts"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/ws": "^8.18.2",
     "prettier": "^3.6.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
   }
 }

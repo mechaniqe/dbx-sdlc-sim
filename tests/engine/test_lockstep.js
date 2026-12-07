@@ -14,6 +14,11 @@ import c from '../../src/config/balance_config.json' with { type: 'json' };
 import suite from '../../src/config/scenarios.json' with { type: 'json' };
 
 const deadline = c.time.deadline_tick;
+const BEATS = [
+  c.time.process_unlock_tick,
+  c.time.assistance_unlock_tick,
+  c.time.agents_unlock_tick,
+];
 /** Top-level Lab fields whose state differs (ignoring `skip`). */
 const differing = (a, b, skip = ['c']) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
@@ -39,7 +44,7 @@ function live(scenario, seed, stopAt = deadline) {
     for (const x of scenario.commands.filter(x => x.tick === lab.tick)) make(x);
     if (lab.tick === 5)
       assert(!make({ op: 'activate_agent', id: 'early', stage: 'dev', function: 'execution' }));
-    if ([8, 120, 240].includes(lab.tick)) digests[lab.tick] = digest(lab);
+    if (BEATS.includes(lab.tick)) digests[lab.tick] = digest(lab);
     if (lab.tick >= stopAt || !lab.step()) break;
   }
   digests.end = digest(lab);
@@ -64,7 +69,7 @@ for (const s of picks)
     const r = replay(c, seed, run.journal);
     assert.equal(digest(r), run.digests.end, `replay ${s.id} seed ${seed}`);
     assert.deepEqual(r.metrics(), run.lab.metrics());
-    for (const t of [8, 120, 240])
+    for (const t of BEATS)
       assert.equal(
         digest(replay(c, seed, run.journal, t)),
         run.digests[t],
@@ -116,7 +121,7 @@ for (const s of picks)
     assert.equal(r.tick, t);
     seen.push(...r.beats);
   }
-  assert.deepEqual(seen, [8, 120, 240]);
+  assert.deepEqual(seen, BEATS);
   // Server ticks as a sleeping laptop sees them: big jumps across beats, in capped bursts.
   const passed = [];
   let server = 0;
@@ -144,7 +149,7 @@ for (const s of picks)
       ),
     );
   }
-  assert.deepEqual(passed, [8, 120, 240]);
+  assert.deepEqual(passed, BEATS);
   assert.equal(digest(burst), digest(one));
   const end = follow(burst, deadline + 10);
   assert(end.done && !end.behind && end.tick === deadline);
@@ -152,8 +157,8 @@ for (const s of picks)
   assert.equal(follow(burst, 5).tick, deadline);
   // Standing on a beat.
   const b = new Lab(c, EMPTY_SCENARIO, 1);
-  assert(follow(b, 8).atBeat);
-  assert(!follow(b, 9).atBeat);
+  assert(follow(b, BEATS[0]).atBeat);
+  assert(!follow(b, BEATS[0] + 1).atBeat);
 }
 
 // 3. JSON round-trip: a Lab serialized at any tick, restored, and run on reaches the same

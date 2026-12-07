@@ -3,7 +3,7 @@
    session state is plain JSON, so it can be persisted after every change.
 
    PREP → RUNNING ⇄ PAUSED → FINISHED. Ticks are issued only while RUNNING. Reaching a beat (the
-   day-2 process beat at `hours_per_day`, the milestones at the unlock ticks) pauses the clock;
+   week-2 process beat at `process_unlock_tick`, the milestones at the unlock ticks) pauses the clock;
    units acknowledge, but only the facilitator resumes. The server does not simulate: each unit's
    laptop runs its own Lab, uploads its decisions (the journal) and reports the tick it reached. */
 import type { BalanceConfig } from '../types.ts';
@@ -59,7 +59,7 @@ const no = (reason: RejectReason): Result => ({ ok: false, reason });
 /** The beats from the config's time block: the process beat and the two milestones. */
 export function beatsFrom(time: BalanceConfig['time']): Record<number, PauseReason> {
   return {
-    [time.hours_per_day]: 'process_beat',
+    [time.process_unlock_tick]: 'process_beat',
     [time.assistance_unlock_tick]: 'milestone',
     [time.agents_unlock_tick]: 'milestone',
   };

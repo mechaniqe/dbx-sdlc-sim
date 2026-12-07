@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SDLC Facilitator</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --ink: #111827;
+        --muted: #4b5563;
+        --line: #d1d5db;
+        --ok: #047857;
+        --warn: #b45309;
+        --bad: #b91c1c;
+        --accent: #1d4ed8;
+        font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        font-size: 20px;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+        padding: 24px 32px;
+        background: var(--bg);
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 16px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+      }
+      .clock {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 48px;
+        align-items: baseline;
+      }
+      .big {
+        font-size: 3.2rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+      }
+      .label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      .state {
+        display: inline-block;
+        padding: 4px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+        color: #fff;
+        background: var(--muted);
+      }
+      .state.RUNNING {
+        background: var(--ok);
+      }
+      .state.PAUSED {
+        background: var(--warn);
+      }
+      .state.FINISHED {
+        background: var(--accent);
+      }
+      .controls {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 10px 26px;
+        border-radius: 8px;
+        border: 2px solid var(--accent);
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--accent);
+      }
+      button.current {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+      }
+      button.danger {
+        background: transparent;
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      button.danger.current {
+        background: var(--bad);
+        color: #fff;
+      }
+      a.button {
+        font-weight: 600;
+        padding: 10px 26px;
+        border-radius: 8px;
+        border: 2px solid var(--accent);
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .panel h2 {
+        margin: 0 0 4px;
+        font-size: 1.1rem;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      input {
+        font: inherit;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        width: 12em;
+      }
+      form {
+        display: flex;
+        gap: 16px;
+        align-items: end;
+        flex-wrap: wrap;
+      }
+      form label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+      td.num {
+        text-align: right;
+      }
+      .ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .warn {
+        color: var(--warn);
+        font-weight: 600;
+      }
+      .bad {
+        color: var(--bad);
+        font-weight: 600;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .notice {
+        margin-top: 14px;
+        font-size: 1.05rem;
+      }
+      #error {
+        color: var(--bad);
+        font-weight: 600;
+        min-height: 1.4em;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 700px) {
+        body {
+          padding: 16px;
+        }
+        .big {
+          font-size: 2.2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>The AI-powered SDLC · Facilitator console</h1>
+
+    <section class="panel" id="live" hidden>
+      <div class="clock">
+        <div>
+          <div class="label">Session</div>
+          <div class="big" id="session-id">–</div>
+        </div>
+        <div>
+          <div class="label">Tick</div>
+          <div class="big"><span id="tick">0</span><span class="muted" id="deadline"></span></div>
+        </div>
+        <div>
+          <div class="label">Day</div>
+          <div class="big" id="day">1</div>
+        </div>
+        <div>
+          <div class="label">Phase</div>
+          <div id="phase" style="font-size: 1.4rem; font-weight: 600">–</div>
+          <div style="margin-top: 8px">
+            <span class="state" id="state">–</span> <span id="pause"></span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button data-control="start">Start</button>
+        <button data-control="pause" class="secondary">Pause</button>
+        <button data-control="resume">Resume</button>
+        <button data-control="finish" class="secondary">Finish</button>
+        <span id="conn" class="muted" style="align-self: center"></span>
+      </div>
+      <div class="notice" id="acks"></div>
+      <div class="notice" id="stragglers"></div>
+    </section>
+
+    <section class="panel" id="units-panel" hidden>
+      <table>
+        <thead>
+          <tr>
+            <th>Team</th>
+            <th class="num">Tick</th>
+            <th class="num">Behind</th>
+            <th>Connection</th>
+            <th>Acknowledged</th>
+            <th class="num">Decisions</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="units"></tbody>
+      </table>
+      <p class="muted" id="no-units">
+        No teams yet. Teams join with the session code while the session is in PREP.
+      </p>
+    </section>
+
+    <section class="panel" id="projector-panel" hidden>
+      <h2>Projector <span id="projector-conn" class="muted"></span></h2>
+      <div class="controls">
+        <button data-view="ecosystem" class="secondary">Ecosystem</button>
+        <button data-view="live" class="secondary">Live performance</button>
+        <button data-view="landscape" class="secondary">Landscape</button>
+        <button data-view="reveal" class="danger">Final reveal</button>
+      </div>
+      <div class="controls">
+        <a class="button" id="projector-link" target="_blank" rel="noopener noreferrer" hidden
+          >Open projector ↗</a
+        >
+        <button id="projector-new" class="secondary">New projector link</button>
+      </div>
+      <p class="notice muted" id="projector-note"></p>
+    </section>
+
+    <section class="panel" id="results-panel" hidden>
+      <h2>Results</h2>
+      <p class="muted" style="margin: 0">
+        Nothing is kept once a new session starts: download the results first.
+      </p>
+      <div class="controls">
+        <button id="export-json">Download results (JSON)</button>
+        <button id="export-md" class="secondary">Download summary (Markdown)</button>
+        <span id="export-status" class="muted" style="align-self: center"></span>
+      </div>
+    </section>
+
+    <div id="error" role="alert"></div>
+
+    <section class="panel" id="setup">
+      <form id="create">
+        <label
+          ><span class="label">Seed (optional)</span><input id="seed" inputmode="numeric"
+        /></label>
+        <label
+          ><span class="label">Admin key (if the server needs one)</span
+          ><input id="key" type="password"
+        /></label>
+        <button type="submit" id="create-btn">Create session</button>
+      </form>
+    </section>
+    <p class="muted" id="footer"></p>
+
+    <script type="module" src="./facilitator.ts"></script>
+  </body>
+</html>
