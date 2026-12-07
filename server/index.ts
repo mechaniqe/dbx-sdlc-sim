@@ -24,6 +24,7 @@ const srv = await startServer({
     .filter(Boolean),
   adminKey: env.ADMIN_KEY || undefined,
   consoleFile: env.CONSOLE_FILE ?? root('dist/facilitator/facilitator.html'),
+  projectorFile: env.PROJECTOR_FILE ?? root('dist/projector/projector.html'),
 });
 
 const shutdown = async (signal: string) => {

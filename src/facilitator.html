@@ -93,6 +93,32 @@
         background: transparent;
         color: var(--accent);
       }
+      button.current {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+      }
+      button.danger {
+        background: transparent;
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      button.danger.current {
+        background: var(--bad);
+        color: #fff;
+      }
+      a.button {
+        font-weight: 600;
+        padding: 10px 26px;
+        border-radius: 8px;
+        border: 2px solid var(--accent);
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .panel h2 {
+        margin: 0 0 4px;
+        font-size: 1.1rem;
+      }
       button:disabled {
         opacity: 0.35;
         cursor: default;
@@ -226,6 +252,35 @@
       <p class="muted" id="no-units">
         No teams yet. Teams join with the session code while the session is in PREP.
       </p>
+    </section>
+
+    <section class="panel" id="projector-panel" hidden>
+      <h2>Projector <span id="projector-conn" class="muted"></span></h2>
+      <div class="controls">
+        <button data-view="ecosystem" class="secondary">Ecosystem</button>
+        <button data-view="live" class="secondary">Live performance</button>
+        <button data-view="landscape" class="secondary">Landscape</button>
+        <button data-view="reveal" class="danger">Final reveal</button>
+      </div>
+      <div class="controls">
+        <a class="button" id="projector-link" target="_blank" rel="noopener noreferrer" hidden
+          >Open projector ↗</a
+        >
+        <button id="projector-new" class="secondary">New projector link</button>
+      </div>
+      <p class="notice muted" id="projector-note"></p>
+    </section>
+
+    <section class="panel" id="results-panel" hidden>
+      <h2>Results</h2>
+      <p class="muted" style="margin: 0">
+        Nothing is kept once a new session starts: download the results first.
+      </p>
+      <div class="controls">
+        <button id="export-json">Download results (JSON)</button>
+        <button id="export-md" class="secondary">Download summary (Markdown)</button>
+        <span id="export-status" class="muted" style="align-self: center"></span>
+      </div>
     </section>
 
     <div id="error" role="alert"></div>

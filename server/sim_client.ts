@@ -14,6 +14,7 @@ import { Lab } from '../src/engine.ts';
 import type { ConsoleMessage, ConsoleView } from '../src/net/console_view.ts';
 import { follow } from '../src/net/follower.ts';
 import { digest, EMPTY_SCENARIO, replay, type JournalEntry } from '../src/net/journal.ts';
+import type { Projection, ProjectionMessage } from '../src/net/projection.ts';
 import {
   envelope,
   parseServer,
@@ -22,6 +23,7 @@ import {
   type ControlAction,
   type Envelope,
   type PauseInfo,
+  type ProjectorView,
   type RejectReason,
   type ServerMessage,
   type ServerPayloads,
@@ -117,6 +119,7 @@ abstract class Client {
   protected onRaw(raw: string): void {
     const x = JSON.parse(raw) as { type?: string };
     if (x.type === 'console') return this.onConsole(x as ConsoleMessage);
+    if (x.type === 'projection') return this.onProjection(x as ProjectionMessage);
     const p = parseServer(x);
     if (!p.ok) throw new Error('bad server message: ' + raw.slice(0, 200));
     const m: ServerMessage = p.message;
@@ -125,15 +128,19 @@ abstract class Client {
     this.onMessage(m);
   }
   protected onConsole(_m: ConsoleMessage): void {}
+  protected onProjection(_m: ProjectionMessage): void {}
   protected abstract onMessage(m: ServerMessage): void;
 }
 
 export class FacilitatorClient extends Client {
   facilitatorToken: string;
+  /** The read-only projector token issued with the session. */
+  projectorToken: string;
   view: ConsoleView | null = null;
-  constructor(url: string, sessionId: string, facilitatorToken: string) {
+  constructor(url: string, sessionId: string, facilitatorToken: string, projectorToken = '') {
     super(url, sessionId);
     this.facilitatorToken = facilitatorToken;
+    this.projectorToken = projectorToken;
   }
   token() {
     return this.facilitatorToken;
@@ -145,11 +152,23 @@ export class FacilitatorClient extends Client {
       body: JSON.stringify({ seed }),
     });
     if (!res.ok) throw new Error(`create: ${res.status} ${await res.text()}`);
-    const b = (await res.json()) as { sessionId: string; facilitatorToken: string; seed: number };
-    return { client: new FacilitatorClient(url, b.sessionId, b.facilitatorToken), seed: b.seed };
+    const b = (await res.json()) as {
+      sessionId: string;
+      facilitatorToken: string;
+      projectorToken: string;
+      seed: number;
+    };
+    return {
+      client: new FacilitatorClient(url, b.sessionId, b.facilitatorToken, b.projectorToken),
+      seed: b.seed,
+    };
   }
   control(action: ControlAction) {
     this.send('control', this.serverTick, { action });
+  }
+  /** Switches the projector's view ('reveal': the final reveal). */
+  display(view: ProjectorView) {
+    this.send('display', this.serverTick, { view });
   }
   protected onConsole(m: ConsoleMessage) {
     this.view = m.payload;
@@ -162,6 +181,33 @@ export class FacilitatorClient extends Client {
       this.serverTick = m.tick;
       this.state = m.payload.state;
       this.pause = m.payload.pause;
+    }
+  }
+}
+
+/** A projector: read-only, receives `projection` messages. */
+export class ProjectorClient extends Client {
+  projectorToken: string;
+  projection: Projection | null = null;
+  /** Every projection received (tests check that none leaked hidden state). */
+  received: Projection[] = [];
+  constructor(url: string, sessionId: string, projectorToken: string) {
+    super(url, sessionId);
+    this.projectorToken = projectorToken;
+  }
+  token() {
+    return this.projectorToken;
+  }
+  protected onProjection(m: ProjectionMessage) {
+    this.projection = m.payload;
+    this.received.push(m.payload);
+    this.serverTick = m.tick;
+    this.state = m.payload.state;
+  }
+  protected onMessage(m: ServerMessage) {
+    if (m.type === 'tick') {
+      this.serverTick = m.tick;
+      this.state = m.payload.state;
     }
   }
 }

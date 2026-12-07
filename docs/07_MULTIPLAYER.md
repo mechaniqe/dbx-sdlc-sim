@@ -1,8 +1,9 @@
 # Multiplayer Architecture (proposed)
 
 **Status: lockstep server built, game not hooked up.** Build v0.11.1 is standalone
-single-player. The first stage's session server and facilitator console exist (`server/`, see
-[server/README.md](../server/README.md)); the game doesn't follow the server clock yet. This
+single-player. The first stage's session server, facilitator console and read-only projector
+exist (`server/`, see [server/README.md](../server/README.md)); the game doesn't follow the
+server clock yet. This
 document keeps the original v1.0 TDD's architecture proposal, updated for the current engine. That TDD is
 not in this repository; its old engine command mapping and baseline version are superseded.
 
@@ -25,6 +26,9 @@ authority (below) comes later, only if participants join on their own devices.
   stragglers are visible before resuming.
 - **Results:** the server replays each journal (config, scenario, seed) to verify the reported
   metrics and to produce the final report.
+- **Projector:** the server's own replays of the journals, advanced to a common tick as decisions
+  arrive, feed a filtered projection for the shared display (below, "Projections and
+  security").
 
 ## Full server authority (later)
 
@@ -62,7 +66,7 @@ Versioned envelope: `{ v, type, sessionId, revision, tick, payload }`.
 | command | Submit a `commandId`, the unit revision and an allowed action payload |
 | command result | Acknowledge or reject, with reason and committed revision |
 | snapshot/update | Publish the common committed tick and a filtered projection |
-| facilitator control | Scoped start/pause/resume/display/export actions |
+| facilitator control | Scoped start/pause/resume (`control`) and projector view/final reveal (`display`); export over HTTP |
 
 - `commandId` makes commands idempotent: a retry returns the existing outcome.
 - A separate management revision rejects stale conflicting edits.
@@ -92,7 +96,15 @@ yet used by the game:
   `commandId` dedupe; stragglers by last reported tick.
 - `follower.ts`: steps a Lab to the server tick, in capped bursts, reporting the beats it passes.
 - `console_view.ts`: the facilitator console's view (clock, phase, per-unit tick, connection,
-  acknowledgement, straggler and verification status), built by the server from the session.
+  acknowledgement, straggler and verification status, the projector's view), built by the
+  server from the session.
+- `projection.ts`: the projector's view. `advance()` brings a unit's replayed Lab to a target
+  tick incrementally (same result as `replay()`, re-replaying only when an upload lands before
+  the Lab's tick); `commonTick()` is the tick every team is compared at; `projection()` builds
+  the filtered `Projection`; `setView()` holds the display rules (the reveal needs a finished
+  session and sticks).
+- `results.ts`: the session's results for export (`ResultsExport`, full metrics, phases, roster
+  and journal per team) and `resultsSummary()`, a Markdown summary.
 
 ## Session server and facilitator console (`server/`)
 
@@ -105,11 +117,18 @@ State and journals go to a JSON file at every tick boundary; a restart comes bac
 same tick. At the finish the server replays every journal and compares digests. The console
 (`src/facilitator.html`, its own Vite build, served at `/`) shows the clock and phase, the
 controls and each team's tick, connection, acknowledgement, straggler and verification status.
-`server/sim_client.ts` provides fake teams for rehearsals and `server/test_integration.ts`.
+It also switches the projector's view, triggers the final reveal, hands out the projector link
+and downloads the results (JSON and a Markdown summary); starting a new session warns that it
+discards everything. The projector (`src/projector.html`, built with `--mode projector`, served
+at `/projector`) holds a read-only token and renders the server's projections.
+`server/sim_client.ts` provides fake teams (and a projector client) for rehearsals and
+`server/test_integration.ts`.
 
 Tests: `tests/engine/test_lockstep.js` (replay equals live play across scenarios × seeds, bursts
-equal single steps, JSON round-trip at several ticks continues to the same digest) and
-`test_session.js`. A full digest of a finished Lab takes under 1 ms (about 27 KB of JSON).
+equal single steps, JSON round-trip at several ticks continues to the same digest),
+`test_session.js` and `test_projection.js` (incremental replay equals full replay, the common
+tick, display rules, the hidden-state filter, the export); `tests/browser/test_projector.py`
+renders every projector view at 1920×1080 and 1366×768. A full digest of a finished Lab takes under 1 ms (about 27 KB of JSON).
 
 ### Engine gaps
 
@@ -144,8 +163,28 @@ Found while building the groundwork; none is fixed yet (the engine and UI are fr
 
 - **Participants** see only their own authorized state.
 - **The shared display** gets observed aggregates only: no latent defects, seed or private
-  policies. The current metrics include latent-derived quality; separate observed reliability from
-  the final true-quality reveal.
+  policies. The engine's `metrics()` mixes latent-derived numbers in (`quality`, `escaped`,
+  `critical` count undetected defects), so `projection.ts` never forwards `metrics()`: it copies
+  the observable fields one by one (delivered value, releases, spending, value per $10k, lead
+  time, incidents, detected and open found defects, rework) and computes **observed
+  reliability** = 100 × (1 − incidents ÷ released), floored at 0. The roster is counts of people
+  by role, agents by stage and function, and running process automations: no allocations,
+  execution methods, review policies or approvers. No seed, journals or digests.
+- **Final reveal:** the hidden metrics (final quality, escaped and critical defects, defects never
+  detected) join the projection only after the facilitator's reveal, which the server accepts
+  only once the session finished; it can't be taken back.
+- **Common tick:** teams are compared at the lowest tick reached by the teams keeping up
+  (stragglers show as catching up, with their own tick), never above the committed clock. The
+  projection is rebuilt at most once a second, and only while a projector is connected.
+- **Checked by** `test_projection.js`: no hidden key anywhere in a projection before the reveal,
+  and changing only undetected defects (severity, an extra one) leaves the projection identical
+  while it changes `metrics()`. The integration test checks every projection streamed during a
+  run.
+- **Remaining leak (engine):** delivered value and incidents are observed outcomes, but an
+  incident is the engine's weekly draw against the latent defects, so incident counts reflect
+  hidden quality probabilistically. That is the game's design (production finds defects), not
+  a filter gap. The weekly `lab.history` snapshots are whole `metrics()` objects, latent fields
+  included; the projection takes only their tick, value and spending.
 - **Identity:** a team alias and a random credential; no personal data needed. Server-side name
   uniqueness is required, since local name suggestions don't guarantee it.
 - **Validation and transport:**
@@ -153,7 +192,9 @@ Found while building the groundwork; none is fixed yet (the engine and UI are fr
   - server-side validation of competency, phase, risk scope, authorization, budget and payload
     limits;
   - origin checks, TLS and rate limits.
-- The read-only display cannot advance the simulation.
+- The read-only display cannot advance the simulation: the projector token gets
+  `not_facilitator` for every message it sends and 401 from every facilitator endpoint. A new
+  projector link (`POST /api/projector`) disconnects the old one.
 
 ## Operations
 
@@ -170,8 +211,8 @@ Found while building the groundwork; none is fixed yet (the engine and UI are fr
 - **Retention:** nothing is kept between sessions. Creating a new session replaces the previous
   one entirely (journals, verification, tokens); a finished session left by an older build is
   deleted at startup. Export results before starting the next session.
-- **Projector views:** built on the facilitator console, reading the same server state (planned,
-  see [08_WORKSHOP.md](08_WORKSHOP.md)).
+- **Projector views:** built on the facilitator console, reading the same server state (see
+  [08_WORKSHOP.md](08_WORKSHOP.md), "Projector and facilitator tools").
 - Still to confirm: asset production.
 
 ## Acceptance targets (unvalidated)

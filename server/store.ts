@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Verification } from '../src/net/console_view.ts';
+import type { Display } from '../src/net/projection.ts';
 import type { Session } from '../src/net/session.ts';
 
 export const STORE_FORMAT = 1;
@@ -20,6 +21,10 @@ export interface Stored {
   /** unitId → SHA-256 of the unit credential. */
   unitHashes: Record<string, string>;
   verification: Record<string, Verification>;
+  /** SHA-256 of the read-only projector token (absent in state files from before it). */
+  projectorHash?: string;
+  /** The projector's view and whether the final reveal happened. */
+  display?: Display;
 }
 
 export function load(file: string): Stored | null {

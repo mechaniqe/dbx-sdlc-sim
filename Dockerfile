@@ -1,6 +1,6 @@
 # Session server for the lockstep clock (server/README.md). Used by fly.toml and render.yaml.
-# Build: the facilitator console (Vite). Runtime: Node runs server/*.ts by type stripping, with
-# the engine and src/net/ modules imported as source; only `ws` is installed.
+# Build: the facilitator console and projector page (Vite). Runtime: Node runs server/*.ts by
+# type stripping, with the engine and src/net/ modules imported as source; only `ws` is installed.
 
 FROM node:24-slim AS build
 WORKDIR /app
@@ -14,7 +14,8 @@ FROM node:24-slim
 ENV NODE_ENV=production \
     PORT=8080 \
     STATE_FILE=/data/session.json \
-    CONSOLE_FILE=/app/dist/facilitator/facilitator.html
+    CONSOLE_FILE=/app/dist/facilitator/facilitator.html \
+    PROJECTOR_FILE=/app/dist/projector/projector.html
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
@@ -22,6 +23,7 @@ COPY VERSION ./
 COPY src ./src
 COPY server ./server
 COPY --from=build /app/dist/facilitator ./dist/facilitator
+COPY --from=build /app/dist/projector ./dist/projector
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8080

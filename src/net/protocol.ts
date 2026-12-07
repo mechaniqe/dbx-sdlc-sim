@@ -22,6 +22,10 @@ export interface PauseInfo {
 
 export type ControlAction = 'start' | 'pause' | 'resume' | 'finish';
 
+/** The projector's views (src/net/projection.ts): the teams' workforce, live performance at the
+ *  common tick, value vs. cost vs. observed quality, and the final reveal of hidden defects. */
+export type ProjectorView = 'ecosystem' | 'live' | 'landscape' | 'reveal';
+
 /** A rejection reason, stable for clients to map to text. */
 export type RejectReason =
   | 'bad_envelope'
@@ -49,6 +53,9 @@ export interface ClientPayloads {
   status: { digest?: string; ack?: boolean };
   /** Facilitator only; the server checks the sender's role. */
   control: { action: ControlAction };
+  /** Facilitator only: switch the projector's view; 'reveal' is the final reveal (finished
+   *  sessions only, and it can't be taken back). */
+  display: { view: ProjectorView };
 }
 
 /** Server → client. */
@@ -112,6 +119,7 @@ const CLIENT_TYPES: readonly string[] = [
   'journal_upload',
   'status',
   'control',
+  'display',
 ] satisfies ClientType[];
 const SERVER_TYPES: readonly string[] = [
   'bootstrap',

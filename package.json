@@ -11,7 +11,7 @@
     "test:engine": "python tools/check.py --engine-only",
     "format": "prettier --write . && ruff format",
     "format:check": "prettier --check . && ruff format --check",
-    "build:facilitator": "vite build --config vite.facilitator.config.js",
+    "build:facilitator": "vite build --config vite.facilitator.config.js && vite build --config vite.facilitator.config.js --mode projector",
     "server": "node server/index.ts",
     "test:server": "node server/test_integration.ts"
   },

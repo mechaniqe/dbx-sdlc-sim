@@ -23,7 +23,27 @@ os.environ['SDLC_BROWSER'] = args.browser
 
 TSC = ROOT / 'node_modules' / 'typescript' / 'bin' / 'tsc'
 
+VITE = ROOT / 'node_modules' / 'vite' / 'bin' / 'vite.js'
 commands = [(ROOT, [sys.executable, 'tools/build.py'])]
+if not args.engine_only:
+    # npm run build:facilitator: the console and the projector page (test_projector.py)
+    for mode in ['production', 'projector']:
+        commands.append(
+            (
+                ROOT,
+                [
+                    'node',
+                    str(VITE),
+                    'build',
+                    '--config',
+                    'vite.facilitator.config.js',
+                    '--mode',
+                    mode,
+                    '--logLevel',
+                    'warn',
+                ],
+            )
+        )
 engine = ROOT / 'tests' / 'engine'
 if not args.browser_only:
     # npm run typecheck

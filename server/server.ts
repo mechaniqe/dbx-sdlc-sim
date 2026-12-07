@@ -7,15 +7,20 @@
    HTTP
      GET  /healthz          liveness (no session data)
      GET  /                 the facilitator console (dist/facilitator/facilitator.html)
-     POST /api/session      create the session → { sessionId, facilitatorToken, seed }
+     GET  /projector        the projector page (dist/projector/projector.html)
+     POST /api/session      create → { sessionId, facilitatorToken, projectorToken, seed }
      GET  /api/session      console view            (Authorization: Bearer <facilitator token>)
      GET  /api/report       verification + metrics  (Authorization: Bearer <facilitator token>)
+     GET  /api/export       results; ?format=md a readable summary        (facilitator token)
+     POST /api/projector    a new projector token; the old one stops working (facilitator token)
+     GET  /api/projection   the projector's filtered view   (projector or facilitator token)
      POST /api/join         a `join` envelope → { credential, bootstrap }   (PREP only)
    WebSocket /ws, credential in the subprotocol list: ['sdlc.1', 'auth.<token>']
      unit:        ← bootstrap (on connect), tick, command_result, error
                   → command, journal_upload, status (ack), control (always refused)
      facilitator: ← console (ConsoleMessage), tick, error
-                  → control */
+                  → control, display (projector view, final reveal)
+     projector:   ← projection (ProjectionMessage), tick, error   (read-only: sends are refused) */
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -31,6 +36,17 @@ import {
 } from '../src/net/console_view.ts';
 import { canonicalJson, digest, hash64, ordered, replay } from '../src/net/journal.ts';
 import {
+  advance,
+  commonTick,
+  initialDisplay,
+  projection,
+  projectionMessage,
+  setView,
+  type Display,
+  type Projection,
+  type Replayed,
+} from '../src/net/projection.ts';
+import {
   envelope,
   isJournalEntry,
   parseClient,
@@ -41,6 +57,7 @@ import {
   type ServerPayloads,
   type ServerType,
 } from '../src/net/protocol.ts';
+import { resultsExport, resultsSummary, type ResultsExport } from '../src/net/results.ts';
 import {
   control,
   createSession,
@@ -83,6 +100,10 @@ export interface ServerOptions {
   adminKey?: string;
   /** The built facilitator page; GET / serves it. */
   consoleFile?: string;
+  /** The built projector page; GET /projector serves it. */
+  projectorFile?: string;
+  /** Least time between two projections pushed to projectors (default 1000 ms). */
+  projectionMs?: number;
   log?: (line: string) => void;
 }
 
@@ -109,7 +130,7 @@ function sessionCode(): string {
   return s;
 }
 
-type Actor = { role: 'facilitator' } | { role: 'unit'; unitId: string };
+type Actor = { role: 'facilitator' } | { role: 'projector' } | { role: 'unit'; unitId: string };
 interface Conn {
   ws: WebSocket;
   actor: Actor;
@@ -160,6 +181,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       );
     }
   }
+  if (st) st.display ??= initialDisplay();
   const unitByHash = new Map<string, string>();
   const index = () => {
     unitByHash.clear();
@@ -200,9 +222,16 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       links: Record<string, UnitLink> = {};
     for (const id of Object.keys(s.units))
       links[id] = { connections: 0, lastSeen: lastSeen[id] ?? null };
-    for (const c of conns) if (c.actor.role === 'unit') links[c.actor.unitId].connections++;
-    return consoleView(s, time, tickMs / 1000, st!.build, links, st!.verification, Date.now());
+    let projectors = 0;
+    for (const c of conns)
+      if (c.actor.role === 'unit') links[c.actor.unitId].connections++;
+      else if (c.actor.role === 'projector') projectors++;
+    return consoleView(s, time, tickMs / 1000, st!.build, links, st!.verification, Date.now(), {
+      display: display(),
+      connections: projectors,
+    });
   };
+  const display = (): Display => (st!.display ??= initialDisplay());
   let consolePending = false;
   /** Coalesces console updates: many changes in one turn send one view. */
   const consoleSoon = () => {
@@ -214,6 +243,51 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       const msg = consoleMessage(view());
       for (const c of conns) if (c.actor.role === 'facilitator') send(c.ws, msg);
     });
+    projectionSoon();
+  };
+
+  // ---- Projection ----------------------------------------------------------------------------
+  // The server's own replays of the uploaded journals, advanced to the common tick as journals
+  // and reports arrive (decisions stream in as `command` messages, so no extra upload is
+  // needed). Rebuilt at most every `projectionMs`, and only while a projector is connected.
+  const projectionMs = opts.projectionMs ?? 1000;
+  const replays = new Map<string, Replayed>();
+  let common = 0,
+    projectionTimer: NodeJS.Timeout | null = null,
+    lastProjection = 0;
+  const project = (): Projection => {
+    const s = st!.session,
+      labs: Record<string, Replayed['lab']> = {};
+    common = commonTick(s, common);
+    for (const [id, u] of Object.entries(s.units)) {
+      const r = advance(
+        replays.get(id) ?? null,
+        opts.config,
+        st!.seed,
+        u.journal,
+        Math.min(common, u.reportedTick),
+      );
+      replays.set(id, r);
+      labs[id] = r.lab;
+    }
+    return projection(s, time, display(), common, labs);
+  };
+  const pushProjection = () => {
+    projectionTimer = null;
+    lastProjection = Date.now();
+    if (!st) return;
+    const projectors = [...conns].filter(c => c.actor.role === 'projector');
+    if (!projectors.length) return;
+    const msg = projectionMessage(project(), st.session.revision);
+    for (const c of projectors) send(c.ws, msg);
+  };
+  /** Trailing throttle: the last change always reaches the projector. */
+  const projectionSoon = () => {
+    if (projectionTimer) return;
+    projectionTimer = setTimeout(
+      pushProjection,
+      Math.max(0, lastProjection + projectionMs - Date.now()),
+    );
   };
   const broadcastTick = () => {
     const s = st!.session,
@@ -268,6 +342,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   // ---- Messages ------------------------------------------------------------------------------
   const onControl = (ws: WebSocket, actor: Actor, action: unknown) => {
     const s = st!.session;
+    if (actor.role === 'projector') return reject(ws, 'not_facilitator');
     if (!['start', 'pause', 'resume', 'finish'].includes(action as string))
       return reject(ws, 'bad_envelope', 'unknown control action');
     const r = control(s, actor, action as ControlAction);
@@ -288,9 +363,22 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       s = st!.session;
     if (m.sessionId !== s.id) return reject(ws, 'unknown_session');
     if (actor.role === 'unit') lastSeen[actor.unitId] = Date.now();
+    if (actor.role === 'projector') return reject(ws, 'not_facilitator', 'read-only');
     switch (m.type) {
       case 'control':
         return onControl(ws, actor, m.payload.action);
+      case 'display': {
+        if (actor.role !== 'facilitator') return reject(ws, 'not_facilitator');
+        const r = setView(display(), m.payload.view, s.state);
+        if (!r.ok) return reject(ws, r.reason);
+        log(`display ${display().view}${display().revealed ? ' (revealed)' : ''}`);
+        s.revision++;
+        persist();
+        consoleSoon();
+        // A view switch shows at once, outside the throttle.
+        if (projectionTimer) clearTimeout(projectionTimer);
+        return pushProjection();
+      }
       case 'join':
         return reject(ws, 'wrong_state', 'join over HTTP: POST /api/join');
     }
@@ -373,6 +461,8 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     return h?.startsWith('Bearer ') ? h.slice(7).trim() : null;
   };
   const isFacilitator = (tok: string | null) => !!tok && !!st && sha256(tok) === st.facilitatorHash;
+  const isProjector = (tok: string | null) =>
+    !!tok && !!st?.projectorHash && sha256(tok) === st.projectorHash;
 
   const readBody = (req: IncomingMessage): Promise<unknown> =>
     new Promise((resolve, reject) => {
@@ -416,7 +506,8 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     if (!Number.isInteger(seed) || seed < 1 || seed > 2 ** 31 - 1)
       throw new HttpError(400, 'seed must be a positive integer');
     stopClock();
-    const facilitatorToken = token();
+    const facilitatorToken = token(),
+      projectorToken = token();
     st = {
       format: STORE_FORMAT,
       build: opts.build,
@@ -426,15 +517,19 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       facilitatorHash: sha256(facilitatorToken),
       unitHashes: {},
       verification: {},
+      projectorHash: sha256(projectorToken),
+      display: initialDisplay(),
     };
     replayed.clear();
+    replays.clear();
+    common = 0;
     for (const k of Object.keys(lastSeen)) delete lastSeen[k];
     index();
     // Sockets of the old session are no longer valid.
     for (const c of conns) c.ws.close(4001, 'session replaced');
     persist();
     log(`created session ${st.session.id} (seed ${seed})`);
-    return { sessionId: st.session.id, facilitatorToken, seed };
+    return { sessionId: st.session.id, facilitatorToken, projectorToken, seed };
   };
 
   const joinHttp = async (req: IncomingMessage) => {
@@ -502,6 +597,34 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     };
   };
 
+  /** Results for download: every unit replayed to its reported tick (full metrics). */
+  const exportResults = (): ResultsExport => {
+    const s = st!.session,
+      labs: Record<string, Replayed['lab']> = {};
+    for (const [id, u] of Object.entries(s.units))
+      labs[id] = replay(opts.config, st!.seed, u.journal, u.reportedTick);
+    return resultsExport({
+      session: s,
+      build: st!.build,
+      seed: st!.seed,
+      createdAt: st!.createdAt,
+      revealed: display().revealed,
+      verification: st!.verification,
+      labs,
+      now: new Date(),
+    });
+  };
+
+  /** A new projector token; projectors holding the old one are disconnected. */
+  const rotateProjector = () => {
+    const projectorToken = token();
+    st!.projectorHash = sha256(projectorToken);
+    for (const c of conns) if (c.actor.role === 'projector') c.ws.close(4003, 'projector replaced');
+    persist();
+    log('projector token reissued');
+    return { projectorToken };
+  };
+
   const corsHeaders = (req: IncomingMessage, res: ServerResponse) => {
     const origin = req.headers.origin;
     if (origin && originOk(req)) {
@@ -523,7 +646,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         return res.end();
       }
       if (req.method === 'GET' && (path === '/' || path === '/facilitator'))
-        return serveConsole(res);
+        return servePage(res, opts.consoleFile, 'Facilitator console');
+      if (req.method === 'GET' && path === '/projector')
+        return servePage(res, opts.projectorFile, 'Projector');
       if (path === '/api/session' && req.method === 'POST')
         return json(res, 201, await createSessionHttp(req));
       if (path === '/api/join' && req.method === 'POST') return json(res, 201, await joinHttp(req));
@@ -537,6 +662,32 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         if (!isFacilitator(bearer(req))) throw new HttpError(401, 'facilitator token required');
         return json(res, 200, reportHttp());
       }
+      if (path === '/api/export' && req.method === 'GET') {
+        if (!st) throw new HttpError(404, 'no session');
+        if (!isFacilitator(bearer(req))) throw new HttpError(401, 'facilitator token required');
+        const x = exportResults(),
+          md = new URL(req.url ?? '/', 'http://x').searchParams.get('format') === 'md',
+          name = `sdlc-session-${x.sessionId}-results.${md ? 'md' : 'json'}`;
+        res.setHeader('content-disposition', `attachment; filename="${name}"`);
+        if (!md) return json(res, 200, x);
+        res.writeHead(200, {
+          'content-type': 'text/markdown; charset=utf-8',
+          'cache-control': 'no-store',
+        });
+        return res.end(resultsSummary(x));
+      }
+      if (path === '/api/projector' && req.method === 'POST') {
+        if (!st) throw new HttpError(404, 'no session');
+        if (!isFacilitator(bearer(req))) throw new HttpError(401, 'facilitator token required');
+        return json(res, 201, rotateProjector());
+      }
+      if (path === '/api/projection' && req.method === 'GET') {
+        if (!st) throw new HttpError(404, 'no session');
+        const tok = bearer(req);
+        if (!isProjector(tok) && !isFacilitator(tok))
+          throw new HttpError(401, 'projector token required');
+        return json(res, 200, projectionMessage(project(), st.session.revision));
+      }
       throw new HttpError(404, 'not found');
     } catch (e) {
       if (e instanceof HttpError) return json(res, e.status, { error: e.message });
@@ -545,10 +696,10 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     }
   });
 
-  const serveConsole = (res: ServerResponse) => {
-    if (!opts.consoleFile || !existsSync(opts.consoleFile)) {
+  const servePage = (res: ServerResponse, file: string | undefined, name: string) => {
+    if (!file || !existsSync(file)) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-      return res.end('Facilitator console not built: run `npm run build:facilitator`.');
+      return res.end(`${name} not built: run \`npm run build:facilitator\`.`);
     }
     res.writeHead(200, {
       'content-type': 'text/html; charset=utf-8',
@@ -558,7 +709,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       'content-security-policy':
         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     });
-    res.end(readFileSync(opts.consoleFile));
+    res.end(readFileSync(file));
   };
 
   // ---- WebSocket -----------------------------------------------------------------------------
@@ -578,6 +729,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     if (!st || !tok) return deny(401, 'Unauthorized');
     let actor: Actor;
     if (isFacilitator(tok)) actor = { role: 'facilitator' };
+    else if (isProjector(tok)) actor = { role: 'projector' };
     else {
       const unitId = unitByHash.get(sha256(tok));
       if (!unitId) return deny(401, 'Unauthorized');
@@ -592,7 +744,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     if (actor.role === 'unit') {
       lastSeen[actor.unitId] = Date.now();
       send(ws, bootstrapFor(actor.unitId)); // the recovery snapshot
-    } else send(ws, consoleMessage(view()));
+    } else if (actor.role === 'projector')
+      send(ws, projectionMessage(project(), st!.session.revision));
+    else send(ws, consoleMessage(view()));
     consoleSoon();
     ws.on('message', (data, isBinary) => {
       const now = Date.now();
@@ -631,6 +785,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     close: async () => {
       stopClock();
       clearInterval(consoleRefresh);
+      if (projectionTimer) clearTimeout(projectionTimer);
       if (dirty) persist();
       if (flushTimer) clearTimeout(flushTimer);
       for (const c of conns) c.ws.terminate();

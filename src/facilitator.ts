@@ -2,12 +2,19 @@
    "Facilitator view"). A separate page with its own build (vite.facilitator.config.js); it
    doesn't import the game. It creates the session, drives the clock (Start/Pause/Resume/Finish)
    and shows each team's tick, connection, acknowledgement and straggler status from the server's
-   `console` messages. The facilitator token stays in this browser's localStorage.
+   `console` messages. It also switches the projector's view, triggers the final reveal, hands
+   out the projector link (a read-only token, in the link's fragment) and downloads the results
+   before a new session discards them. The tokens stay in this browser's localStorage.
 
    Served by the session server at `/`. From another origin (e.g. the Vite dev server), pass the
    server as `?server=http://localhost:8080` and list this page's origin in ALLOWED_ORIGINS. */
 import type { ConsoleMessage, ConsoleView, UnitView } from './net/console_view.ts';
-import { envelope, type ControlAction, type ServerMessage } from './net/protocol.ts';
+import {
+  envelope,
+  type ControlAction,
+  type ProjectorView,
+  type ServerMessage,
+} from './net/protocol.ts';
 
 const SUBPROTOCOL = 'sdlc.1',
   AUTH_PREFIX = 'auth.',
@@ -20,6 +27,8 @@ interface Saved {
   server: string;
   sessionId: string;
   token: string;
+  /** The read-only projector token (only its hash is on the server). */
+  projectorToken?: string;
 }
 function loadSaved(): Saved | null {
   try {
@@ -42,7 +51,9 @@ let saved = loadSaved(),
   ws: WebSocket | null = null,
   view: ConsoleView | null = null,
   retry = 0,
-  retryTimer: number | undefined;
+  retryTimer: number | undefined,
+  /** The session revision last exported (downloads warn-free replacement only up to it). */
+  exported: { sessionId: string; revision: number } | null = null;
 
 function showError(text: string): void {
   $('error').textContent = text;
@@ -51,12 +62,16 @@ function showError(text: string): void {
 // ---- Session creation ------------------------------------------------------------------------
 $('create').addEventListener('submit', async e => {
   e.preventDefault();
-  if (
-    view &&
-    view.state !== 'FINISHED' &&
-    !confirm(`Replace session ${view.sessionId}? Its teams will be disconnected.`)
-  )
-    return;
+  if (view) {
+    const unsaved =
+      !exported || exported.sessionId !== view.sessionId || exported.revision < view.revision;
+    const text =
+      `Start a new session? This discards session ${view.sessionId} and everything in it: ` +
+      `teams, decisions and results. Nothing is kept` +
+      (view.state !== 'FINISHED' ? ', and its teams are disconnected now.' : '.') +
+      (unsaved ? '\n\nIts results have not been downloaded since the last change.' : '');
+    if (!confirm(text)) return;
+  }
   const seed = $<HTMLInputElement>('seed').value.trim(),
     key = $<HTMLInputElement>('key').value;
   const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -70,11 +85,18 @@ $('create').addEventListener('submit', async e => {
     const body = (await res.json()) as {
       sessionId?: string;
       facilitatorToken?: string;
+      projectorToken?: string;
       error?: string;
     };
     if (!res.ok || !body.sessionId || !body.facilitatorToken)
       return showError(body.error ?? `HTTP ${res.status}`);
-    saved = { server: serverUrl, sessionId: body.sessionId, token: body.facilitatorToken };
+    saved = {
+      server: serverUrl,
+      sessionId: body.sessionId,
+      token: body.facilitatorToken,
+      projectorToken: body.projectorToken,
+    };
+    exported = null;
     storeSaved(saved);
     showError('');
     connect();
@@ -94,6 +116,87 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-control]'))
       JSON.stringify(envelope('control', view.sessionId, view.revision, view.tick, { action })),
     );
   });
+
+// ---- Projector -------------------------------------------------------------------------------
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-view]'))
+  b.addEventListener('click', () => {
+    const v = b.dataset.view as ProjectorView;
+    if (!view || !ws || ws.readyState !== WebSocket.OPEN) return;
+    if (
+      v === 'reveal' &&
+      !view.projector.display.revealed &&
+      !confirm(
+        'Show the final reveal? The projector then shows the simulated hidden defects and final ' +
+          'quality of every team. This cannot be taken back.',
+      )
+    )
+      return;
+    ws.send(
+      JSON.stringify(envelope('display', view.sessionId, view.revision, view.tick, { view: v })),
+    );
+  });
+
+/** The projector page: `/projector` on the server, `projector.html` next to a dev console. */
+function projectorUrl(token: string): string {
+  const u = new URL(
+    location.pathname.endsWith('.html') ? 'projector.html' : '/projector',
+    location.href,
+  );
+  u.search = location.search;
+  u.hash = 'token=' + encodeURIComponent(token);
+  return u.href;
+}
+
+$('projector-new').addEventListener('click', async () => {
+  if (!saved) return;
+  if (
+    saved.projectorToken &&
+    !confirm('Make a new projector link? A projector open with the old link stops updating.')
+  )
+    return;
+  try {
+    const res = await fetch(serverUrl + '/api/projector', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + saved.token },
+    });
+    const body = (await res.json()) as { projectorToken?: string; error?: string };
+    if (!res.ok || !body.projectorToken) return showError(body.error ?? `HTTP ${res.status}`);
+    saved = { ...saved, projectorToken: body.projectorToken };
+    storeSaved(saved);
+    render();
+  } catch (err) {
+    showError(`Cannot reach the server: ${(err as Error).message}`);
+  }
+});
+
+// ---- Results export ----------------------------------------------------------------------------
+async function download(format: 'json' | 'md'): Promise<void> {
+  if (!saved || !view) return;
+  const revision = view.revision,
+    sessionId = view.sessionId;
+  try {
+    const res = await fetch(serverUrl + '/api/export' + (format === 'md' ? '?format=md' : ''), {
+      headers: { authorization: 'Bearer ' + saved.token },
+    });
+    if (!res.ok) return showError(`Export failed: HTTP ${res.status}`);
+    const blob = await res.blob(),
+      a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `sdlc-session-${sessionId}-results.${format}`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    exported = { sessionId, revision };
+    $('export-status').textContent =
+      `Downloaded at ${new Date().toLocaleTimeString()}` +
+      (view.state === 'FINISHED' ? '.' : ' (session not finished yet).');
+  } catch (err) {
+    showError(`Cannot reach the server: ${(err as Error).message}`);
+  }
+}
+$('export-json').addEventListener('click', () => void download('json'));
+$('export-md').addEventListener('click', () => void download('md'));
 
 // ---- Connection ------------------------------------------------------------------------------
 function connect(): void {
@@ -158,8 +261,9 @@ const PAUSE_TEXT = {
 function render(): void {
   $('live').hidden = !view;
   $('units-panel').hidden = !view;
-  $('create-btn').textContent =
-    view && view.state !== 'FINISHED' ? 'Replace session' : 'Create session';
+  $('projector-panel').hidden = !view;
+  $('results-panel').hidden = !view;
+  $('create-btn').textContent = view ? 'New session' : 'Create session';
   $('footer').textContent = view
     ? `Server ${serverUrl} · build ${view.build}`
     : `Server ${serverUrl}`;
@@ -198,6 +302,39 @@ function render(): void {
   const body = $('units');
   body.replaceChildren(...v.units.map(unitRow));
   $('no-units').hidden = v.units.length > 0;
+  renderProjector(v);
+}
+
+const VIEW_NAMES: Record<ProjectorView, string> = {
+  ecosystem: 'Ecosystem',
+  live: 'Live performance',
+  landscape: 'Landscape',
+  reveal: 'Final reveal',
+};
+
+function renderProjector(v: ConsoleView): void {
+  const d = v.projector.display,
+    n = v.projector.connections;
+  $('projector-conn').textContent = n
+    ? `· ● showing ${VIEW_NAMES[d.view]}${n > 1 ? ` on ${n} screens` : ''}`
+    : '· not connected';
+  $('projector-conn').className = n ? 'ok' : 'muted';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+    const name = b.dataset.view as ProjectorView;
+    b.classList.toggle('current', name === d.view);
+    b.setAttribute('aria-pressed', String(name === d.view));
+    if (name === 'reveal') b.disabled = v.state !== 'FINISHED';
+  }
+  const link = $<HTMLAnchorElement>('projector-link');
+  link.hidden = !saved?.projectorToken;
+  if (saved?.projectorToken) link.href = projectorUrl(saved.projectorToken);
+  $('projector-note').textContent = !saved?.projectorToken
+    ? 'This browser has no projector link for this session: make a new one.'
+    : d.revealed
+      ? 'The final reveal is shown: hidden defects are visible on the projector.'
+      : v.state === 'FINISHED'
+        ? 'The session has finished: the final reveal is available.'
+        : 'The projector shows observed numbers only; the final reveal opens once the session finishes.';
 }
 
 function cell(text: string, cls = ''): HTMLTableCellElement {

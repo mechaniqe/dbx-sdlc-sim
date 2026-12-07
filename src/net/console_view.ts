@@ -6,6 +6,7 @@
 import type { BalanceConfig } from '../types.ts';
 import type { PauseInfo, SessionStateName } from './protocol.ts';
 import { PROTOCOL_VERSION } from './protocol.ts';
+import type { Display } from './projection.ts';
 import type { Session } from './session.ts';
 import { pendingAcks, stragglers } from './session.ts';
 
@@ -47,6 +48,13 @@ export interface UnitView {
   verification: Verification | null;
 }
 
+/** The projector as the console sees it. */
+export interface ProjectorStatus {
+  display: Display;
+  /** Open projector sockets. */
+  connections: number;
+}
+
 export interface ConsoleView {
   sessionId: string;
   build: string;
@@ -64,6 +72,7 @@ export interface ConsoleView {
   pendingAcks: string[];
   /** Aliases more than `slack` ticks behind. */
   stragglers: string[];
+  projector: ProjectorStatus;
 }
 
 /** Server → facilitator, alongside the protocol's server messages. */
@@ -95,6 +104,10 @@ export function consoleView(
   links: Record<string, UnitLink>,
   verification: Record<string, Verification>,
   now: number,
+  projector: ProjectorStatus = {
+    display: { view: 'ecosystem', revealed: false },
+    connections: 0,
+  },
 ): ConsoleView {
   const pending = new Set(pendingAcks(s)),
     // While paused every unit should reach the pause tick, so no slack then.
@@ -131,6 +144,7 @@ export function consoleView(
     units,
     pendingAcks: [...pending].map(alias),
     stragglers: [...late].map(alias),
+    projector,
   };
 }
 
