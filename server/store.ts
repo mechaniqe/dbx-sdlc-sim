@@ -1,7 +1,7 @@
 /* Persistence for the session server: the whole server state as one JSON file, written
    atomically (temp file + rename) at every tick boundary and after every accepted change. A
    restart reads it back; a session that was running comes back PAUSED at the same tick. */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Verification } from '../src/net/console_view.ts';
 import type { Session } from '../src/net/session.ts';
@@ -41,9 +41,7 @@ export function save(file: string, state: Stored): void {
   }
 }
 
-/** Moves an old state file aside (a finished session from another build). */
-export function archive(file: string, tag: string): string {
-  const to = `${file}.${tag}.${Date.now()}.json`;
-  renameSync(file, to);
-  return to;
+/** Deletes a state file. Nothing is retained between sessions (docs/07_MULTIPLAYER.md). */
+export function discard(file: string): void {
+  rmSync(file, { force: true });
 }

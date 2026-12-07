@@ -56,7 +56,7 @@ organization policy, not yet played by people. Check in the v0.13 physical playt
 | P0 | Session/join/command protocol and persistence | Validated scoped commands, idempotency, reconnect, crash recovery |
 | P0 | Participant projections and responsive web | Real iOS/Android and laptop; no leaked latent state or hidden controls |
 | P0 | Facilitator and projector views | Common-tick summaries, milestones, final reveal; legible at full HD |
-| P0 | Security, load and venue rehearsal | 60 participants target, 100 load test; operator recovery and offline fallback |
+| P0 | Security, load and venue rehearsal | 6–7 team laptops per session, load test at 16 units; operator recovery and offline fallback |
 | P1 | Toolchain migration to Vite + TypeScript, in stages: (1) Vite with plain-JS ES modules, inline `onclick` strings replaced by event delegation, an explicit debug surface for the browser tests, single-file offline build (done in v0.10.12); (2) TypeScript for the engine and models: strict, erasable syntax only so Node runs the `.ts` directly, typed domain, config checked against the types (done in v0.10.13); (3) TypeScript for the UI: every module strict, the DOM-free engine checked separately (done in v0.10.14) | Each stage leaves `node tools/fingerprint.js` unchanged, matches the visual baselines (`test_visual.py`) and passes the full check; the build stays one offline HTML file |
 | P1 | Production art and motion | Isometric office, agent modules, accessible fallback, legible state. Optional 3D art only after functional parity |
 | P1 | Process extensions | Policy editor, active decommissioning, independent automated runtime queues: only after balance testing |

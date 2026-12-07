@@ -50,7 +50,7 @@ import {
   submitCommand,
   type Session,
 } from '../src/net/session.ts';
-import { archive, load, save, STORE_FORMAT, type Stored } from './store.ts';
+import { discard, load, save, STORE_FORMAT, type Stored } from './store.ts';
 
 export const SUBPROTOCOL = 'sdlc.1';
 export const AUTH_PREFIX = 'auth.';
@@ -142,9 +142,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           `${opts.stateFile} holds an unfinished session from build ${old.build}, this is ` +
             `${opts.build}. Run that build to finish it, or move the file away.`,
         );
-      log(
-        `archived finished session ${old.session.id}: ${archive(opts.stateFile, old.build.replace(/[^\w.-]/g, '_'))}`,
-      );
+      // Nothing is kept between sessions: a finished one from another build is discarded.
+      discard(opts.stateFile);
+      log(`discarded finished session ${old.session.id} from build ${old.build}`);
     } else if (old) {
       st = old;
       const s = st.session;

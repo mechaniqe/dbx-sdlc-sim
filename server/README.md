@@ -91,7 +91,8 @@ tokens) is written atomically at every tick boundary and after every join, contr
 status reports are written within 0.5 s. A restart restores it; a session that was RUNNING comes
 back PAUSED at its committed tick (`reason: facilitator`) and the facilitator resumes it. Tokens
 stay valid across restarts. A state file from another build is refused if its session is
-unfinished (run the matching build, or move the file) and archived if finished.
+unfinished (run the matching build, or move the file) and deleted if finished.
+Creating a new session replaces the previous one entirely: nothing is retained between sessions.
 
 **Limits.** Origin check on HTTP and the WebSocket upgrade (requests without `Origin`, i.e. not
 from a browser, pass; they still need a credential). HTTP bodies ≤ 16 KB, WebSocket messages ≤

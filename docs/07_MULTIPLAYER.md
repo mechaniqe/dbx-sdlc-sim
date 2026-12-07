@@ -166,13 +166,17 @@ Found while building the groundwork; none is fixed yet (the engine and UI are fr
 - Use immutable builds, backups and rollback between sessions: deploy only between workshops (a
   new build refuses an unfinished session of the previous one). Keep the standalone build as an
   offline fallback.
-- Still to confirm:
-  - asset production;
-  - privacy and retention policy.
+- **Scale:** one session of 6–7 team laptops at a time (the server caps a session at 16 units).
+- **Retention:** nothing is kept between sessions. Creating a new session replaces the previous
+  one entirely (journals, verification, tokens); a finished session left by an older build is
+  deleted at startup. Export results before starting the next session.
+- **Projector views:** built on the facilitator console, reading the same server state (planned,
+  see [08_WORKSHOP.md](08_WORKSHOP.md)).
+- Still to confirm: asset production.
 
-## Acceptance targets (from the original TDD; unvalidated)
+## Acceptance targets (unvalidated)
 
-- 60 simultaneous participants; load test at 100.
+- 6–7 team laptops per session; load test at 16 units (the server's cap).
 - p95 tick + commit under 500 ms.
 - Reconnect within 5 s of network restoration.
 - Verified token scope, cross-unit isolation, deterministic replay and hidden-state filtering.
