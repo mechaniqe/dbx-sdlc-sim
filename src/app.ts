@@ -121,11 +121,46 @@ function note(s: string) {
   }, 6000);
 }
 let captured: { html: string } | null = null;
-export function show(html: string): void {
+// What × and Esc do while this dialog shows (forms: the same as their Cancel button).
+let dismissAction: (() => void) | null = null;
+export function onDismiss(fn: () => void): void {
+  dismissAction = fn;
+}
+// × and Esc close every dialog but an announcement (it waits for its Continue button).
+function dismiss() {
+  if (dialog.classList.contains('locked')) return;
+  if (dismissAction) dismissAction();
+  else dialog.close();
+}
+// A click outside closes an information dialog, but never a form: a stray click on a shared
+// laptop must not lose someone's choices.
+function bindDismiss() {
+  $('close').onclick = dismiss;
+  dialog.addEventListener('cancel', e => {
+    e.preventDefault();
+    dismiss();
+  });
+  let downOutside = false;
+  const outside = (e: MouseEvent) => {
+    const r = dialog.getBoundingClientRect();
+    return (
+      e.target === dialog &&
+      (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+    );
+  };
+  dialog.addEventListener('pointerdown', e => (downOutside = outside(e)));
+  dialog.addEventListener('click', e => {
+    if (!downOutside || !outside(e)) return;
+    if (!dialog.querySelector('input, select, textarea')) dismiss();
+  });
+}
+export function show(html: string, opts: { locked?: boolean } = {}): void {
   if (captured) {
     captured.html = html;
     return;
   }
+  dismissAction = null;
+  dialog.classList.toggle('locked', !!opts.locked);
   $('employeeFooter')?.remove();
   dialog.classList.remove('employee-editor');
   let old = $('confirmHire');
@@ -215,6 +250,7 @@ function announce() {
       .join(
         '',
       )}<p>Operations are paused for configuration. Resume when ready.</p><button class="primary full" id="ack">Continue to team</button>`,
+    { locked: true },
   );
   $('ack').onclick = () => {
     dialog.close();
@@ -778,7 +814,8 @@ export function configureWorker(
   footer.id = 'employeeFooter';
   footer.innerHTML =
     '<button id="cancelEmployee">Cancel</button><button class="primary" id="saveEmployee">Save changes</button>';
-  dialog.insertBefore(footer, $('close'));
+  dialog.append(footer);
+  onDismiss(() => returnToWorker(id));
   const body = $('employeeBody');
   function draw() {
     document.querySelectorAll<HTMLElement>('[data-editor-tab]').forEach(b => {
@@ -983,7 +1020,7 @@ export function exportRun() {
 }
 function bindControls() {
   $('join').onclick = init;
-  $('close').onclick = () => dialog.close();
+  bindDismiss();
   $('settings').onclick = () => $('tools').classList.toggle('hidden');
   $('new').onclick = () => restartDialog(false);
   $('restart').onclick = () => restartDialog(true);

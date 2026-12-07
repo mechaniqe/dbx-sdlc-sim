@@ -17,6 +17,7 @@ import {
   lab,
   money,
   name,
+  onDismiss,
   returnToWorker,
   roles,
   show,
@@ -215,7 +216,8 @@ export function configureAgent(id: string, tab = 'style'): void {
   footer.id = 'employeeFooter';
   footer.innerHTML =
     '<button id="cancelAgent">Cancel</button><button class="primary" id="saveAgent">Save changes</button>';
-  dialog.insertBefore(footer, $('close'));
+  dialog.append(footer);
+  onDismiss(() => returnToWorker(id));
   const body = $('agentBody');
   function draw() {
     document.querySelectorAll<HTMLElement>('[data-agent-tab]').forEach(b => {

@@ -23,7 +23,7 @@ with sync_playwright() as p:
         page.locator('#settings').click()
         page.locator('#advance').click()
         if page.locator('dialog').is_visible():
-            page.click('#close')
+            page.click('#ack' if page.locator('#ack').is_visible() else '#close')
         if page.locator('#tools').is_visible():
             page.click('#settings')
         page.locator('[data-tab=office]').click()

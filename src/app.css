@@ -464,11 +464,6 @@ dialog p {
 dialog .eyebrow {
   font-size: 10px;
 }
-dialog #close {
-  background: transparent;
-  border: 0;
-  color: #aebfd0;
-}
 button.rolecard {
   display: grid;
   grid-template-columns: 42px 1fr 20px;
@@ -615,10 +610,6 @@ dialog:has(#confirmHire) #error:empty {
 }
 dialog:has(#confirmHire) #confirmHire {
   margin-top: 10px;
-}
-dialog:has(#confirmHire) #close {
-  min-height: 32px;
-  padding: 5px;
 }
 .duty {
   padding: 7px 0;

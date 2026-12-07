@@ -6,6 +6,20 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.17: Closing dialogs
+
+Playtest item 12. UI only; engine, config and scenarios unchanged (fingerprint `f265ab5d…`).
+
+- **× in the corner:** every dialog closes from a × in its top-right corner instead of a Close
+  button at the bottom, which also frees the strip the pinned Close button took.
+- **Esc and click outside:** Esc closes any dialog but an announcement. A click outside closes
+  information dialogs; in a form (any dialog with an input) it does nothing, so a stray click on a
+  shared laptop can't lose choices. In the employee and agent editors × and Esc act as Cancel
+  (back to the inspector).
+- **Announcements:** no ×; only **Continue to team** closes them.
+- **Tests:** new `test_dialog_close.py`; `test_visual.py` and `test_competency_ui.py` close
+  announcements with Continue. Baselines updated for the 16 dialog screens per browser.
+
 ## v0.10.16: Laptop-only layout
 
 The workshop moved to six or seven teams, each sharing one organizer-provided laptop, so the phone

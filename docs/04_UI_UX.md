@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.16, plus approved requirements and future production
+Describes the interface of build v0.10.17, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -179,9 +179,17 @@ authorization belong in Team. An organization-wide verification policy editor is
 
 ## Dialogs
 
-- Up to 760 CSS px wide. The content scrolls inside the dialog while Close (or the editor's
-  Cancel/Save footer) stays in view; a shadow at the top or bottom edge shows there is more to
-  scroll. A main action that ends the content (Activate, Confirm, …) stays pinned at the bottom.
+- Up to 760 CSS px wide. The content scrolls inside the dialog while the editor's Cancel/Save
+  footer stays in view; a shadow at the top or bottom edge shows there is more to scroll. A main
+  action that ends the content (Activate, Confirm, …) stays pinned at the bottom.
+- **Closing:** a × in the top-right corner. There is no Close button at the bottom.
+  - **Information dialogs** (details, reports, confirmations): ×, Esc or a click outside closes
+    them.
+  - **Forms** (any dialog with an input: hiring, employee and agent editors, agent activation): ×
+    or Esc acts as Cancel; a click outside does nothing, so a stray click on a shared laptop never
+    loses choices.
+  - **Phase announcements:** no ×; Esc and a click outside do nothing. Only **Continue to team**
+    closes them.
 - The employee editor's working-style choices (execution, reviewer, review method) sit side by
   side.
 

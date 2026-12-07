@@ -81,7 +81,8 @@ def shot(page, name, full_page=True):
 def dialog_shot(page, name):
     assert page.locator('dialog[open]').count(), name
     shot(page, name, full_page=False)
-    page.click('#close')
+    # An announcement has no ×; only its Continue button closes it.
+    page.click('#ack' if page.locator('#ack').is_visible() else '#close')
 
 
 def tool(page, button):
