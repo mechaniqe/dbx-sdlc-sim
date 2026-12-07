@@ -4,7 +4,27 @@
 keeps the original v1.0 TDD's architecture proposal, updated for the current engine. That TDD is
 not in this repository; its old engine command mapping and baseline version are superseded.
 
-## Architecture
+## First stage: facilitator clock (lockstep)
+
+The first goal is to keep every team at the same point in the session. Teams that forget to press
+Play, or resume late, must not drift apart. A shared clock is enough for that. Full server
+authority (below) comes later, only if participants join on their own devices.
+
+- **Clock:** the server owns the tick. Each laptop runs its own `Lab` and calls `step()` once per
+  tick the server sends. Synced sessions have no local Run/Pause or speed control.
+- **Commands:** decisions still go through `lab.command(...)` on the laptop and apply at the next
+  tick boundary. Each laptop uploads its journal of `{ tick, commandId, command }`.
+- **Catch-up:** a laptop behind the server (sleep, reconnect) steps quickly up to the server's
+  tick. The seeded engine makes the result identical to an uninterrupted run.
+- **Pauses:** the day-2 process beat (tick `hours_per_day`) and the milestone announcements (ticks
+  120 and 240) are global pauses. Teams can still make their choice or press Done, which shows as
+  acknowledged on the facilitator screen. Only the facilitator resumes, for everyone at once.
+- **Facilitator view:** every unit's reported tick, connection and acknowledgement state, so
+  stragglers are visible before resuming.
+- **Results:** the server replays each journal (config, scenario, seed) to verify the reported
+  metrics and to produce the final report.
+
+## Full server authority (later)
 
 - **Engine:** wrap the pinned current engine as a server-authoritative unit service. There is one
   `Lab` per delivery unit, all with the same immutable config and shared seed.
@@ -24,7 +44,7 @@ not in this repository; its old engine command mapping and baseline version are 
 | PREP | Join with an alias and get a unique unit credential; configure the team; mark ready |
 | RUNNING | The facilitator starts global ticks; accepted commands apply at tick boundaries |
 | PAUSED | No simulated work and no recurring charges; resume from the committed tick |
-| Milestones | At ticks 120 and 240: prompt the facilitator, unlock capabilities |
+| Milestones | Day 2 (process beat) and ticks 120 and 240: pause globally, unlock capabilities, collect team acknowledgements; only the facilitator resumes |
 | FINISHED | Deadline or explicit early finish; label the report incomplete if applicable |
 
 The active roster locks at launch. Late joins are observer-only (proposed; the config already
@@ -53,6 +73,53 @@ Versioned envelope: `{ v, type, sessionId, revision, tick, payload }`.
   features and defects.
 
 Exact wire schemas, the persistence adapter and hosting remain implementation decisions.
+
+## Lockstep groundwork (`src/net/`)
+
+Pure, browser-free modules for the facilitator clock, checked by `tsconfig.engine.json` and not
+yet used by the game:
+
+- `journal.ts`: journal entry `{ tick, commandId, command }` (`tick` is `lab.tick` when the
+  decision was made); `replay(config, seed, journal, target)` rebuilds a unit's Lab; `digest(lab)`
+  hashes its state (canonical JSON, config excluded); `serialize`/`restore` round-trip it.
+- `protocol.ts`: the versioned envelope and message payloads (join/bootstrap, tick, command,
+  journal upload, command result, status report with acknowledgement, facilitator control).
+- `session.ts`: PREP → RUNNING ⇄ PAUSED → FINISHED; ticks only while running; auto-pause at
+  `hours_per_day` and the two unlock ticks; per-unit acknowledgements; facilitator-only resume;
+  `commandId` dedupe; stragglers by last reported tick.
+- `follower.ts`: steps a Lab to the server tick, in capped bursts, reporting the beats it passes.
+
+Tests: `tests/engine/test_lockstep.js` (replay equals live play across scenarios × seeds, bursts
+equal single steps, JSON round-trip at several ticks continues to the same digest) and
+`test_session.js`. A full digest of a finished Lab takes under 1 ms (about 27 KB of JSON).
+
+### Engine gaps
+
+Found while building the groundwork; none is fixed yet (the engine and UI are frozen for v0.11):
+
+- **Snapshot/restore isn't an engine API.** `journal.ts` restores by assigning parsed JSON to a
+  bare `Lab` instance, which works only because every field is `declare`d and set in the
+  constructor. It round-trips today (tested at ticks 0, 8, 41, 130 and 300), but a class field
+  initializer, a `Map`/`Set` or a non-JSON number in Lab state would silently break it. Give
+  `Lab` its own `toJSON()`/`Lab.restore(config, json)` and keep the round-trip test.
+- **`hire()` copies every command field into the worker.** A hired worker keeps `op: 'hire'`, and
+  a scripted hire also keeps `tick`, so the same team reached through `scenario.commands` and
+  through live `lab.command()` digests differently (behavior is identical). `hire()` should pick
+  the `WorkerSpec` fields.
+- **Commands at the deadline.** `Lab.command()` accepts most commands at tick 480 (only
+  `queue_process` checks the deadline); the UI blocks them with `end()`. The session rejects
+  journal entries at or after the deadline; the engine should too.
+- **Beat ticks live in two places.** `app.ts` `advance()` hard-codes the beats (process beat and
+  unlock ticks); `session.ts` `beatsFrom()` and `follower.ts` `beatTicks()` derive the same list
+  from config. Move it to one shared helper (or a config list) when `app.ts` is next open.
+- **No build or config identity.** `bootstrap` carries a `build` string, but nothing identifies
+  the engine + config pair yet; use `VERSION` plus `hash64(canonicalJson(config))`.
+- **Hooking `app.ts` to the follower (after v0.11 lands).** Replace the `setInterval` →
+  `advance(1)` loop with `follow(lab, serverTick)` on each `tick` message; create the Lab from
+  `EMPTY_SCENARIO` with the session seed; give every `lab.command()` in `actAll()` and the launch
+  hires a `commandId` and upload it as a journal entry (rejected ones too: a rejection is logged
+  state); turn the beat dialogs' "continue" into an acknowledgement, with resume left to the
+  facilitator; on reload, `replay()` the bootstrap journal, then follow.
 
 ## Projections and security
 
