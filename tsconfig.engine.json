@@ -18,6 +18,7 @@
     "src/net/journal.ts",
     "src/net/protocol.ts",
     "src/net/session.ts",
-    "src/net/follower.ts"
+    "src/net/follower.ts",
+    "src/net/console_view.ts"
   ]
 }

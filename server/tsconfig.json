@@ -1,0 +1,10 @@
+{
+  // The session server, its test client and integration test, as Node runs them (type
+  // stripping): Node types, no DOM. The src/ modules they import are checked again here.
+  "extends": "../tsconfig.engine.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "files": [],
+  "include": ["./**/*.ts"]
+}

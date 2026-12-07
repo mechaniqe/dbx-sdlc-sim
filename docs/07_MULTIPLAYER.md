@@ -1,7 +1,9 @@
 # Multiplayer Architecture (proposed)
 
-**Status: planned, not implemented.** Build v0.11.0 is standalone single-player. This document
-keeps the original v1.0 TDD's architecture proposal, updated for the current engine. That TDD is
+**Status: lockstep server built, game not hooked up.** Build v0.11.0 is standalone
+single-player. The first stage's session server and facilitator console exist (`server/`, see
+[server/README.md](../server/README.md)); the game doesn't follow the server clock yet. This
+document keeps the original v1.0 TDD's architecture proposal, updated for the current engine. That TDD is
 not in this repository; its old engine command mapping and baseline version are superseded.
 
 ## First stage: facilitator clock (lockstep)
@@ -72,7 +74,8 @@ Versioned envelope: `{ v, type, sessionId, revision, tick, payload }`.
 - Test round-trip serialization of process, knowledge and approval state, as well as workers,
   features and defects.
 
-Exact wire schemas, the persistence adapter and hosting remain implementation decisions.
+The lockstep stage's wire schemas are `src/net/protocol.ts`; transport and persistence are in
+`server/` (below). Full server authority would revisit both.
 
 ## Lockstep groundwork (`src/net/`)
 
@@ -88,6 +91,21 @@ yet used by the game:
   `hours_per_day` and the two unlock ticks; per-unit acknowledgements; facilitator-only resume;
   `commandId` dedupe; stragglers by last reported tick.
 - `follower.ts`: steps a Lab to the server tick, in capped bursts, reporting the beats it passes.
+- `console_view.ts`: the facilitator console's view (clock, phase, per-unit tick, connection,
+  acknowledgement, straggler and verification status), built by the server from the session.
+
+## Session server and facilitator console (`server/`)
+
+A plain Node server (type stripping, `ws`) around `session.ts`; details in
+[server/README.md](../server/README.md). One in-memory session, created from the facilitator
+console; teams join over HTTP in PREP (unique alias, random credential) and then use a
+WebSocket (`bootstrap` on connect, `tick`, `command_result`; `command`, `journal_upload`,
+`status` with acknowledgement). The tick timer runs only while RUNNING, at `seconds_per_tick`.
+State and journals go to a JSON file at every tick boundary; a restart comes back PAUSED at the
+same tick. At the finish the server replays every journal and compares digests. The console
+(`src/facilitator.html`, its own Vite build, served at `/`) shows the clock and phase, the
+controls and each team's tick, connection, acknowledgement, straggler and verification status.
+`server/sim_client.ts` provides fake teams for rehearsals and `server/test_integration.ts`.
 
 Tests: `tests/engine/test_lockstep.js` (replay equals live play across scenarios × seeds, bursts
 equal single steps, JSON round-trip at several ticks continues to the same digest) and
@@ -112,8 +130,9 @@ Found while building the groundwork; none is fixed yet (the engine and UI are fr
 - **Beat ticks live in two places.** `app.ts` `advance()` hard-codes the beats (process beat and
   unlock ticks); `session.ts` `beatsFrom()` and `follower.ts` `beatTicks()` derive the same list
   from config. Move it to one shared helper (or a config list) when `app.ts` is next open.
-- **No build or config identity.** `bootstrap` carries a `build` string, but nothing identifies
-  the engine + config pair yet; use `VERSION` plus `hash64(canonicalJson(config))`.
+- **Build identity on the client.** The server sends `build` = `VERSION` +
+  `hash64(canonicalJson(config))` (`server/server.ts` `buildId`) in `bootstrap`; the game must
+  compute the same and refuse a mismatch once it is hooked up.
 - **Hooking `app.ts` to the follower (after v0.11 lands).** Replace the `setInterval` →
   `advance(1)` loop with `follow(lab, serverTick)` on each `tick` message; create the Lab from
   `EMPTY_SCENARIO` with the session seed; give every `lab.command()` in `actAll()` and the launch
@@ -138,11 +157,16 @@ Found while building the groundwork; none is fixed yet (the engine and UI are fr
 
 ## Operations
 
-- Use immutable builds, backups and rollback between sessions. Keep the standalone build as an
+- **Hosting:** a plain Node server (Node ≥ 22.18, `server/index.ts`) on Fly.io or Render, one
+  instance with a persistent volume (`Dockerfile`, `fly.toml`, `render.yaml`; health check
+  `/healthz`, port from `PORT`). The platform terminates TLS. Static pages (the game) can be
+  served anywhere; list their origin in `ALLOWED_ORIGINS`.
+- **Persistence:** one JSON state file on the volume, written atomically at every tick boundary
+  and after every accepted change. Tokens are stored only as hashes.
+- Use immutable builds, backups and rollback between sessions: deploy only between workshops (a
+  new build refuses an unfinished session of the previous one). Keep the standalone build as an
   offline fallback.
 - Still to confirm:
-  - hosting;
-  - persistence technology;
   - asset production;
   - privacy and retention policy.
 
