@@ -1,4 +1,4 @@
-from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_day_two
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         page.locator('[data-duty=dev]').uncheck()
         page.click('#cancelEmployee')
         assert page.evaluate('__sdlc.worker(__sdlc.slots[0]).allocations.dev===1')
-        past_day_two(page)
+        past_process_announcement(page)
         page.evaluate('__sdlc.advance(120)')
         page.click('#ack')
         page.evaluate('__sdlc.inspect(__sdlc.slots[0])')

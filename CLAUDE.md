@@ -92,10 +92,10 @@ its imports, inlining everything; output is not minified. Consequences:
 
 ## Status
 
-v0.11.0: organization-wide execution/review policies with per-worker overrides (the v0.11
-milestone's policy half). Earlier: toolchain migration (Vite, TypeScript), engine housekeeping,
-workshop-laptop/Safari tests and human playtests (feedback in v0.10.15–v0.10.19). Next: the rest
-of release validation (interaction regression, projector, accessibility; docs/09_ROADMAP.md), then
-v0.12.
+v0.11.1: automated interaction regression (`test_regression.py`); Process announcement moved to
+week 2. v0.11.0: organization-wide execution/review policies with per-worker overrides. Earlier:
+toolchain migration (Vite, TypeScript), engine housekeeping, workshop-laptop/Safari tests and
+human playtests (feedback in v0.10.15–v0.10.19). Next: v0.12 (the projector and accessibility
+are checked on site; playtest questions wait for v0.13; docs/09_ROADMAP.md).
 Specs in `docs/` describe the current state: edit them in place when behavior
 changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

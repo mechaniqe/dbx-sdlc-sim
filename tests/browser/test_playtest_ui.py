@@ -4,7 +4,7 @@ tables, working-style trade-off lines derived from the config."""
 
 import re
 
-from browser_helpers import VIEWPORTS, game_html, launch, past_day_two
+from browser_helpers import VIEWPORTS, game_html, launch, past_process_announcement
 from playwright.sync_api import sync_playwright
 
 TEAM = """() => {
@@ -31,8 +31,8 @@ with sync_playwright() as p:
 
         # Item 7: week of the project, weekday and time of day.
         assert page.locator('#clock').inner_text() == 'Week 1 of 12 · Mon 9:00'
-        past_day_two(page)
-        page.evaluate('__sdlc.advance(45)')
+        past_process_announcement(page)  # Monday of week 2
+        page.evaluate('__sdlc.advance(13)')
         assert page.locator('#clock').inner_text() == 'Week 2 of 12 · Tue 14:00'
         stamp = page.locator('#events small').first.inner_text()
         assert re.match(r'Week \d+ · (Mon|Tue|Wed|Thu|Fri) \d+:00 · ', stamp), stamp

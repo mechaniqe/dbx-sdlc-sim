@@ -123,7 +123,7 @@ const showPerformance = extensible(function (mode: string) {
     mode === 'diagnostics'
       ? '<h2>Delivery health</h2>' + performanceDiagnostics()
       : mode === 'phase'
-        ? phaseReport()
+        ? '<h2>Phase results</h2>' + phaseReport()
         : '<h2>Quality & costs</h2>' +
           [
             ['Detected defects', m.detected],
@@ -246,7 +246,7 @@ function showPerformanceInsights(prev: (mode: string) => void, mode: string) {
         issueRows(d),
     );
   else if (mode === 'capacity') show(capacityDetail(d));
-  else if (mode === 'phase') show(compactPhase(d) + phaseReport());
+  else if (mode === 'phase') show('<h2>Phase results</h2>' + compactPhase(d) + phaseReport());
   else if (mode === 'trend')
     show(
       '<h2>Delivery trajectory</h2>' +

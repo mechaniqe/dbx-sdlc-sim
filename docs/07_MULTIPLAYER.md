@@ -1,6 +1,6 @@
 # Multiplayer Architecture (proposed)
 
-**Status: lockstep server built, game not hooked up.** Build v0.11.0 is standalone
+**Status: lockstep server built, game not hooked up.** Build v0.11.1 is standalone
 single-player. The first stage's session server and facilitator console exist (`server/`, see
 [server/README.md](../server/README.md)); the game doesn't follow the server clock yet. This
 document keeps the original v1.0 TDD's architecture proposal, updated for the current engine. That TDD is

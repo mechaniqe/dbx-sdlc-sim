@@ -21,6 +21,7 @@ import {
   returnToWorker,
   reviewNote,
   roles,
+  selectedWorker,
   show,
   slots,
   worker,
@@ -170,12 +171,18 @@ function competencyLevelName(v: number) {
 }
 // Supervisors already assigned open their inspector; others open the responsibilities editor
 // with Agent supervision highlighted. Saving still goes through set_allocations validation.
-function openSupervisorConfig(id: string, mode = 'configure') {
+function openSupervisorConfig(id: string, mode = 'configure', back?: string) {
   if (!worker(id)) return;
   if (mode === 'inspect') inspect(id);
-  else configureWorker(id, { focus: 'supervision' });
+  else configureWorker(id, { focus: 'supervision', back });
 }
-registerActions({ openSupervisorConfig: d => openSupervisorConfig(d.id, d.mode) });
+registerActions({
+  // From an agent's inspector or editor, the employee editor returns to that agent.
+  openSupervisorConfig: (d, el) => {
+    const agent = el.closest('#desktopWorker, #agentBody') ? worker(selectedWorker) : undefined;
+    openSupervisorConfig(d.id, d.mode, agent?.type === 'agent' ? agent.id : undefined);
+  },
+});
 
 // Outstanding requests raised by one agent.
 export function agentRequestsHtml(id: string): string {

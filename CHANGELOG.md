@@ -6,6 +6,36 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.11.1: Interaction regression
+
+Release validation: the interaction regression is automated, and the two issues it found are
+fixed. The Process announcement moves from day 2 to week 2. Engine unchanged; config 1.2.2 adds
+one UI key, so the scripted fixtures behave exactly as before (fingerprint `f265ab5d…`).
+
+- **Process in week 2:** the Process tab and its announcement open on Monday of week 2 (tick 40,
+  new `time.process_unlock_tick`) instead of day 2, which came too soon. The eyebrow and the
+  locked tab's notice name the week from the config.
+- **Fixes found by the regression:**
+  - The **Phase results** dialog had no title; it now has one, like every other dialog.
+  - Assigning or configuring a supervisor from an agent's inspector or editor (coverage panel)
+    now returns to that agent on Save or Cancel, instead of leaving the inspector on the person.
+- **Tests:**
+  - New `test_regression.py`: at five stages of a run (before launch, week 2, AI assistance,
+    agents, deadline) every visible control in every open tab is clicked, then every detail link
+    and editor tab in the dialog it opens (about 700 clicks per viewport). It checks for page
+    errors and "undefined"/"NaN" text, that dialogs fit the viewport, have a heading and close
+    with Esc, that the page never scrolls sideways, and that viewing never changes the
+    simulation. Also play/pause, speed, Step hour, restart from the agent phase, export and new
+    run.
+  - `browser_helpers.past_day_two` is now `past_process_announcement` and reads the tick from
+    the config. `test_onboarding.py` and `test_playthrough.py` expect the announcement at tick 40;
+    `test_playtest_ui.py` checks the clock 13 hours after it.
+  - Visual baselines updated (week-2 announcement, Phase results title) in Chromium, Firefox and
+    WebKit.
+- **Specs:** 00_CURRENT_STATE, 01_GDD, 04_UI_UX (opening order, coverage panel, layout
+  acceptance), 05_BALANCE, 06_QA (UI full regression done), 08_WORKSHOP, 09_ROADMAP (the
+  supervision and organization-policy playtest questions move to v0.13).
+
 ## v0.11.0: Organization policy
 
 v0.11 milestone, policy half: organization-wide execution and review policies with per-worker

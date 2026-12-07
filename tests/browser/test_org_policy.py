@@ -2,7 +2,7 @@
 activity and edits them; employees follow it unless they set their own working style for an
 activity, and can return to it."""
 
-from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_day_two
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement
 from playwright.sync_api import sync_playwright
 
 TEAM = """() => {
@@ -26,7 +26,7 @@ with sync_playwright() as p:
         page.set_content(game_html())
         page.click('#join')
         page.evaluate(TEAM)
-        past_day_two(page)
+        past_process_announcement(page)
         side = page.locator('#desktopProcess')
 
         # Phase 1: the policy is in Process; only human execution and review are offered.
