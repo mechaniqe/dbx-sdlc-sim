@@ -825,7 +825,10 @@ class Lab {
       k.handoff_linear * Math.min(Q, k.handoff_cap);
     demand *= this.processFactor('pm');
     this.coverage = demand ? this.serviceCoverage : 1;
-    this.serviceBacklog.pm = Math.min(2, this.serviceBacklog.pm + demand);
+    this.serviceBacklog.pm = Math.min(
+      c.scheduler.service_backlog_cap,
+      this.serviceBacklog.pm + demand,
+    );
     let overhead = Math.min(
       k.overhead_cap,
       ((k.overhead_coefficient * demand) / Math.max(N, 1)) * (1 - this.coverage),
@@ -836,7 +839,10 @@ class Lab {
     this.completions = 0;
     this.pm = 0;
     if (this.knowledge.enabled)
-      this.serviceBacklog.knowledge = Math.min(2, this.serviceBacklog.knowledge + kd);
+      this.serviceBacklog.knowledge = Math.min(
+        c.scheduler.service_backlog_cap,
+        this.serviceBacklog.knowledge + kd,
+      );
     let maintenance = 0;
     let ready = this.features.filter(f => this.ready(f)).sort((a, b) => this.flowCompare(a, b));
     let finished: [ScheduledWorker, Feature][] = [];
@@ -1098,7 +1104,8 @@ class Lab {
       let service = [...available].filter(w => duties(w).includes(d));
       if (d === 'pm') service.sort((a, b) => this.competency(b, 'pm') - this.competency(a, 'pm'));
       for (const w of service) {
-        if (d === 'supervision' || this.serviceBacklog[d] >= 0.8) take(w, d);
+        if (d === 'supervision' || this.serviceBacklog[d] >= c.scheduler.service_batch_threshold)
+          take(w, d);
       }
     }
     for (const w of [...available]) {

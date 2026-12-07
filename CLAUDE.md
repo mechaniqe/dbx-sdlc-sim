@@ -91,8 +91,9 @@ its imports, inlining everything; output is not minified. Consequences:
 
 ## Status
 
-v0.10.19: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
-3 TypeScript UI; docs/09_ROADMAP.md). Next: release validation and playtesting before the v0.11
-milestone.
+v0.10.20: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
+3 TypeScript UI), engine housekeeping done, workshop-laptop/Safari tests and human playtests done
+(feedback in v0.10.15–v0.10.19). Next: the rest of release validation (interaction regression,
+projector, accessibility; docs/09_ROADMAP.md), then the v0.11 milestone.
 Specs in `docs/` describe the current state: edit them in place when behavior
 changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

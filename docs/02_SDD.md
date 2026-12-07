@@ -1,6 +1,6 @@
 # Simulation Design Document
 
-Describes the engine in build v0.10.19 (`src/engine.ts`, config 1.2.0). This is the implementation
+Describes the engine in build v0.10.20 (`src/engine.ts`, config 1.2.1). This is the implementation
 contract at a readable level. For exact formulas and edge cases, `engine.ts` and
 `balance_config.json` are authoritative. Coefficients are simulated, not empirically calibrated.
 
@@ -53,7 +53,8 @@ producer, assigned worker, policy, attempts, repair, ready tick, release status 
       for, interrupting their own work; the rest of the hour goes back to it.
    2. Keep ongoing eligible feature work and immediate self-verification.
    3. Free workers then serve supervision requests and accumulated coordination/knowledge demand
-      (served once the backlog reaches 0.8; the backlog is capped at 2 reference hours).
+      (served once the backlog reaches `scheduler.service_batch_threshold`, 0.8; the backlog is
+      capped at `scheduler.service_backlog_cap`, 2 reference hours).
    4. Then eligible process jobs.
    5. Then match the remaining free workers globally to flow-ordered eligible features. Features
       go in this order: repair first, later stage first, verification/approval before execution
@@ -211,11 +212,6 @@ in history.
 
   Reconcile these before building multiplayer, rather than silently enforcing the historical
   formulas.
-- **Stale config metadata** that the engine ignores:
-  - `quality.random.algorithm: "sha256_first_53_bits"` and its key/exclude fields;
-  - `project.prerequisite_gate: "initial_ba"`.
-- **Hard-coded constants** that should arguably live in config: the service backlog cap (2) and
-  batch threshold (0.8).
 
 ## Production migration boundary
 

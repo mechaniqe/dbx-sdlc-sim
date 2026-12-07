@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.19, plus approved requirements and future production
+Describes the interface of build v0.10.20, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -227,8 +227,8 @@ authorization belong in Team. An organization-wide verification policy editor is
 - **Tested sizes:** 1920×1080 and 1366×768 (Chromium, Firefox, WebKit).
 - Long details or configurations may still scroll inside their panel or dialog; never claim zero
   scrolling.
-- Real laptops at the venue, keyboard accessibility and a full all-dialog regression are still
-  pending.
+- Tested by hand on the workshop laptops. Keyboard accessibility and a full all-dialog
+  regression are still pending.
 
 ## Approved interaction and visual requirements
 

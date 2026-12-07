@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "source": "AI_Powered_SDLC_SDD_v1.0",
   "status": "v0.10 provisional calibration; shared-seed simulation, not human validated",
   "units": {
@@ -185,7 +185,6 @@
     ],
     "review_fraction": 0.2,
     "minimum_review_work": 1,
-    "prerequisite_gate": "initial_ba",
     "all_required": true
   },
   "workforce": {
@@ -373,20 +372,6 @@
       "qa_execution": 0.65,
       "deploy_execution": 0.2,
       "formal_review": 0.75
-    },
-    "random": {
-      "algorithm": "sha256_first_53_bits",
-      "key_fields": [
-        "seed",
-        "featureId",
-        "originStage",
-        "originAttempt",
-        "eventKind",
-        "detectionStage",
-        "detectionAttempt",
-        "function"
-      ],
-      "exclude": ["unitId", "workerId", "tick"]
     }
   },
   "coordination": {
@@ -420,6 +405,10 @@
     "freshness_decay": 0.065,
     "preparation_discount": 0.35,
     "agent_unshared_context_discount": 0.18
+  },
+  "scheduler": {
+    "service_backlog_cap": 2,
+    "service_batch_threshold": 0.8
   },
   "ai": {
     "preparation_fraction": 0.25,

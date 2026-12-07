@@ -1,6 +1,6 @@
 # Roadmap & Backlog
 
-Current build: v0.10.19. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.10.20. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
 ## Agent supervision: check in playtests
@@ -17,15 +17,14 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 
 - **Testing:**
   - Resolve any historical test assumptions carried forward.
-  - Test on the workshop laptops and real Safari. (Firefox and WebKit pass the
-    automated browser suite since v0.10.11.)
+  - ~~Test on the workshop laptops and real Safari~~: done by hand. (Firefox and WebKit also
+    pass the automated browser suite since v0.10.11.) The projector is still to check.
   - Complete the interaction regression (see [06_QA.md](06_QA.md)). Key screens have visual
     baselines in all three browser engines since v0.10.12.
   - ~~Do representative live runs through all three phases~~: automated in `test_playthrough.py`
     (v0.10.11); still do them by hand on real devices.
-- **Human playtests:** with conventional automation, selective AI assistance, and a lean governed
-  hybrid. Check bottlenecks, quality, cost, competency trade-offs, discoverability and pace. No
-  artificial AI wins.
+- ~~**Human playtests:**~~ done; the feedback is in v0.10.15–v0.10.19 (see
+  [CHANGELOG](../CHANGELOG.md)).
 - **Balance:** re-evaluate only with evidence. The workload ×1.7 is already applied; don't apply it
   again.
 - **Scheduler:** the two responsibility studies found that enabling all responsibilities was not
@@ -57,7 +56,7 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 | P1 | Toolchain migration to Vite + TypeScript, in stages: (1) Vite with plain-JS ES modules, inline `onclick` strings replaced by event delegation, an explicit debug surface for the browser tests, single-file offline build (done in v0.10.12); (2) TypeScript for the engine and models: strict, erasable syntax only so Node runs the `.ts` directly, typed domain, config checked against the types (done in v0.10.13); (3) TypeScript for the UI: every module strict, the DOM-free engine checked separately (done in v0.10.14) | Each stage leaves `node tools/fingerprint.js` unchanged, matches the visual baselines (`test_visual.py`) and passes the full check; the build stays one offline HTML file |
 | P1 | Production art and motion | Isometric office, agent modules, accessible fallback, legible state. Optional 3D art only after functional parity |
 | P1 | Process extensions | Policy editor, active decommissioning, independent automated runtime queues: only after balance testing |
-| P2 | Engine housekeeping | Remove stale config metadata (`quality.random`, `prerequisite_gate`); move hard-coded scheduler constants into config |
+| P2 | Engine housekeeping: stale config metadata (`quality.random`, `prerequisite_gate`) removed, hard-coded scheduler constants moved into the config's `scheduler` section (done in v0.10.20) | `node tools/fingerprint.js` unchanged |
 | — | Optional polish | Continuously modeled room, task-transfer animations, detailed character animation; supervision links need counterpart telemetry first |
 | — | Deferred | Historical causal diagnostics, robust forecasts, rolling utilization diagnostics |
 

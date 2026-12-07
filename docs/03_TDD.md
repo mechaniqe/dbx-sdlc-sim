@@ -1,6 +1,6 @@
 # Technical Design Document
 
-Describes the implementation of build v0.10.19, plus the integration boundary for the planned
+Describes the implementation of build v0.10.20, plus the integration boundary for the planned
 production architecture.
 
 ## Delivered architecture
@@ -12,7 +12,7 @@ including the art, is embedded, and the file opens offline.
 | --- | --- |
 | `engine.ts` | Deterministic simulation `Lab` plus `sample` hash. TypeScript without browser dependencies; Node imports it too (tests, `tools/fingerprint.js`) |
 | `types.ts` | Domain types (type-only, emits nothing): balance and scenario config, commands, workers, features, defects, process jobs, metrics, telemetry |
-| `config/balance_config.json`, `config/scenarios.json` | All numerical parameters (v1.2.0); scripted strategy fixtures and seeds. Imported as JSON modules (`BASE`, `SCENARIOS`) |
+| `config/balance_config.json`, `config/scenarios.json` | All numerical parameters (v1.2.1); scripted strategy fixtures and seeds. Imported as JSON modules (`BASE`, `SCENARIOS`) |
 | `config/check.ts` | Type-checks both JSON files against `BalanceConfig` and `ScenarioSuite`; only `tsc` reads it |
 | `config/typed.ts` | The same JSON objects with those types (`BASE`, `SCENARIOS`), for the UI: the JSON import's own type cannot be indexed by a runtime role or process id |
 | `app.html` | Page markup; loads `main.ts` |

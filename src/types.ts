@@ -92,8 +92,8 @@ export interface ProcessConfig {
 
 /**
  * src/config/balance_config.json, the numerical authority. Lists what the engine and models
- * read; the JSON also carries descriptive metadata (units, calibration notes, `quality.random`,
- * …) that no code reads.
+ * read; the JSON also carries descriptive metadata (units, calibration notes, `status`, …) that
+ * no code reads.
  */
 export interface BalanceConfig {
   version: string;
@@ -175,6 +175,13 @@ export interface BalanceConfig {
     freshness_decay: number;
     preparation_discount: number;
     agent_unshared_context_discount: number;
+  };
+  /** Continuous services (PM coordination, knowledge maintenance) in the hourly scheduler. */
+  scheduler: {
+    /** Most demand, in hours of work, a service backlog accumulates. */
+    service_backlog_cap: number;
+    /** Backlog at which a service gets a scheduled slot before feature work (batching). */
+    service_batch_threshold: number;
   };
   ai: {
     preparation_fraction: number;

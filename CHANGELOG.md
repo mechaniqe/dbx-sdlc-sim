@@ -6,6 +6,21 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.20: Engine housekeeping
+
+Roadmap P2 item. Config 1.2.1; behavior unchanged (fingerprint `f265ab5d…`, the same as v0.10.19).
+
+- **Stale config metadata removed:** `quality.random` (described a SHA-256 sampler; the engine
+  uses its own 32-bit hash, see 02_SDD.md) and `project.prerequisite_gate`. No code read either.
+- **Scheduler constants in config:** the new `scheduler` section holds `service_backlog_cap` (2)
+  and `service_batch_threshold` (0.8), which were hard-coded in `engine.ts`. Typed in
+  `BalanceConfig`.
+- **Validation status:** real Safari and the workshop laptops were tested by hand, and the human
+  playtests are done (their feedback is in v0.10.15–v0.10.19). 00_CURRENT_STATE, 04_UI_UX, 06_QA
+  and 09_ROADMAP updated; the projector, keyboard and accessibility audit stay pending.
+- **Specs:** 02_SDD (scheduler step and known divergences), 05_BALANCE, 03_TDD and the version
+  headers.
+
 ## v0.10.19: Onboarding beats
 
 Playtest items 1, 2 and 5. UI only; engine, config and scenarios unchanged (fingerprint

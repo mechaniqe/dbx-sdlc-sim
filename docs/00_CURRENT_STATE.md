@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.10.19** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.10.20** · config 1.2.1 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -54,13 +54,13 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
   passes in Chromium, Firefox and WebKit (emulated viewports), including UI-driven live runs of
   three strategies through all three phases and a visual regression of the key screens against
   baseline screenshots. See [06_QA.md](06_QA.md).
+- **Done by hand:** real Safari and the workshop laptops; human playtests, whose feedback is in
+  v0.10.15–v0.10.19.
 - **Not yet done:**
-  - real Safari and the workshop laptops (and projector);
-  - accessibility audit;
-  - human playtests.
+  - the projector;
+  - accessibility audit.
 - Balance is shared-seed simulation only; not validated by humans ([05_BALANCE.md](05_BALANCE.md)).
 
 ## Known issues
 
-- **Stale config metadata and hard-coded scheduler constants:** see [02_SDD.md](02_SDD.md), "Known
-  divergences".
+- Divergences from the original SDD: see [02_SDD.md](02_SDD.md), "Known divergences".
