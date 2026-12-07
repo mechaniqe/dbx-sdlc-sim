@@ -82,8 +82,11 @@ def shot(page, name, full_page=True):
 def dialog_shot(page, name):
     assert page.locator('dialog[open]').count(), name
     shot(page, name, full_page=False)
-    # An announcement has no ×; only its Continue button closes it.
-    page.click('#ack' if page.locator('#ack').is_visible() else '#close')
+    # A recap or an announcement has no ×; only its Continue button closes it.
+    for button in ('#recapNext', '#ack', '#close'):
+        if page.locator(button).is_visible():
+            page.click(button)
+            break
 
 
 def tool(page, button):
@@ -126,7 +129,8 @@ def run(page, w):
     tool(page, '#advance')  # week 2: Process opens
     dialog_shot(page, name('announce_process'))
     close_tools(page)
-    tool(page, '#advance')  # tick 120: AI assistance
+    tool(page, '#advance')  # tick 120: the phase 1 recap, then AI assistance
+    dialog_shot(page, name('recap_phase1'))
     dialog_shot(page, name('announce_ai'))
     close_tools(page)
     office_views(page, name('w4'))  # only the Team tab open, with the setup card
@@ -140,7 +144,8 @@ def run(page, w):
     page.get_by_role('button', name='Done', exact=True).click()
     tabs(page, name('w4'))
 
-    tool(page, '#advance')  # tick 240: agents
+    tool(page, '#advance')  # tick 240: the phase 2 recap, then agents
+    dialog_shot(page, name('recap_phase2'))
     dialog_shot(page, name('announce_agents'))
     close_tools(page)
     page.locator('#scene .server-slot').first.locator('.rack-tag').click()

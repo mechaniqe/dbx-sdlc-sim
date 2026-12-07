@@ -281,7 +281,7 @@ export function advance(n: number): void {
       lab.tick === BASE.time.process_unlock_tick
         ? processBeat
         : [BASE.time.assistance_unlock_tick, BASE.time.agents_unlock_tick].includes(lab.tick)
-          ? announce
+          ? phaseAnnouncement
           : null;
     if (beat) {
       stop();
@@ -303,6 +303,9 @@ export function advance(n: number): void {
 /** Runs once, when a run reaches its deadline (after the final render). The guided debrief
  *  (debrief.ts) opens from here. */
 export const deadlineReached = extensible(function () {});
+/** The AI phase announcement (at the assistance and agent unlock ticks). The milestone recap
+ *  (recap.ts) shows first and calls it from its Continue button. */
+export const phaseAnnouncement = extensible(announce);
 function announce() {
   let a = phase() === 2;
   show(

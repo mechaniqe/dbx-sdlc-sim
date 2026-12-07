@@ -6,6 +6,45 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.12.1: Milestone recaps
+
+v0.12 milestone, second item: at the two AI milestones a recap of the phase that just ended shows
+before the next phase's announcement, for the workshop's milestone pauses. UI only: engine,
+config 1.2.2 and scenarios unchanged, no new simulation state (fingerprint `f265ab5d…`,
+unchanged).
+
+- **When:** ticks 120 and 240 (`time.assistance_unlock_tick`, `agents_unlock_tick`). The clock
+  stops as before; the recap comes first, and its **Continue: what's next** button opens the
+  phase announcement. Like the announcement it has no ×, and Esc or a click outside does nothing.
+  The Process announcement in week 2 has no recap.
+- **Content:** the phase's discussion prompt from 08_WORKSHOP; four metrics for the project so
+  far (delivered value, released, spend against budget, detected defects); then the guided
+  debrief's phase sections, one column per phase played so far:
+  - phase 1 (Human-led): delivery, and where work waited;
+  - phase 2 (AI-assisted): delivery, and review and supervision.
+- **Nothing early:** undetected and escaped defects and final quality stay hidden until the
+  deadline; the recap says so.
+- **Code:** new `recap.ts` (`setupRecap`, last in `main.ts`). `app.ts` gains the extensible
+  `phaseAnnouncement` hook, which the advance loop calls at the AI milestones; `recap.ts` extends
+  it. `debrief.ts` also exports `prompt` and `metricGrid`. The recaps reuse `debriefModel` and
+  `deliverySection`, `waitsSection` and `oversightSection` unchanged.
+- **Tests:**
+  - New helper `past_recap()` in `browser_helpers.py`; every browser test that passes an AI
+    milestone continues past the recap first.
+  - `test_debrief.py` checks both recaps: locked, title, prompt, sections, one column per phase,
+    metrics against the game, no escaped defects or final quality, the clock stays stopped.
+  - `test_dialog_close.py`: Esc and an outside click leave the recap open; Continue moves on to
+    the announcement.
+  - `test_regression.py` checks the recap and the announcement at each AI milestone like dialogs
+    and requires Esc to leave them open.
+  - `test_visual.py`: two new screens (the phase 1 and phase 2 recaps), 30 per viewport, in
+    Chromium, Firefox and WebKit.
+  - Full check 33/33 in Chromium; browser suite 19/19 in Firefox and in WebKit.
+- **Specs:** 00_CURRENT_STATE (removed milestone recaps from Not implemented), 01_GDD, 03_TDD
+  (modules, setup order, pure modules), 04_UI_UX (opening order, new Milestone recaps section,
+  dialogs), 06_QA, 08_WORKSHOP (milestone pauses, what the build provides), 09_ROADMAP (v0.12 row,
+  a recap question for the v0.13 playtests); version headers in the other specs.
+
 ## v0.12.0: Guided debrief
 
 v0.12 milestone, first item: a guided debrief at the deadline, for the workshop's 9-minute results

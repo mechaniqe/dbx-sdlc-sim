@@ -10,7 +10,7 @@ Writes test-output/playthrough_summary.json.
 
 import json
 
-from browser_helpers import OUT, VIEWPORTS, game_html, launch
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_recap
 from playwright.sync_api import sync_playwright
 
 # (profession, responsibilities to tick in addition to the primary one, release approver)
@@ -174,6 +174,7 @@ with sync_playwright() as p:
                     tool(page, '#advance')
                 assert page.evaluate('__sdlc.lab.tick') == target, (strategy, target)
                 if target < 480:
+                    past_recap(page)
                     page.click('#ack')
                     close_dialog(page)
                     close_tools(page)

@@ -1,13 +1,14 @@
 # Roadmap & Backlog
 
-Current build: v0.12.0. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.12.1. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
 ## Agent supervision, organization policy and debrief: check in the v0.13 playtests
 
 v0.10.9 made agent supervision visible, and v0.10.10 stopped open requests from blocking people
 and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). v0.11.0 added the
-organization policy and v0.12.0 the guided debrief, neither yet played by people. Check in the
+organization policy, v0.12.0 the guided debrief and v0.12.1 the milestone recaps, none yet played
+by people. Check in the
 v0.13 physical playtests:
 
 - whether supervision coverage is discoverable enough, or needs an earlier prompt (for example in
@@ -17,7 +18,9 @@ v0.13 physical playtests:
 - whether players find Process › Organization policy, and whether week 2 is the right moment
   for the Process announcement (moved from day 2 in v0.11.1);
 - whether the guided debrief (v0.12.0) fits the 9-minute results block, and which of its steps
-  start discussion.
+  start discussion;
+- whether the milestone recaps (v0.12.1) leave enough of the 3-minute pauses for the
+  announcements and the setup that follows.
 
 ## Release validation before any workshop (P0)
 
@@ -44,7 +47,7 @@ v0.13 physical playtests:
 | Milestone | Scope |
 | --- | --- |
 | v0.11 | Organization-wide execution/review policies with per-worker overrides (done in v0.11.0); context/readiness and supervision UX: covered by the playtest fixes, further work once concrete gaps are named |
-| v0.12 | Guided debrief (done in v0.12.0); milestone recaps before the phase announcements, reusing the debrief's phase sections; selected enterprise events (to be decided) |
+| v0.12 | Guided debrief (done in v0.12.0); milestone recaps before the phase announcements, reusing the debrief's phase sections (done in v0.12.1); selected enterprise events (to be decided) |
 | v0.13 | Single-player release candidate, physical playtests (including the supervision and organization-policy questions above), performance profiling |
 | v0.14 | Server-authoritative multiplayer foundation: shared clock, scoped commands, replay, recovery, filtered projections |
 | v0.15 | Facilitator controls and projector views (ecosystem, live performance, competitive landscape) |

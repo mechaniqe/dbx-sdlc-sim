@@ -80,7 +80,7 @@ the committed sprites).
 | `src/office.ts`, `src/hybrid.ts` | Isometric office, agent devices, interaction overlays |
 | `src/org_policy.ts` | Organization-wide working style (Process tab) |
 | `src/insights_model.ts`, `src/performance.ts` | Performance and competency analytics, diagnostics |
-| `src/debrief_model.ts`, `src/debrief.ts` | Guided debrief at the deadline: per-phase analytics and the five-step dialog |
+| `src/debrief_model.ts`, `src/debrief.ts`, `src/recap.ts` | Guided debrief at the deadline (per-phase analytics, the five-step dialog) and the milestone recaps that reuse it |
 | `src/assets/`, `src/assets.js` | 65 rendered WebP sprites and their generated embedded manifest (typed by `src/assets.d.ts`) |
 | `tests/engine/` | Node engine tests (`test_*.js`) |
 | `tests/browser/` | Playwright UI tests (`test_*.py`), shared setup in `browser_helpers.py`, visual `baselines/` |
@@ -97,8 +97,7 @@ the committed sprites).
 ## Where things stand
 
 See [docs/00_CURRENT_STATE.md](docs/00_CURRENT_STATE.md) and [docs/09_ROADMAP.md](docs/09_ROADMAP.md).
-v0.12.0 adds the guided debrief at the deadline; v0.11.1 added the automated interaction
-regression and moved the Process announcement to week 2. Next in v0.12: milestone recaps, then
-enterprise events. Remaining release validation: the
+v0.12.1 adds milestone recaps before the AI announcements; v0.12.0 added the guided debrief at
+the deadline. Next in v0.12: enterprise events (not decided yet). Remaining release validation: the
 projector and accessibility. Multiplayer
 is planned but not implemented.

@@ -1,7 +1,7 @@
 """Event delegation (data-action): every kind of generated control works by click, the SVG desks
 and agent racks also by Enter and Space, and no element carries an inline on* handler."""
 
-from browser_helpers import VIEWPORTS, game_html, launch
+from browser_helpers import VIEWPORTS, game_html, launch, past_recap
 from playwright.sync_api import sync_playwright
 
 NO_INLINE = """[...document.querySelectorAll('*')]
@@ -86,6 +86,7 @@ with sync_playwright() as p:
 
         # Insights: issue -> affected feature; issue -> open project.
         tool(page, '#advance')
+        past_recap(page)
         page.click('#ack')
         done_with_setup(page)
         insights_dialog(page, 'Delivery health')
@@ -121,6 +122,7 @@ with sync_playwright() as p:
 
         # Agentic phase: Enter on a vacant agent rack opens activation.
         tool(page, '#advance')
+        past_recap(page)
         page.click('#ack')
         page.click('[data-tab=office]')
         page.locator('#scene .server-slot').first.focus()

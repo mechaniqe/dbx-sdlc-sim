@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.12.0, plus approved requirements and future production
+Describes the interface of build v0.12.1, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -21,6 +21,10 @@ internally.
 - **At launch:** Project and Insights open.
 - **Week 2** (Monday 9:00, tick 40, `time.process_unlock_tick`): the game pauses for the Process announcement, which lists
   the improvements from the config and opens the Process tab.
+- **At the AI milestones** (ticks 120 and 240, `time.assistance_unlock_tick` and
+  `agents_unlock_tick`): the game pauses and a recap of the phase that just ended shows first
+  (see [Milestone recaps](#milestone-recaps)). Its **Continue: what's next** button opens the
+  phase announcement.
 - **After the AI-assisted and agentic announcements:** only Team is open again. A setup card
   leads the right column ("Decide how your people use AI" / "Put autonomous agents to work").
   The other tabs reopen when the players change someone's working style (or activate or remove
@@ -250,6 +254,30 @@ after the deadline does not reopen it.
   same object as `debrief`.
 - **No ranking:** step 1 notes that there is no single winner.
 
+## Milestone recaps
+
+At ticks 120 and 240 the clock stops and a short look back at the phase that just ended shows
+before the next phase's announcement. It is the workshop's milestone pause (12–15 and 21–24 min,
+[08_WORKSHOP.md](08_WORKSHOP.md)): reflect, then the announcement introduces the new phase.
+
+- **Layout:** eyebrow "END OF PHASE n · WEEK w", title "Human-led delivery: a look back" (phase 1)
+  or "AI-assisted delivery: a look back" (phase 2), the phase's discussion prompt, four metrics
+  for the project so far (delivered value, released, spend against budget, detected defects),
+  then two of the guided debrief's phase sections, with one column per phase played so far:
+
+  | Recap | Prompt | Sections |
+  | --- | --- | --- |
+  | Phase 1 (tick 120) | Where did work wait? Could better process beat more people? | Delivery; where work waited |
+  | Phase 2 (tick 240) | Which work benefited from AI, and what happened to reviews and defects? | Delivery; review and supervision |
+
+- **Nothing early:** only what the team can already see. Undetected defects, escaped defects and
+  final quality stay hidden until the deadline, and the recap says so.
+- **Closing:** like an announcement (no ×; Esc and a click outside do nothing). **Continue:
+  what's next** stays in view at the bottom and opens the announcement.
+- **Data:** the same `debriefModel` and section functions as the guided debrief (`recap.ts`
+  reuses `deliverySection`, `waitsSection` and `oversightSection` from `debrief.ts`). The recap is
+  not exported separately: the export at the deadline carries every phase.
+
 ## Dialogs
 
 - Up to 760 CSS px wide. The content scrolls inside the dialog while the editor's Cancel/Save
@@ -261,8 +289,9 @@ after the deadline does not reopen it.
   - **Forms** (any dialog with an input: hiring, employee and agent editors, agent activation): ×
     or Esc acts as Cancel; a click outside does nothing, so a stray click on a shared laptop never
     loses choices.
-  - **Announcements** (Process in week 2, AI assistance, agents): no ×; Esc and a click outside
-    do nothing. Only their button (**Open Process**, **Continue to team**) closes them.
+  - **Announcements and milestone recaps** (Process in week 2, the phase recaps, AI assistance,
+    agents): no ×; Esc and a click outside do nothing. Only their button (**Open Process**,
+    **Continue: what's next**, **Continue to team**) moves on.
 - The employee editor's working-style choices (execution, reviewer, review method) sit side by
   side.
 

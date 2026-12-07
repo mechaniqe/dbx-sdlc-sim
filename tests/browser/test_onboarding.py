@@ -3,7 +3,7 @@ Insights open at launch; Process opens in week 2 with its own announcement; afte
 announcement only the Team tab is open until the players change how someone works with AI, press
 Done, or resume the clock. Restart locks the tabs again."""
 
-from browser_helpers import VIEWPORTS, game_html, launch
+from browser_helpers import VIEWPORTS, game_html, launch, past_recap
 from playwright.sync_api import sync_playwright
 
 TEAM = """() => {
@@ -63,6 +63,7 @@ with sync_playwright() as p:
         # change.
         page.evaluate('__sdlc.advance(200)')
         assert page.evaluate('__sdlc.lab.tick') == 120
+        past_recap(page)
         page.click('#ack')
         assert visible_tab() == 'office'
         assert locked() == ['project', 'process', 'insights'], locked()
@@ -86,6 +87,7 @@ with sync_playwright() as p:
         # Agentic announcement: Done opens the tabs without a decision.
         page.evaluate('__sdlc.advance(200)')
         assert page.evaluate('__sdlc.lab.tick') == 240
+        past_recap(page)
         page.click('#ack')
         assert 'Put autonomous agents to work' in page.locator('#insight').inner_text()
         assert locked() == ['project', 'process', 'insights'], locked()

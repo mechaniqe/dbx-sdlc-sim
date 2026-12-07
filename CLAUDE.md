@@ -29,10 +29,10 @@ its imports, inlining everything; output is not minified. Consequences:
 - `src/*.ts` are ES modules with explicit imports (`package.json` has `"type": "module"`). The UI
   imports the config typed from `src/config/typed.ts` (`BASE`, `SCENARIOS`: the JSON objects as
   `BalanceConfig` and `ScenarioSuite`); the engine gets it passed in. There are no page globals.
-- UI modules (`app`, `office`, `hybrid`, `supervision`, `performance`, `org_policy`, `debrief`) import each
+- UI modules (`app`, `office`, `hybrid`, `supervision`, `performance`, `org_policy`, `debrief`, `recap`) import each
   other cyclically. Keep their top level free of side effects: DOM work, event bindings and render
   layers go in the module's `setup…()` function, which `main.ts` calls in order (app, office,
-  hybrid, performance, org_policy, debrief).
+  hybrid, performance, org_policy, debrief, recap).
 - To add to `render`, `inspect`, `featureDetails`, `showPerformance`, … call `.extend(prev => …)`
   (`src/hooks.ts`) during setup; ES module bindings can't be reassigned.
 - Generated markup uses `data-action="name"` + `data-*` arguments, registered with
@@ -87,18 +87,18 @@ its imports, inlining everything; output is not minified. Consequences:
   They drive the game through `window.__sdlc` (`src/debug.ts`: `lab`, `advance()`, `slots`, …) via
   `page.evaluate`; add to that surface deliberately.
 - `game_html()` sets test mode, so the random unit name is seeded and screenshots repeat exactly.
-  `test_visual.py` compares 28 screens × 2 viewports with `tests/browser/baselines/<browser>/`
+  `test_visual.py` compares 30 screens × 2 viewports with `tests/browser/baselines/<browser>/`
   (rendered on Windows).
 
 ## Status
 
-v0.12.0: guided debrief at the deadline (`debrief.ts`, `debrief_model.ts`; five steps, also in the
-export). v0.11.1: automated interaction regression (`test_regression.py`); Process announcement
+v0.12.1: milestone recaps before the AI announcements at ticks 120 and 240 (`recap.ts`, reusing
+the debrief's phase sections). v0.12.0: guided debrief at the deadline (`debrief.ts`,
+`debrief_model.ts`; five steps, also in the export). v0.11.1: automated interaction regression (`test_regression.py`); Process announcement
 moved to week 2. v0.11.0: organization-wide execution/review policies with per-worker
 overrides. Earlier: toolchain migration (Vite, TypeScript), engine housekeeping,
 workshop-laptop/Safari tests and human playtests (feedback in v0.10.15–v0.10.19). Next in v0.12:
-milestone recaps at ticks 120 and 240, reusing the debrief's phase sections; then enterprise
-events (not decided: ask first). The projector and accessibility are checked on site; playtest
+enterprise events (not decided: ask first). The projector and accessibility are checked on site; playtest
 questions wait for v0.13 (docs/09_ROADMAP.md).
 Specs in `docs/` describe the current state: edit them in place when behavior
 changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

@@ -1,10 +1,13 @@
-"""Guided debrief (v0.12): opens by itself at the deadline, walks five steps with one discussion
-prompt each (Next, Back and the step tabs), closes with Esc and reopens from Insights; the export
-carries the same numbers. Not offered before the deadline, and only opened once per run."""
+"""Guided debrief and milestone recaps (v0.12). At ticks 120 and 240 a recap of the phase that
+just ended shows before the announcement, with the debrief's phase sections for the phases so far.
+At the deadline the debrief opens by itself, walks five steps with one discussion prompt each
+(Next, Back and the step tabs), closes with Esc and reopens from Insights; the export carries the
+same numbers. Not offered before the deadline, and only opened once per run."""
 
 import json
+from pathlib import Path
 
-from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement, past_recap
 from playwright.sync_api import sync_playwright
 
 TITLES = [
@@ -24,8 +27,46 @@ def tool(page, button):
         page.click('#settings')
 
 
-def to_phase(page, tick):
+# Milestone recaps: title, one column per phase played so far, the section after Delivery.
+RECAPS = {
+    120: ('Human-led delivery: a look back', ['Human-led'], 'Where work waited'),
+    240: (
+        'AI-assisted delivery: a look back',
+        ['Human-led', 'AI-assisted'],
+        'Review and supervision',
+    ),
+}
+
+
+def check_recap(page, tick, w):
+    """The recap of the phase that just ended shows before the announcement, locked like it, with
+    the debrief's phase sections for the phases played so far and nothing revealed early."""
+    title, heads, section = RECAPS[tick]
+    assert page.evaluate('__sdlc.lab.tick') == tick
+    assert heading(page) == title, heading(page)
+    assert page.evaluate("__sdlc.dialog.classList.contains('locked')")
+    assert not page.locator('#close').is_visible()
+    assert page.locator('#content .debrief-prompt').count() == 1
+    assert page.locator('#content h3').all_inner_texts() == ['Delivery', section]
+    for table in page.locator('#content .data-table').all():
+        assert table.locator('thead th').all_inner_texts()[1:] == heads, tick
+    text = page.locator('#modal').inner_text()
+    for bad in ('undefined', 'NaN', '[object Object]', 'Escaped', 'Final quality'):
+        assert bad not in text, (tick, bad)
+    cells = page.locator('#content .debrief-metrics .metric b').all_inner_texts()
+    m = page.evaluate('__sdlc.lab.metrics()')
+    assert cells[1] == str(m['released']) and cells[3] == str(m['detected']), cells
+    page.screenshot(path=f'{OUT}/sdlc_recap_{tick}_{w}.png')
+    # The clock stays stopped until the team moves on.
+    page.keyboard.press('Escape')
+    assert heading(page) == title
+    assert page.evaluate('__sdlc.lab.tick') == tick
+
+
+def to_phase(page, tick, w):
     page.evaluate(f'__sdlc.advance({tick} - __sdlc.lab.tick)')
+    check_recap(page, tick, w)
+    past_recap(page)
     page.click('#ack')
     page.get_by_role('button', name='Done', exact=True).click()
 
@@ -60,11 +101,11 @@ with sync_playwright() as p:
         tool(page, '#preset')
         past_process_announcement(page)
         page.evaluate("__sdlc.lab.command({op:'queue_process',id:'ci'})")
-        to_phase(page, 120)
+        to_phase(page, 120, w)
         page.evaluate(
             "__sdlc.lab.command({op:'set_org_execution_method',stage:'dev',method:'generated'})"
         )
-        to_phase(page, 240)
+        to_phase(page, 240, w)
         page.locator('#scene .server-slot').first.click()
         page.select_option('#agentStage', 'ba')
         page.click('#activate')
@@ -124,7 +165,7 @@ with sync_playwright() as p:
         check_step(page, 4, 'reflect')
         with page.expect_download() as download:
             page.locator('#content [data-action=exportRun]').click()
-        data = json.loads(open(download.value.path(), encoding='utf-8').read())
+        data = json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
         d = data['debrief']
         assert d['final'] and d['tick'] == 480
         assert [x['phase'] for x in d['phases']] == [1, 2, 3]

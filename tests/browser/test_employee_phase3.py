@@ -1,4 +1,4 @@
-from browser_helpers import OUT, game_html, launch, past_process_announcement
+from browser_helpers import OUT, game_html, launch, past_process_announcement, past_recap
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -11,8 +11,10 @@ with sync_playwright() as p:
     page.click('#confirmHire')
     past_process_announcement(page)
     page.evaluate('__sdlc.advance(120)')
+    past_recap(page)
     page.click('#ack')
     page.evaluate('__sdlc.advance(120)')
+    past_recap(page)
     page.click('#ack')
     page.evaluate('__sdlc.configureWorker(__sdlc.slots[0])')
     page.locator('[data-editor-tab=style]').click()

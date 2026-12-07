@@ -1,6 +1,6 @@
 """Closing dialogs (playtest item 12): × in the top-right corner, Esc and a click outside close
 information dialogs; forms close only by ×, Esc or their buttons (× and Esc act as Cancel); an
-announcement closes only by its Continue button."""
+milestone recap or announcement closes only by its Continue button."""
 
 from browser_helpers import VIEWPORTS, game_html, launch, past_process_announcement
 from playwright.sync_api import sync_playwright
@@ -35,7 +35,9 @@ with sync_playwright() as p:
         assert not is_open()
 
         # Form: an outside click keeps it (and its choices); × acts as Cancel.
-        page.evaluate("""()=>{__sdlc.lab.command({op:'hire',id:'H1',role:'dev',allocations:{dev:100}});__sdlc.slots[0]='H1';__sdlc.inspect('H1')}""")
+        page.evaluate(
+            """()=>{__sdlc.lab.command({op:'hire',id:'H1',role:'dev',allocations:{dev:100}});__sdlc.slots[0]='H1';__sdlc.inspect('H1')}"""
+        )
         page.locator('#desktopWorker').get_by_role('button', name='Configure employee').click()
         page.locator('[data-duty=qa]').check()
         outside()
@@ -47,9 +49,16 @@ with sync_playwright() as p:
         page.keyboard.press('Escape')
         assert not is_open()
 
-        # Announcement: no ×, Esc and outside do nothing; Continue closes.
+        # Recap and announcement: no ×, Esc and outside do nothing; Continue closes.
         past_process_announcement(page)
         page.evaluate('__sdlc.advance(120)')
+        # The phase 1 recap comes first and closes the same way, onto the announcement.
+        assert is_open() and page.locator('#recapNext').is_visible()
+        assert not page.locator('#close').is_visible()
+        page.keyboard.press('Escape')
+        outside()
+        assert is_open() and page.locator('#recapNext').is_visible()
+        page.click('#recapNext')
         assert is_open() and page.locator('#ack').is_visible()
         assert not page.locator('#close').is_visible()
         page.keyboard.press('Escape')

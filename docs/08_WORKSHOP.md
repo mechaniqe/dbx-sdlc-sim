@@ -26,7 +26,9 @@ The active run is 24 minutes: 480 ticks × 3 s, split into 6, 6 and 12 minutes f
 | 24–36 | Agentic delivery |
 | 36–45 | Results and discussion: the guided debrief |
 
-Within human-led delivery the build also pauses at the start of week 2 (about 2 minutes after launch at 1×) to open
+Each milestone pause opens with a recap of the phase that just ended (its discussion prompt, the
+delivery so far, and where work waited or what review and supervision cost); its button then
+shows the announcement for the next phase. Within human-led delivery the build also pauses at the start of week 2 (about 2 minutes after launch at 1×) to open
 the Process tab with its own announcement; resuming is the team's call. After each AI
 announcement only the Team tab is open until the team makes an AI choice or presses Done.
 
@@ -51,6 +53,9 @@ one step per phase (see "What the build provides today").
 - Phase results and operational diagnostics, so business value, lead time, cost and quality can be
   compared.
 - No leaderboard ranking.
+- **Milestone recaps** at the two pauses: the prompt for the phase that just ended, next to the
+  team's own numbers for it (the same tables the debrief shows later), before the announcement.
+  Nothing hidden is revealed: undetected defects and final quality wait for the deadline.
 - **Guided debrief** (about 9 minutes, five steps of roughly 2 minutes): it opens on every laptop at
   the deadline and walks each team through its own run.
   1. **Outcome:** final value, cost, quality, escaped defects, rework and the delivery trajectory.

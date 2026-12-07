@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.12.0** · config 1.2.2 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.12.1** · config 1.2.2 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -27,8 +27,9 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
   - Compact fixed-viewport shell with four tabs: Team, Project, Process, Insights. Compact HUD with
     timeline progress and play/pause icons; activity overlay.
   - Onboarding beats: only Team before launch; Process opens in week 2 with its own
-    announcement; after each AI announcement only Team is open until the players make an AI
-    choice or press Done.
+    announcement; each AI phase opens with a recap of the phase that just ended, then its
+    announcement, after which only Team is open until the players make an AI choice or press
+    Done.
   - Integrated isometric office with four agent devices in phase 3, plus a desk-grid fallback.
   - Organization-wide working style (execution and review per activity) in Process; employees
     follow it unless they set their own for an activity.
@@ -46,13 +47,16 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
   production method), what review and supervision cost, reflection. Built from recorded data
   only; the JSON export carries the same numbers. Detail: [04_UI_UX.md](04_UI_UX.md),
   [08_WORKSHOP.md](08_WORKSHOP.md).
+- **Milestone recaps:** at ticks 120 and 240, before the announcement, a look back at the phase
+  that just ended (delivery, then waiting work or review and supervision), using the debrief's
+  phase sections; nothing hidden is revealed early.
   - Diagnostic thresholds and the economy are provisional.
 
 ## Not implemented
 
 - Multiplayer, server, persistence, facilitator and projector views ([07](07_MULTIPLAYER.md),
   [08](08_WORKSHOP.md)).
-- Milestone recaps and enterprise events (v0.12, [09](09_ROADMAP.md)).
+- Enterprise events (v0.12, not yet decided; [09](09_ROADMAP.md)).
 
 ## Validation
 

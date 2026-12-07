@@ -39,6 +39,13 @@ def past_process_announcement(page):
     page.evaluate("__sdlc.switchTab('office')")
 
 
+def past_recap(page):
+    """At an AI milestone (time.assistance_unlock_tick or agents_unlock_tick) the recap of the
+    phase that just ended shows first; continue past it to the phase announcement."""
+    page.click('#recapNext')
+    assert page.locator('#ack').is_visible()
+
+
 def browser_options():
     exe = os.environ.get('CHROMIUM_PATH')
     options = {'args': ['--no-sandbox']} if os.environ.get('SDLC_NO_SANDBOX') == '1' else {}

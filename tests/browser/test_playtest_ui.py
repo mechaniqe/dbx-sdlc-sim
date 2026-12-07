@@ -4,7 +4,7 @@ tables, working-style trade-off lines derived from the config."""
 
 import re
 
-from browser_helpers import VIEWPORTS, game_html, launch, past_process_announcement
+from browser_helpers import VIEWPORTS, game_html, launch, past_process_announcement, past_recap
 from playwright.sync_api import sync_playwright
 
 TEAM = """() => {
@@ -50,6 +50,7 @@ with sync_playwright() as p:
         assert max(offsets) - min(offsets) < 2, tops  # same placement in both rows
 
         page.evaluate('__sdlc.advance(120)')
+        past_recap(page)
         page.click('#ack')
 
         # Item 3: the editor switch is a tab bar; item 4: trade-off line under each option.
@@ -69,6 +70,7 @@ with sync_playwright() as p:
         page.click('#cancelEmployee')
 
         page.evaluate('__sdlc.advance(120)')
+        past_recap(page)
         page.click('#ack')
 
         # Item 10: an agent's panel names its supervisor; the coverage card groups people.

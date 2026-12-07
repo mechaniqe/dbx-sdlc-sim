@@ -173,11 +173,11 @@ function defectsSection(d: DebriefModel): string {
     )}</tbody></table><p class="small debrief-caveat">A simulated outcome of this run's choices, not evidence about AI in general. Counts are small, and each method did a different amount of the work.</p>`;
 }
 
-function prompt(text: string): string {
+export function prompt(text: string): string {
   return `<div class="debrief-prompt"><small>Discuss</small><p>${text}</p></div>`;
 }
 
-function metricGrid(cells: [string, string, string?][]): string {
+export function metricGrid(cells: [string, string, string?][]): string {
   return `<div class="metrics debrief-metrics">${cells.map(([k, v, n]) => `<div class="metric"><small>${k}</small><b>${v}</b>${n ? `<small class="ins-sub">${n}</small>` : ''}</div>`).join('')}</div>`;
 }
 

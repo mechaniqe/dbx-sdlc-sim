@@ -1,6 +1,6 @@
 # Game Design Document
 
-Describes build v0.12.0. Design intent; for exact behavior, code and
+Describes build v0.12.1. Design intent; for exact behavior, code and
 `src/config/balance_config.json` are authoritative (see [README](README.md) for precedence).
 
 ## Vision
@@ -121,7 +121,8 @@ the server.
 Four tabs: **Team** (people and agents), **Project** (pipeline), **Process** (organizational
 improvements) and **Insights** (results). An integrated isometric office has an accessible desk-grid
 alternative. The tabs open in steps: Team alone before launch, Project and Insights at launch,
-Process in week 2 with its own announcement; each AI phase starts with only Team open until the
+Process in week 2 with its own announcement; each AI phase starts with a recap of the phase just
+ended, then its announcement, then only Team open until the
 players have made an AI choice or press Done. The shell is a fixed laptop viewport (1920×1080 target) with contextual side
 panels and dialogs. Onboarding pre-fills an editable random unit name that a dice button rerolls. Details are
 in [04_UI_UX.md](04_UI_UX.md).

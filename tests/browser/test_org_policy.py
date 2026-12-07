@@ -2,7 +2,7 @@
 activity and edits them; employees follow it unless they set their own working style for an
 activity, and can return to it."""
 
-from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement, past_recap
 from playwright.sync_api import sync_playwright
 
 TEAM = """() => {
@@ -46,6 +46,7 @@ with sync_playwright() as p:
 
         # Phase 2: AI execution and review for everyone at once.
         page.evaluate('__sdlc.advance(120)')
+        past_recap(page)
         page.click('#ack')
         page.get_by_role('button', name='Done', exact=True).click()
         page.click('[data-tab=process]')

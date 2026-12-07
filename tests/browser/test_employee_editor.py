@@ -1,4 +1,4 @@
-from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement, past_recap
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 
@@ -43,6 +43,7 @@ with sync_playwright() as p:
         assert page.evaluate('__sdlc.worker(__sdlc.slots[0]).allocations.dev===1')
         past_process_announcement(page)
         page.evaluate('__sdlc.advance(120)')
+        past_recap(page)
         page.click('#ack')
         page.evaluate('__sdlc.inspect(__sdlc.slots[0])')
         scope.get_by_role('button', name='Configure employee').click()

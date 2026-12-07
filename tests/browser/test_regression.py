@@ -8,7 +8,8 @@ dialog it opens; then the dialog is dismissed with Esc. After each click:
 - the page does not scroll sideways;
 - looking at something never changes the simulation (tick, decisions, team, policies, process).
 
-At the deadline the guided debrief opens by itself: each of its steps is checked like a dialog
+At the AI milestones the phase recap and the announcement are checked the same way (Esc must
+leave them open). At the deadline the guided debrief opens by itself: each of its steps is checked like a dialog
 (heading, viewport, text), then Esc closes it; the Insights tab's Guided debrief button is crawled
 like any other control.
 
@@ -22,7 +23,7 @@ after the deadline.
 
 import json
 
-from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_process_announcement, past_recap
 from playwright.sync_api import sync_playwright
 
 # Single-click actions that change the game (each has its own targeted test).
@@ -250,6 +251,7 @@ class Crawler:
 
 
 def ack(page):
+    past_recap(page)
     page.click('#ack')
 
 
@@ -264,11 +266,23 @@ def close_tools(page):
         page.click('#settings')
 
 
-def to_phase(page, tick):
-    """Advance to an AI announcement, continue to the team and finish the setup."""
+def to_phase(page, tick, crawler=None):
+    """Advance to an AI milestone, continue past the recap and the announcement to the team and
+    finish the setup. With a crawler, the recap and the announcement are checked like dialogs,
+    and Esc must leave each of them open (only its Continue button moves on)."""
     page.evaluate(f'__sdlc.advance({tick} - __sdlc.lab.tick)')
     assert page.evaluate('__sdlc.lab.tick') == tick
-    ack(page)
+    if crawler:
+        for button in ('#recapNext', '#ack'):
+            where = f'milestone {tick} › {page.locator("#content h2").first.inner_text()}'
+            crawler.check_page(where)
+            crawler.check_dialog(where)
+            page.keyboard.press('Escape')
+            if not page.locator(button).is_visible():
+                crawler.fail(where, 'Esc closed a dialog that waits for its Continue button')
+            page.click(button)
+    else:
+        ack(page)
     page.get_by_role('button', name='Done', exact=True).click()
 
 
@@ -315,7 +329,7 @@ with sync_playwright() as p:
         assert visited['week2'] == list(TAB_VIEWS), visited
 
         # 3. AI assistance, with an organization policy and one own setting.
-        to_phase(page, 120)
+        to_phase(page, 120, crawler)
         page.evaluate(
             "__sdlc.lab.command({op:'set_org_execution_method',stage:'dev',method:'assisted'});"
             "__sdlc.lab.command({op:'set_org_review_policy',stage:'qa',owner:'peer',method:'assisted'});"
@@ -325,7 +339,7 @@ with sync_playwright() as p:
         visited['ai'] = crawler.crawl('ai')
 
         # 4. Agents: one activated through the rack, supervision requests under way.
-        to_phase(page, 240)
+        to_phase(page, 240, crawler)
         page.locator('#scene .server-slot').first.click()
         page.select_option('#agentStage', 'ba')
         page.click('#activate')
