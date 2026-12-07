@@ -2,7 +2,7 @@
 
 Drives the game through the UI only (no page globals), so the same script checks any build:
 intro, office (isometric and desk grid) during setup and in each phase, worker inspector, every
-tab, the phase announcements, the Insights dialogs and the final report, at both laptop viewports
+tab, the announcements (Process on day 2, then each phase), the Insights dialogs and the final report, at both laptop viewports
 (browser_helpers.VIEWPORTS).
 
     python test_visual.py           # compare against baselines/<browser>/
@@ -122,10 +122,13 @@ def run(page, w):
     tool(page, '#preset')
     office_views(page, name('setup'))
 
+    tool(page, '#advance')  # day 2: Process opens
+    dialog_shot(page, name('announce_process'))
+    close_tools(page)
     tool(page, '#advance')  # tick 120: AI assistance
     dialog_shot(page, name('announce_ai'))
     close_tools(page)
-    office_views(page, name('w4'))
+    office_views(page, name('w4'))  # only the Team tab open, with the setup card
     page.click('#quickLayout')
     page.locator('#deskGrid button').nth(1).click()  # Business Analyst
     if page.locator('dialog[open]').count():
@@ -133,6 +136,7 @@ def run(page, w):
     else:
         shot(page, name('w4_inspector'))
     page.click('#quickLayout')
+    page.get_by_role('button', name='Done', exact=True).click()
     tabs(page, name('w4'))
 
     tool(page, '#advance')  # tick 240: agents

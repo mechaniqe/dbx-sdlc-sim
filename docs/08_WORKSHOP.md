@@ -26,6 +26,10 @@ The active run is 24 minutes: 480 ticks × 3 s, split into 6, 6 and 12 minutes f
 | 24–36 | Agentic delivery |
 | 36–45 | Results and discussion |
 
+Within human-led delivery the build also pauses on day 2 (about 25 s after launch at 1×) to open
+the Process tab with its own announcement; resuming is the team's call. After each AI
+announcement only the Team tab is open until the team makes an AI choice or presses Done.
+
 The facilitator manages preparation and milestone pauses. In the standalone build each participant
 pauses locally at milestones: a fallback, not a synchronized session.
 

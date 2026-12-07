@@ -2,7 +2,7 @@
 request states, agent editor, assigning supervision through the validated employee editor,
 separate deactivation that withdraws requests, cap."""
 
-from browser_helpers import OUT, VIEWPORTS, game_html, launch
+from browser_helpers import OUT, VIEWPORTS, game_html, launch, past_day_two
 from playwright.sync_api import sync_playwright
 
 TEAM = """() => {
@@ -26,6 +26,7 @@ with sync_playwright() as p:
         page.set_content(game_html())
         page.click('#join')
         page.evaluate(TEAM)
+        past_day_two(page)
         page.evaluate('__sdlc.advance(120)')
         page.click('#ack')
         page.evaluate('__sdlc.advance(120)')

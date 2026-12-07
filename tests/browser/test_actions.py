@@ -20,6 +20,11 @@ def tool(page, button):
         page.click('#settings')
 
 
+def done_with_setup(page):
+    # After an AI announcement only the Team tab is open until the setup card's Done.
+    page.get_by_role('button', name='Done', exact=True).click()
+
+
 def insights_dialog(page, name):
     page.click('[data-tab=insights]')
     page.locator('#insightsView').get_by_role('button', name=name, exact=True).click()
@@ -65,8 +70,11 @@ with sync_playwright() as p:
         if page.locator('dialog[open]').count():
             page.click('#close')
 
-        # Process: plan, then cancel.
-        page.click('[data-tab=process]')
+        # Process (opens on day 2 with its own announcement): plan, then cancel.
+        tool(page, '#advance')
+        page.click('#ack')
+        page.click('#settings')  # the toolbar stayed open behind the announcement
+        assert page.locator('#processView').is_visible()
         page.locator('#processRows .process-row').first.click()  # Requirements templates
         scope = page.locator('#desktopProcess')
         scope.get_by_role('button', name='Plan improvement').click()
@@ -79,6 +87,7 @@ with sync_playwright() as p:
         # Insights: issue -> affected feature; issue -> open project.
         tool(page, '#advance')
         page.click('#ack')
+        done_with_setup(page)
         insights_dialog(page, 'Delivery health')
         page.locator('dialog[open] .ins-issue').first.click()
         page.get_by_role('button', name='Open project').click()

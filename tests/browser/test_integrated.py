@@ -13,7 +13,7 @@ with sync_playwright() as p:
         page.click('#join')
         assert page.locator('#scene .server-slot').count() == 0
         page.evaluate(
-            """() => {for(let role of ['pm','ba','tech_lead','dev','qa']){let id='H'+(++__sdlc.serial);let key={tech_lead:'arch'}[role]||role;__sdlc.lab.command({op:'hire',id,role,allocations:{[key]:100}});__sdlc.slots[__sdlc.slots.indexOf(null)]=id;}__sdlc.render();__sdlc.advance(240);if(__sdlc.lab.tick<240)__sdlc.advance(240-__sdlc.lab.tick);if(__sdlc.dialog.open)__sdlc.dialog.close();__sdlc.render()}"""
+            """() => {for(let role of ['pm','ba','tech_lead','dev','qa']){let id='H'+(++__sdlc.serial);let key={tech_lead:'arch'}[role]||role;__sdlc.lab.command({op:'hire',id,role,allocations:{[key]:100}});__sdlc.slots[__sdlc.slots.indexOf(null)]=id;}__sdlc.render();while(__sdlc.lab.tick<240){__sdlc.advance(240-__sdlc.lab.tick);if(__sdlc.dialog.open)__sdlc.dialog.close();}__sdlc.render()}"""
         )
         assert (
             page.locator('#scene .office-desk').count() == 8

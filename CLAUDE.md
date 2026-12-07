@@ -86,12 +86,12 @@ its imports, inlining everything; output is not minified. Consequences:
   They drive the game through `window.__sdlc` (`src/debug.ts`: `lab`, `advance()`, `slots`, …) via
   `page.evaluate`; add to that surface deliberately.
 - `game_html()` sets test mode, so the random unit name is seeded and screenshots repeat exactly.
-  `test_visual.py` compares 24 screens × 2 viewports with `tests/browser/baselines/<browser>/`
+  `test_visual.py` compares 25 screens × 2 viewports with `tests/browser/baselines/<browser>/`
   (rendered on Windows).
 
 ## Status
 
-v0.10.18: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
+v0.10.19: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
 3 TypeScript UI; docs/09_ROADMAP.md). Next: release validation and playtesting before the v0.11
 milestone.
 Specs in `docs/` describe the current state: edit them in place when behavior

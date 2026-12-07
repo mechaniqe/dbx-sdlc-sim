@@ -1759,3 +1759,29 @@ dialog #content > :first-child {
   font-size: 11px;
   line-height: 1.35;
 }
+/* Onboarding (playtest items 1, 2, 5): tabs that are not open yet, with a padlock after the
+   label; the reason is the button's title and the status message on click. */
+nav button.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+nav button.locked::after {
+  content: '';
+  width: 12px;
+  height: 14px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+/* The setup card that replaces the status panel while only the Team tab is open. */
+#insight.focus-card {
+  border-color: #6cb4ff;
+  box-shadow: inset 3px 0 0 #6cb4ff;
+}
+#insight.focus-card .eyebrow {
+  color: #8cc6ff;
+}
+#insight.focus-card button {
+  margin-top: 4px;
+  min-width: 120px;
+}

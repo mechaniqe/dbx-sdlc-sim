@@ -91,6 +91,33 @@ export let initialTeam: TeamMember[] = [],
   slots: (string | null)[] = Array(8).fill(null),
   serial = 0,
   gridMode = false;
+/** Onboarding focus after an AI announcement (playtest item 5): only the Team tab is open until
+ *  the players change how someone works with AI (`mark` is that state when the focus began),
+ *  press Done, or resume the clock. */
+let focus: { phase: number; mark: string } | null = null;
+const aiMark = () =>
+  JSON.stringify([humans().map(w => [w.exec, w.review]), agents().map(w => w.id)]);
+const TAB_NAMES: Record<string, string> = {
+  project: 'Project',
+  process: 'Process',
+  insights: 'Insights',
+};
+/** Why a tab is closed, or '' when it is open (playtest items 1, 2 and 5). The Team tab is
+ *  always open; Project and Insights open at launch, Process on day 2 with its own beat. */
+export function tabLock(t: string): string {
+  if (t === 'office' || !lab || end()) return '';
+  if (t === 'process' && (!launched || lab.tick < BASE.time.hours_per_day))
+    return 'Process opens on day 2 of the project.';
+  if (!launched) return `${TAB_NAMES[t]} opens when the project launches.`;
+  if (focus)
+    return `${TAB_NAMES[t]} opens again once you finish the ${focus.phase === 2 ? 'AI assistance' : 'agent'} setup on the Team tab (or press Done).`;
+  return '';
+}
+function endFocus() {
+  if (!focus) return;
+  focus = null;
+  note('Project, Process and Insights are open again.');
+}
 // Assignment hooks for state other modules and the test surface change.
 export function setSerial(v: number): void {
   serial = v;
@@ -214,6 +241,7 @@ function start() {
     launched = true;
   }
   if (end()) return;
+  focus = null;
   stop();
   timer = setInterval(() => advance(1), Number($<HTMLSelectElement>('speed').value));
   render();
@@ -235,12 +263,21 @@ export function advance(n: number): void {
     initialProcess = Object.keys(lab.process);
     launched = true;
   }
+  focus = null;
   for (let i = 0; i < n && !end(); i++) {
     lab.step();
-    if ([120, 240].includes(lab.tick)) {
+    const beat =
+      lab.tick === BASE.time.hours_per_day
+        ? processBeat
+        : [BASE.time.assistance_unlock_tick, BASE.time.agents_unlock_tick].includes(lab.tick)
+          ? announce
+          : null;
+    if (beat) {
       stop();
+      clearTimeout(noteTimer);
+      $('message').textContent = '';
       render();
-      announce();
+      beat();
       return;
     }
   }
@@ -264,7 +301,26 @@ function announce() {
   );
   $('ack').onclick = () => {
     dialog.close();
+    focus = { phase: phase(), mark: aiMark() };
     switchTab('office');
+    $('insight').parentElement!.scrollTop = 0;
+  };
+}
+// Day 2 (playtest item 2): the Process tab opens with its own beat, once the team is under way.
+function processBeat() {
+  show(
+    `<div class="eyebrow">DAY 2 · NEW CAPABILITY</div><h2>Process improvements are now available</h2><p>Your team can invest in how it works:</p>${Object.values(
+      BASE.process,
+    )
+      .map(p => `<div class="item">${esc(p.name)}</div>`)
+      .join(
+        '',
+      )}<p>Setting one up takes people's time away from feature work, then speeds up or protects the rest of the project. A shared knowledge base is there too. Check who has spare time: early on, not everyone is busy.</p><p>Operations are paused. Resume when ready.</p><button class="primary full" id="ack">Open Process</button>`,
+    { locked: true },
+  );
+  $('ack').onclick = () => {
+    dialog.close();
+    switchTab('process');
   };
 }
 export function switchTab(t: string): void {
@@ -358,6 +414,7 @@ function init() {
   slots = Array(8).fill(null);
   serial = 0;
   launched = false;
+  focus = null;
   initialTeam = [];
   initialProcess = [];
   $('intro').classList.add('hidden');
@@ -372,8 +429,7 @@ function status(w: Worker) {
 }
 export function fstatus(f: Feature): string {
   if (f.released) return 'Released';
-  if (lab.tick < (f.release_tick || 0))
-    return 'Scheduled · week ' + weekOf(f.release_tick);
+  if (lab.tick < (f.release_tick || 0)) return 'Scheduled · week ' + weekOf(f.release_tick);
   if (!launched) return 'Ready for project launch';
   if (!lab.ready(f)) return 'Waiting for dependencies / handoff';
   return f.reason;
@@ -445,6 +501,13 @@ export const render = extensible(function () {
   $('play').innerHTML =
     `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${end() ? 'M5 12l4 4 10-10' : timer ? 'M7 5h4v14H7zM14 5h4v14h-4z' : 'm8 5 12 7-12 7z'}" fill="currentColor"/></svg>`;
   for (let id of ['play', 'step', 'advance']) $<HTMLButtonElement>(id).disabled = end();
+  if (focus && aiMark() !== focus.mark) endFocus();
+  document.querySelectorAll<HTMLElement>('nav [data-tab]').forEach(b => {
+    const why = tabLock(b.dataset.tab!);
+    b.classList.toggle('locked', !!why);
+    b.setAttribute('aria-disabled', String(!!why));
+    b.title = why;
+  });
   $('metrics').innerHTML = [
     ['Budget', money(lab.balance / 100)],
     ['Features', m.released + '/10'],
@@ -478,8 +541,18 @@ export const render = extensible(function () {
         (lab.missingDependencies(f).length ||
           (ready.includes(f) && /awaiting|no feasible/i.test(f.reason))),
     );
-  $('insight').innerHTML =
-    `<h2>${!launched ? 'Prepare your team' : end() ? 'Project complete or deadline reached' : blocked.length ? 'Attention needed' : 'Live operations'}</h2><p>${!launched ? 'Tap a vacant workstation to add a team member. Launch when your team is ready.' : end() ? 'Open Insights to see final results.' : blocked.length ? esc(blocked[0].name + ': ' + explain(blocked[0])) : 'Tap a team member to inspect their current work.'}</p><small>${h.length}/8 humans · ${a.length}/${BASE.agents.active_limit} agents · ${pct(m.util)} human utilization</small>`;
+  // While only the Team tab is open the setup card leads the column, above the inspector, so
+  // its Done button is in view at every laptop size; afterwards it returns below the desk cards.
+  const card = $('insight');
+  card.classList.toggle('focus-card', !!focus);
+  if (focus && card.previousElementSibling) card.parentElement!.prepend(card);
+  else if (!focus && card.previousElementSibling !== $('activityCards'))
+    $('activityCards').after(card);
+  $('insight').innerHTML = focus
+    ? focus.phase === 2
+      ? `<div class="eyebrow">AI-ASSISTED SETUP</div><h2>Decide how your people use AI</h2><p>Select a team member, then Configure employee › Working style. The other tabs open again once you change someone's working style, or when you press Done.</p><button class="primary" data-action="endFocus">Done</button>`
+      : `<div class="eyebrow">AGENTIC SETUP</div><h2>Put autonomous agents to work</h2><p>Activate an agent on a free server rack, and give a qualified team member the supervision responsibility. The other tabs open again once you activate an agent or change someone's working style, or when you press Done.</p><button class="primary" data-action="endFocus">Done</button>`
+    : `<h2>${!launched ? 'Prepare your team' : end() ? 'Project complete or deadline reached' : blocked.length ? 'Attention needed' : 'Live operations'}</h2><p>${!launched ? 'Tap a vacant workstation to add a team member. Launch when your team is ready.' : end() ? 'Open Insights to see final results.' : blocked.length ? esc(blocked[0].name + ': ' + explain(blocked[0])) : 'Tap a team member to inspect their current work.'}</p><small>${h.length}/8 humans · ${a.length}/${BASE.agents.active_limit} agents · ${pct(m.util)} human utilization</small>`;
   $('flow').innerHTML = BASE.project.stages
     .map((k, i) => {
       let fs = ready.filter(f => f.stage === i);
@@ -737,18 +810,23 @@ function baseInspect(id: string) {
 // One-line trade-off under each working-style option (playtest item 4), derived from the config
 // so it can't drift from the simulation: effort and risk relative to human-only work.
 const change = (f: number, what: string) =>
-  Math.abs(f - 1) < 0.005 ? '' : `${f < 1 ? '−' : '+'}${Math.round(Math.abs(1 - f) * 100)}% ${what}`;
+  Math.abs(f - 1) < 0.005
+    ? ''
+    : `${f < 1 ? '−' : '+'}${Math.round(Math.abs(1 - f) * 100)}% ${what}`;
 const computeUse = (h: number) => (h === 0 ? '' : h <= 0.25 ? 'light compute' : 'heavy compute');
 export function executionNote(k: string): string {
   const ai = BASE.ai,
     m = ai.execution_methods[k];
   if (!m) return '';
-  const effort = ai.preparation_fraction * m.preparation_factor + ai.production_fraction * m.production_factor;
+  const effort =
+    ai.preparation_fraction * m.preparation_factor + ai.production_fraction * m.production_factor;
   const parts = [
     change(effort, 'effort'),
     change(m.risk_factor, 'defect risk'),
     computeUse(m.compute_hours_per_base_unit),
-    k === 'generated' ? change(ai.human_review_of_ai_generated_effort_multiplier, 'human review time') : '',
+    k === 'generated'
+      ? change(ai.human_review_of_ai_generated_effort_multiplier, 'human review time')
+      : '',
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'Baseline effort and defect risk';
 }
@@ -1111,9 +1189,14 @@ function bindControls() {
     render();
   };
   $('addAgent').onclick = addAgent;
-  document
-    .querySelectorAll<HTMLElement>('[data-tab]')
-    .forEach(b => (b.onclick = () => switchTab(b.dataset.tab!)));
+  document.querySelectorAll<HTMLElement>('[data-tab]').forEach(
+    b =>
+      (b.onclick = () => {
+        const why = tabLock(b.dataset.tab!);
+        if (why) note(why);
+        else switchTab(b.dataset.tab!);
+      }),
+  );
 }
 export function restartDialog(keep: boolean): void {
   stop();
@@ -1539,9 +1622,7 @@ function renderDesktop() {
     '<h3>Upcoming scope</h3>' +
     (lab.features
       .filter(x => x.release_tick > lab.tick)
-      .map(
-        x => `<div class="item">${esc(x.name)} · Week ${weekOf(x.release_tick)}</div>`,
-      )
+      .map(x => `<div class="item">${esc(x.name)} · Week ${weekOf(x.release_tick)}</div>`)
       .join('') || '<p>All features available.</p>');
   let ids = Object.keys(BASE.process);
   if (!ids.includes(selectedProcess) && !['knowledge', 'summary'].includes(selectedProcess))
@@ -1588,6 +1669,10 @@ registerActions({
   enableKnowledge: () => act({ op: 'enable_knowledge' }),
   cancelProcess: d => act({ op: 'cancel_process', id: d.id }),
   exportRun: () => exportRun(),
+  endFocus: () => {
+    endFocus();
+    render();
+  },
   desktopLog: d => {
     selectedLog = d.log;
     renderDesktop();

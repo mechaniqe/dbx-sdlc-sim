@@ -6,6 +6,23 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.19: Onboarding beats
+
+Playtest items 1, 2 and 5. UI only; engine, config and scenarios unchanged (fingerprint
+`f265ab5d…`).
+
+- **Team first (1):** before launch only the Team tab is open; Project, Process and Insights are
+  dimmed with a padlock, and a click says when they open. Project and Insights open at launch.
+- **Process as its own beat (2):** on day 2 (tick 8) the game pauses for a Process announcement
+  that lists the improvements and opens the Process tab. Processes can no longer be planned
+  before launch.
+- **Focus at AI transitions (5):** after "Continue to team", only the Team tab is open and a setup
+  card leads the right column. The tabs reopen on an AI choice (a working-style change, or an
+  agent activated or removed), the card's Done, or resuming the clock.
+- **Tests:** `test_onboarding.py`; browser tests that advance past day 2 close its announcement
+  (`browser_helpers.past_day_two`); visual baselines gain the Process announcement and show the
+  locks and setup card.
+
 ## v0.10.18: Playtest UI fixes
 
 Playtest items 3, 4, 6, 7, 10 and 13. UI only; engine, config and scenarios unchanged

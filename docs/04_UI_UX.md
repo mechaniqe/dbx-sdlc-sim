@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.18, plus approved requirements and future production
+Describes the interface of build v0.10.19, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -13,6 +13,19 @@ direction (marked as such).
 A global HUD shows budget, time and delivery, and controls and navigation are always visible. The
 shell is a fixed viewport with no whole-page scrolling. Contextual panels and dialogs may scroll
 internally.
+
+**Opening order** (onboarding beats, so a group looks at one thing at a time):
+
+- **Before launch:** only Team is open. Project, Process and Insights are dimmed with a padlock;
+  their tooltip, and the notice shown on a click, say when they open.
+- **At launch:** Project and Insights open.
+- **Day 2** (tick 8, `hours_per_day`): the game pauses for the Process announcement, which lists
+  the improvements from the config and opens the Process tab.
+- **After the AI-assisted and agentic announcements:** only Team is open again. A setup card
+  leads the right column ("Decide how your people use AI" / "Put autonomous agents to work").
+  The other tabs reopen when the players change someone's working style (or activate or remove
+  an agent), press the card's **Done**, or resume the clock.
+- **After the deadline:** every tab is open.
 
 | Tab | Layout |
 | --- | --- |
@@ -165,7 +178,8 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
 
 ## Process
 
-Each improvement shows status, setup progress, costs, maintenance, effects and prerequisite, with
+Opens on day 2 (see Opening order); improvements can no longer be planned before launch. Each
+improvement shows status, setup progress, costs, maintenance, effects and prerequisite, with
 plan/cancel where available. Shared knowledge is managed here. Individual AI settings and approval
 authorization belong in Team. An organization-wide verification policy editor is not shipped
 (planned for v0.11).
@@ -203,8 +217,8 @@ authorization belong in Team. An organization-wide verification policy editor is
   - **Forms** (any dialog with an input: hiring, employee and agent editors, agent activation): ×
     or Esc acts as Cancel; a click outside does nothing, so a stray click on a shared laptop never
     loses choices.
-  - **Phase announcements:** no ×; Esc and a click outside do nothing. Only **Continue to team**
-    closes them.
+  - **Announcements** (Process on day 2, AI assistance, agents): no ×; Esc and a click outside
+    do nothing. Only their button (**Open Process**, **Continue to team**) closes them.
 - The employee editor's working-style choices (execution, reviewer, review method) sit side by
   side.
 

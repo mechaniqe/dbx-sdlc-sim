@@ -11,7 +11,7 @@ with sync_playwright() as p:
         page.set_content(game_html())
         page.click('#join')
         page.evaluate(
-            """()=>{__sdlc.lab.command({op:'hire',id:'H1',role:'dev',allocations:{dev:100}});__sdlc.slots[0]='H1';__sdlc.advance(30);__sdlc.switchTab('insights')}"""
+            """()=>{__sdlc.lab.command({op:'hire',id:'H1',role:'dev',allocations:{dev:100}});__sdlc.slots[0]='H1';__sdlc.advance(8);__sdlc.dialog.close();__sdlc.advance(22);__sdlc.switchTab('insights')}"""
         )
         assert 'Delivered value' in page.locator('#report').inner_text()
         page.get_by_role('button', name='Delivery health', exact=True).click()

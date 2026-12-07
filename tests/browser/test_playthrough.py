@@ -150,18 +150,32 @@ with sync_playwright() as p:
             page.set_content(game_html())
             page.click('#join')
             hire_team(page)
-            check_milestone(page, 'setup')
+            # Before launch only the Team tab is open.
+            locked = page.locator('nav [aria-disabled=true]')
+            assert [b.get_attribute('data-tab') for b in locked.all()] == [
+                'project',
+                'process',
+                'insights',
+            ]
             phases = []
             for target in (120, 240, 480):
                 # A few single hours, then the rest of the phase.
                 for _ in range(3):
                     tool(page, '#step')
                 tool(page, '#advance')
+                if target == 120:  # day 2: Process opens with its own announcement
+                    assert page.evaluate('__sdlc.lab.tick') == 8, strategy
+                    page.click('#ack')
+                    assert page.locator('#processView').is_visible()
+                    check_milestone(page, f'{strategy}@day2')
+                    tool(page, '#advance')
                 assert page.evaluate('__sdlc.lab.tick') == target, (strategy, target)
                 if target < 480:
                     page.click('#ack')
                     close_dialog(page)
                     close_tools(page)
+                    # Only the Team tab is open until the players finish the AI setup.
+                    page.get_by_role('button', name='Done', exact=True).click()
                     check_milestone(page, f'{strategy}@{target}')
                     phase = page.evaluate('__sdlc.phase()')
                     if phase in steps:

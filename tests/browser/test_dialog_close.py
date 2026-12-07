@@ -2,7 +2,7 @@
 information dialogs; forms close only by ×, Esc or their buttons (× and Esc act as Cancel); an
 announcement closes only by its Continue button."""
 
-from browser_helpers import VIEWPORTS, game_html, launch
+from browser_helpers import VIEWPORTS, game_html, launch, past_day_two
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
@@ -48,6 +48,7 @@ with sync_playwright() as p:
         assert not is_open()
 
         # Announcement: no ×, Esc and outside do nothing; Continue closes.
+        past_day_two(page)
         page.evaluate('__sdlc.advance(120)')
         assert is_open() and page.locator('#ack').is_visible()
         assert not page.locator('#close').is_visible()

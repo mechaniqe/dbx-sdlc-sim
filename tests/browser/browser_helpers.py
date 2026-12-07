@@ -29,6 +29,14 @@ def game_html():
     return html.replace('<head>', '<head><script>window.__sdlcTestMode = true</script>', 1)
 
 
+def past_day_two(page):
+    """Launch and run to day 2, where the Process tab opens with its own announcement (every
+    advance stops there), then close it and return to the Team tab."""
+    page.evaluate('__sdlc.advance(__sdlc.lab.tick < 8 ? 8 - __sdlc.lab.tick : 0)')
+    page.click('#ack')
+    page.evaluate("__sdlc.switchTab('office')")
+
+
 def browser_options():
     exe = os.environ.get('CHROMIUM_PATH')
     options = {'args': ['--no-sandbox']} if os.environ.get('SDLC_NO_SANDBOX') == '1' else {}

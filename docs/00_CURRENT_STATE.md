@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.10.18** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.10.19** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -26,6 +26,9 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 - **Interface:**
   - Compact fixed-viewport shell with four tabs: Team, Project, Process, Insights. Compact HUD with
     timeline progress and play/pause icons; activity overlay.
+  - Onboarding beats: only Team before launch; Process opens on day 2 with its own
+    announcement; after each AI announcement only Team is open until the players make an AI
+    choice or press Done.
   - Integrated isometric office with four agent devices in phase 3, plus a desk-grid fallback.
   - Tabbed editors for employees (Responsibilities / Working style) and agents (Working style /
     Supervision). Agent supervision requests show why they wait (no qualified supervisor,

@@ -1,4 +1,4 @@
-from browser_helpers import OUT, game_html, launch
+from browser_helpers import OUT, game_html, launch, past_day_two
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -9,6 +9,7 @@ with sync_playwright() as p:
     page.click('#join')
     page.evaluate("__sdlc.hireRole(0,'tech_lead')")
     page.click('#confirmHire')
+    past_day_two(page)
     page.evaluate('__sdlc.advance(120)')
     page.click('#ack')
     page.evaluate('__sdlc.advance(120)')
