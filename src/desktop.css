@@ -1115,7 +1115,6 @@ body:has(#play:not(:disabled)) .working-person {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding-right: 4px;
 }
 .employee-editor #error:empty {
   display: none;
@@ -1611,10 +1610,15 @@ dialog[open] {
   overflow: hidden;
   gap: 8px;
 }
+/* The scroll area reaches into the dialog's right padding, so its scrollbar runs along the
+   dialog's edge, clear of the × (which sits further in, beside the heading). The text column
+   keeps its width. */
 dialog #content {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  margin-right: -16px;
+  padding-right: 16px;
   /* Scroll shadows: the covers scroll with the content, the shadows stay at the edges. */
   background:
     linear-gradient(#152435 30%, #15243500) top / 100% 28px no-repeat local,
@@ -1642,7 +1646,7 @@ dialog #error:empty {
 dialog #close {
   position: absolute;
   top: 12px;
-  right: 12px;
+  right: 26px;
   z-index: 2;
   width: 34px;
   height: 34px;

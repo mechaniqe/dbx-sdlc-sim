@@ -6,6 +6,15 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.12.2: Dialog close button clear of the scrollbar
+
+The × of a scrolling dialog sat over the content's scrollbar. The content's scroll area now
+reaches into the dialog's right padding, so the scrollbar runs along the dialog edge (the text
+column keeps its width), and the × moved 14px inward. CSS only (`desktop.css`, `app.css`);
+fingerprint unchanged. `test_dialog_close.py` checks that the × stays 17px clear of the scroll
+area's right edge. Visual baselines updated for the dialog screens (× position only) in Chromium,
+Firefox and WebKit.
+
 ## v0.12.1: Milestone recaps
 
 v0.12 milestone, second item: at the two AI milestones a recap of the phase that just ended shows

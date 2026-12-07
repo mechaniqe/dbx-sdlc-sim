@@ -603,7 +603,6 @@ dialog:has(#confirmHire) {
 dialog:has(#confirmHire) #content {
   max-height: calc(88 * var(--vh) - 145px);
   overflow: auto;
-  padding-right: 4px;
 }
 dialog:has(#confirmHire) #error:empty {
   display: none;

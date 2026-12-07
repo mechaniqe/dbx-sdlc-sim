@@ -22,7 +22,11 @@ with sync_playwright() as p:
         # Information dialog: the × sits in the top-right corner; ×, Esc and outside all close.
         page.evaluate('__sdlc.restartDialog(true)')
         box, dlg = page.locator('#close').bounding_box(), page.locator('dialog').bounding_box()
-        assert box['y'] - dlg['y'] < 30 and dlg['x'] + dlg['width'] - box['x'] - box['width'] < 30
+        assert box['y'] - dlg['y'] < 30 and dlg['x'] + dlg['width'] - box['x'] - box['width'] < 40
+        # It stays clear of the content's scrollbar, which runs along the dialog's right edge
+        # (classic Windows scrollbars are up to 17px wide; headless browsers overlay theirs).
+        content = page.locator('#content').bounding_box()
+        assert box['x'] + box['width'] <= content['x'] + content['width'] - 17, (box, content)
         page.click('#close')
         assert not is_open()
         page.evaluate('__sdlc.restartDialog(true)')

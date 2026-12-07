@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.12.1** · config 1.2.2 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.12.2** · config 1.2.2 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
