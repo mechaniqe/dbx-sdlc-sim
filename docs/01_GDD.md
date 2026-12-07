@@ -1,6 +1,6 @@
 # Game Design Document
 
-Describes build v0.10.20. Design intent; for exact behavior, code and
+Describes build v0.11.0. Design intent; for exact behavior, code and
 `src/config/balance_config.json` are authoritative (see [README](README.md) for precedence).
 
 ## Vision
@@ -89,7 +89,8 @@ integration, automated testing, continuous delivery and workflow automation.
 
 ## AI and agents
 
-- **AI assistance (phase 2+), per worker:**
+- **AI assistance (phase 2+):** an organization policy per activity, which each worker can
+  override for an activity:
   - Execution methods: human, assisted or generated.
   - Verification methods: human, assisted, AI-only, or skip where permitted.
   - Review ownership: self, peer or agent, subject to phase and eligibility.

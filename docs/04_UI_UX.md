@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.20, plus approved requirements and future production
+Describes the interface of build v0.11.0, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -24,7 +24,8 @@ internally.
 - **After the AI-assisted and agentic announcements:** only Team is open again. A setup card
   leads the right column ("Decide how your people use AI" / "Put autonomous agents to work").
   The other tabs reopen when the players change someone's working style (or activate or remove
-  an agent), press the card's **Done**, or resume the clock.
+  an agent), press the card's **Done**, or resume the clock. The AI-assisted card also points to
+  Process › Organization policy for setting a working style for everyone at once.
 - **After the deadline:** every tab is open.
 
 | Tab | Layout |
@@ -119,10 +120,13 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
   rate: Expert ≥1, Proficient ≥0.85, Competent ≥0.70, Basic ≥0.50, Limited >0. The tooltip shows
   the manual rate and review competency. Knowledge and supervision are marked **Service**.
   Execution and review are explicit, as is the governance authorization.
-- **Working style:** AI execution and review methods by phase. From phase 2 each execution and
-  review method shows a one-line trade-off against human-only work, derived from the config
-  (effort or review time, defect risk or defects caught, light/heavy compute; AI-generated work
-  also notes the longer human review).
+- **Working style:** AI execution and review methods by phase. Each activity card starts with
+  **Follow organization policy** ticked, and its header then reads "Organization policy · …".
+  Unticking it gives the employee their own working style for that activity, starting from the
+  policy; ticking it again drops their own setting. From phase 2 each execution and review method
+  shows a one-line trade-off against human-only work, derived from the config (effort or review
+  time, defect risk or defects caught, light/heavy compute; AI-generated work also notes the
+  longer human review).
 - **Removal:** in the inspector's action menu, with confirmation. The staffing menu sits outside
   the configuration editor.
 - **Agent inspector:** status (an idle agent with open requests shows "Awaiting supervision"),
@@ -181,8 +185,15 @@ organizers; there is no phone or tablet layout (removed in v0.10.16).
 Opens on day 2 (see Opening order); improvements can no longer be planned before launch. Each
 improvement shows status, setup progress, costs, maintenance, effects and prerequisite, with
 plan/cancel where available. Shared knowledge is managed here. Individual AI settings and approval
-authorization belong in Team. An organization-wide verification policy editor is not shipped
-(planned for v0.11).
+authorization belong in Team.
+
+**Organization policy** (the first row): a table of the five activities with the execution method,
+the review (who and how) and how many employees override it. The row's tag reads "Applies to
+everyone" or "N own settings". **Edit organization policy** opens a form with one row per activity
+and a select for each of execution, reviewer and review method, each with the same config-derived
+trade-off line as the employee editor. The choices follow the phase (human only in phase 1; review
+agents from phase 3), and choosing "Skip review" hides the method. Agents are not covered: they
+keep their own review settings.
 
 ## Insights
 

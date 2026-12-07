@@ -1,6 +1,6 @@
 # Simulation Design Document
 
-Describes the engine in build v0.10.20 (`src/engine.ts`, config 1.2.1). This is the implementation
+Describes the engine in build v0.11.0 (`src/engine.ts`, config 1.2.1). This is the implementation
 contract at a readable level. For exact formulas and edge cases, `engine.ts` and
 `balance_config.json` are authoritative. Coefficients are simulated, not empirically calibrated.
 
@@ -66,6 +66,17 @@ producer, assigned worker, policy, attempts, repair, ready tick, release status 
 5. Complete finished tasks; run defect detection, generation and rework; apply transitions; update
    waiting reasons and knowledge; advance the clock. Every 40 ticks, monitor released features for
    incidents and take a metrics snapshot. Clear invalid dependency reservations.
+
+**Working style per stage.** When a person starts execution work, the execution method and
+review policy come from their own setting for the stage (`exec`, `review`), else the
+organization policy (`Lab.org`, set with `set_org_execution_method` / `set_org_review_policy`),
+else human execution with self-review (`Lab.execMethod`, `Lab.reviewPolicy`). The two halves
+resolve separately, so a person with only an own execution method follows the organization's
+review policy. `clear_worker_policy` drops both of a person's settings for a stage. Agents ignore
+the organization policy: an agent's review is its own, else AI-only self-review. The organization
+policy covers the five stages, not PM coordination, and has the same phase gates as a person's
+setting (AI execution and review from phase 2, review agents from phase 3). It applies to work
+started after the change, like any policy change.
 
 **Coordination coverage** is clamped exponential smoothing: 0.85 × previous coverage + 0.15 ×
 (current service / demand).

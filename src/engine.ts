@@ -8,17 +8,21 @@ import type {
   CompetencyId,
   Defect,
   Duty,
+  ExecutionMethodId,
   Feature,
   FeatureFunction,
+  HumanWorker,
   Knowledge,
   LabEvent,
   Metrics,
+  OrgPolicy,
   ProcessConfig,
   ProcessJob,
   ProcessStats,
   ReviewPolicy,
   Scenario,
   ScheduledWorker,
+  StageId,
   Stats,
   Telemetry,
   WaitingItem,
@@ -56,6 +60,8 @@ class Lab {
   declare history: Metrics[];
   declare defects: Defect[];
   declare knowledge: Knowledge;
+  /** Organization-wide execution and review policy per stage; people override it per stage. */
+  declare org: OrgPolicy;
   /** Coordination hours delivered this tick. */
   declare pm: number;
   /** Outstanding coordination and knowledge-maintenance work. */
@@ -85,6 +91,7 @@ class Lab {
     this.history = [];
     this.defects = [];
     this.knowledge = { enabled: false, k: 0, f: 0 };
+    this.org = { exec: {}, review: {} };
     this.pm = 0;
     this.serviceBacklog = { pm: 0, knowledge: 0 };
     this.serviceCoverage = 0;
@@ -285,6 +292,35 @@ class Lab {
           ok = true;
         }
         break;
+      case 'set_org_execution_method':
+        if (
+          this.phase() >= 2 &&
+          this.c.project.stages.includes(x.stage) &&
+          this.c.ai.execution_methods[x.method]
+        ) {
+          this.org.exec[x.stage] = x.method;
+          ok = true;
+        }
+        break;
+      case 'set_org_review_policy':
+        if (
+          this.c.project.stages.includes(x.stage) &&
+          this.c.ai.review_methods[x.method] &&
+          ['self', 'peer', 'agent'].includes(x.owner) &&
+          (x.method === 'human' || x.method === 'skip' || this.phase() >= 2) &&
+          (x.owner !== 'agent' || this.phase() >= 3)
+        ) {
+          this.org.review[x.stage] = { owner: x.owner, method: x.method };
+          ok = true;
+        }
+        break;
+      case 'clear_worker_policy':
+        if (w?.type === 'human' && this.c.project.stages.includes(x.stage)) {
+          delete w.exec[x.stage];
+          delete w.review[x.stage];
+          ok = true;
+        }
+        break;
       case 'enable_knowledge':
         if (!this.knowledge.enabled && this.charge(this.c.economy.knowledge_activation_cents)) {
           this.knowledge.enabled = true;
@@ -319,6 +355,22 @@ class Lab {
     if (ok) this.telemetry.decisions.push({ tick: this.tick, ...copy(x) });
     this.log(ok ? 'decision' : 'rejected', `${x.op} ${x.worker || x.id || ''}`);
     return ok;
+  }
+  /** Execution method a person uses for a stage: their own override, else the organization
+   *  policy, else human work. */
+  execMethod(w: HumanWorker, s: CompetencyId): ExecutionMethodId {
+    return w.exec[s] || this.org.exec[s] || 'human';
+  }
+  /** Review policy for work a worker produces at a stage: their own override, else (for people)
+   *  the organization policy, else self-review (by a person, or AI-only for an agent). */
+  reviewPolicy(w: Worker, s: StageId): ReviewPolicy {
+    return (
+      w.review[s] ||
+      (w.type === 'human' ? this.org.review[s] : undefined) || {
+        owner: 'self',
+        method: w.type === 'agent' ? 'ai_only' : 'human',
+      }
+    );
   }
   processOn(id: string): boolean {
     let j = this.process[id];
@@ -576,10 +628,8 @@ class Lab {
     let c = this.c,
       s = c.project.stages[f.stage];
     if (f.fn === 'execution') {
-      let method = w.type === 'agent' ? 'agent' : w.exec[s] || 'human';
-      let p: ReviewPolicy = copy(
-        w.review[s] || { owner: 'self', method: w.type === 'agent' ? 'ai_only' : 'human' },
-      );
+      let method = w.type === 'agent' ? 'agent' : this.execMethod(w, s);
+      let p: ReviewPolicy = copy(this.reviewPolicy(w, s));
       if (
         (p.risk_scope && !p.risk_scope.includes(f.risk)) ||
         (p.method === 'skip' && !c.governance.skip_review_allowed_risk.includes(f.risk))

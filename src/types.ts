@@ -272,6 +272,17 @@ export type Command =
       /** Risk levels the policy applies to; other risks fall back to self-review. */
       risk_scope?: Risk[];
     })
+  /** Organization policy for a stage: every person follows it unless they override the stage. */
+  | (CommandBase & { op: 'set_org_execution_method'; stage: StageId; method: ExecutionMethodId })
+  | (CommandBase & {
+      op: 'set_org_review_policy';
+      stage: StageId;
+      owner: ReviewOwner;
+      method: ReviewMethodId;
+    })
+  /** Drops a person's own execution method and review policy for a stage (back to the
+   *  organization policy). */
+  | (CommandBase & { op: 'clear_worker_policy'; worker: string; stage: StageId })
   | (CommandBase & { op: 'enable_knowledge' })
   | (CommandBase & {
       op: 'activate_agent';
@@ -309,6 +320,13 @@ export interface ReviewPolicy {
   risk_scope?: Risk[];
 }
 
+/** Organization-wide working style per stage, for people (agents keep their own review policy).
+ *  A missing stage means the built-in default: human execution, self-review by a person. */
+export interface OrgPolicy {
+  exec: Record<StageId, ExecutionMethodId>;
+  review: Record<StageId, ReviewPolicy>;
+}
+
 /**
  * Per-tick scheduler state. `step()` sets it on every worker before the scheduler runs, so it
  * is missing on a worker hired or activated since the last step.
@@ -333,9 +351,11 @@ export interface HumanWorker extends TickState {
   /** Responsibilities, each normalized to 1. */
   allocations: Allocations;
   releaseApprover: boolean;
-  /** Execution method per stage (or 'pm'); missing means 'human'. */
+  /** This person's own execution method per stage (or 'pm'): an override of the organization
+   *  policy. Missing means the organization policy applies (`Lab.execMethod`). */
   exec: Record<CompetencyId, ExecutionMethodId>;
-  /** Review policy per stage; missing means self-review by a person. */
+  /** This person's own review policy per stage: an override of the organization policy.
+   *  Missing means the organization policy applies (`Lab.reviewPolicy`). */
   review: Record<StageId, ReviewPolicy>;
   /** Last-hour activity, shown in the UI. */
   status: string;

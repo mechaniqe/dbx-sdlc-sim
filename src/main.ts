@@ -8,11 +8,13 @@ import { setupApp } from './app.ts';
 import { exposeDebugSurface } from './debug.ts';
 import { setupHybrid } from './hybrid.ts';
 import { setupOffice } from './office.ts';
+import { setupOrgPolicy } from './org_policy.ts';
 import { setupPerformance } from './performance.ts';
 
 setupApp();
 setupOffice();
 setupHybrid();
 setupPerformance();
+setupOrgPolicy();
 installActions();
 exposeDebugSurface();

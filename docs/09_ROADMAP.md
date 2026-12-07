@@ -1,6 +1,6 @@
 # Roadmap & Backlog
 
-Current build: v0.10.20. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.11.0. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
 ## Agent supervision: check in playtests
@@ -36,7 +36,7 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 
 | Milestone | Scope |
 | --- | --- |
-| v0.11 | Organization-wide execution/review policies with per-worker overrides; validated context/readiness and supervision UX |
+| v0.11 | Organization-wide execution/review policies with per-worker overrides (done in v0.11.0); context/readiness and supervision UX: covered by the playtest fixes, further work once concrete gaps are named |
 | v0.12 | Onboarding and milestone transitions, selected enterprise events, guided debrief |
 | v0.13 | Single-player release candidate, physical playtests, performance profiling |
 | v0.14 | Server-authoritative multiplayer foundation: shared clock, scoped commands, replay, recovery, filtered projections |

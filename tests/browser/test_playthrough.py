@@ -72,6 +72,9 @@ def configure_employee(page, desk, duties=(), style=None):
         stage, execution, method = style
         page.locator('[data-editor-tab=style]').click()
         page.locator(f'[data-expand={stage}]').click()
+        page.locator(
+            f'input[data-follow={stage}]'
+        ).uncheck()  # own working style, not the org policy
         page.locator(f'input[name=exec-{stage}][value={execution}]').check()
         page.locator(f'input[name=method-{stage}][value={method}]').check()
     page.click('#saveEmployee')

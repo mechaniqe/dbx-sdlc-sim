@@ -75,7 +75,7 @@ with sync_playwright() as p:
         page.click('#ack')
         page.click('#settings')  # the toolbar stayed open behind the announcement
         assert page.locator('#processView').is_visible()
-        page.locator('#processRows .process-row').first.click()  # Requirements templates
+        page.locator('#processRows .process-row', has_text='Requirements templates').click()
         scope = page.locator('#desktopProcess')
         scope.get_by_role('button', name='Plan improvement').click()
         page.click('#confirmProcess')

@@ -1785,3 +1785,47 @@ nav button.locked::after {
   margin-top: 4px;
   min-width: 120px;
 }
+/* v0.11: organization policy (Process tab summary and editor). Text columns read left. */
+.org-policy-table th,
+.org-policy-table td,
+.org-policy-editor th,
+.org-policy-editor td {
+  text-align: left;
+}
+.org-policy-editor {
+  table-layout: fixed;
+}
+.org-policy-editor th:first-child {
+  width: 16%;
+}
+.org-policy-table td:last-child {
+  color: #9fb3c8;
+  white-space: nowrap;
+}
+.org-policy-editor th small {
+  display: block;
+  color: #8fa5bb;
+  font-size: 11px;
+  font-weight: 400;
+}
+.org-policy-editor td {
+  vertical-align: top;
+}
+.org-policy-editor select {
+  width: 100%;
+  min-width: 0;
+}
+.org-policy-editor .option-note {
+  display: block;
+  margin-top: 3px;
+  color: #8fa5bb;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.employee-editor .editor-follow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+}

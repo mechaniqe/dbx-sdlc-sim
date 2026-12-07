@@ -78,6 +78,7 @@ the committed sprites).
 | `src/hooks.ts`, `src/actions.ts`, `src/debug.ts` | Layer extension, `data-action` event delegation, the `window.__sdlc` test surface |
 | `src/*.css` | Base and responsive styling |
 | `src/office.ts`, `src/hybrid.ts` | Isometric office, agent devices, interaction overlays |
+| `src/org_policy.ts` | Organization-wide working style (Process tab) |
 | `src/insights_model.ts`, `src/performance.ts` | Performance and competency analytics, diagnostics |
 | `src/assets/`, `src/assets.js` | 65 rendered WebP sprites and their generated embedded manifest (typed by `src/assets.d.ts`) |
 | `tests/engine/` | Node engine tests (`test_*.js`) |
@@ -95,6 +96,6 @@ the committed sprites).
 ## Where things stand
 
 See [docs/00_CURRENT_STATE.md](docs/00_CURRENT_STATE.md) and [docs/09_ROADMAP.md](docs/09_ROADMAP.md).
-Device tests and human playtests are done; the next step is the rest of release validation
-(interaction regression, projector, accessibility) before the v0.11 milestone. Multiplayer
+v0.11.0 adds organization-wide working-style policies. Remaining release validation: the
+interaction regression, the projector and accessibility. Multiplayer
 is planned but not implemented.

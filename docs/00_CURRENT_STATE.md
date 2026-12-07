@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.10.20** · config 1.2.1 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.11.0** · config 1.2.1 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -30,6 +30,8 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
     announcement; after each AI announcement only Team is open until the players make an AI
     choice or press Done.
   - Integrated isometric office with four agent devices in phase 3, plus a desk-grid fallback.
+  - Organization-wide working style (execution and review per activity) in Process; employees
+    follow it unless they set their own for an activity.
   - Tabbed editors for employees (Responsibilities / Working style) and agents (Working style /
     Supervision). Agent supervision requests show why they wait (no qualified supervisor,
     queued, starting next hour, being resolved), with links to assign supervision; activation previews coverage.
@@ -45,12 +47,11 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 - Multiplayer, server, persistence, facilitator and projector views ([07](07_MULTIPLAYER.md),
   [08](08_WORKSHOP.md)).
-- Organization-wide AI/verification policies (v0.11).
 - The guided debrief.
 
 ## Validation
 
-- **Automated:** 8 engine and 12 browser test scripts (plus the build) pass. The browser suite
+- **Automated:** 9 engine and 17 browser test scripts (plus the build) pass. The browser suite
   passes in Chromium, Firefox and WebKit (emulated viewports), including UI-driven live runs of
   three strategies through all three phases and a visual regression of the key screens against
   baseline screenshots. See [06_QA.md](06_QA.md).

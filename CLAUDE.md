@@ -29,9 +29,10 @@ its imports, inlining everything; output is not minified. Consequences:
 - `src/*.ts` are ES modules with explicit imports (`package.json` has `"type": "module"`). The UI
   imports the config typed from `src/config/typed.ts` (`BASE`, `SCENARIOS`: the JSON objects as
   `BalanceConfig` and `ScenarioSuite`); the engine gets it passed in. There are no page globals.
-- UI modules (`app`, `office`, `hybrid`, `supervision`, `performance`) import each other cyclically.
-  Keep their top level free of side effects: DOM work, event bindings and render layers go in the
-  module's `setup…()` function, which `main.ts` calls in order (app, office, hybrid, performance).
+- UI modules (`app`, `office`, `hybrid`, `supervision`, `performance`, `org_policy`) import each
+  other cyclically. Keep their top level free of side effects: DOM work, event bindings and render
+  layers go in the module's `setup…()` function, which `main.ts` calls in order (app, office,
+  hybrid, performance, org_policy).
 - To add to `render`, `inspect`, `featureDetails`, `showPerformance`, … call `.extend(prev => …)`
   (`src/hooks.ts`) during setup; ES module bindings can't be reassigned.
 - Generated markup uses `data-action="name"` + `data-*` arguments, registered with
@@ -91,9 +92,10 @@ its imports, inlining everything; output is not minified. Consequences:
 
 ## Status
 
-v0.10.20: toolchain migration done (stage 1 Vite and ES modules, 2 TypeScript engine and models,
-3 TypeScript UI), engine housekeeping done, workshop-laptop/Safari tests and human playtests done
-(feedback in v0.10.15–v0.10.19). Next: the rest of release validation (interaction regression,
-projector, accessibility; docs/09_ROADMAP.md), then the v0.11 milestone.
+v0.11.0: organization-wide execution/review policies with per-worker overrides (the v0.11
+milestone's policy half). Earlier: toolchain migration (Vite, TypeScript), engine housekeeping,
+workshop-laptop/Safari tests and human playtests (feedback in v0.10.15–v0.10.19). Next: the rest
+of release validation (interaction regression, projector, accessibility; docs/09_ROADMAP.md), then
+v0.12.
 Specs in `docs/` describe the current state: edit them in place when behavior
 changes (no appended "vX supersedes" sections) and log history in CHANGELOG.md.

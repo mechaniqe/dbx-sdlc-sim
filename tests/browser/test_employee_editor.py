@@ -26,6 +26,7 @@ with sync_playwright() as p:
         page.locator('[data-duty=dev]').check()
         page.locator('[data-editor-tab=style]').click()
         page.locator('[data-expand=dev]').click()
+        page.locator('input[data-follow=dev]').uncheck()  # own working style, not the org policy
         assert page.locator('input[name=exec-dev]').count() == 1
         page.locator('input[name=owner-dev][value=peer]').check()
         page.locator('[data-editor-tab=duties]').click()
@@ -47,6 +48,7 @@ with sync_playwright() as p:
         scope.get_by_role('button', name='Configure employee').click()
         page.locator('[data-editor-tab=style]').click()
         page.locator('[data-expand=dev]').click()
+        page.locator('input[data-follow=dev]').uncheck()  # own working style, not the org policy
         page.locator('input[name=exec-dev][value=assisted]').check()
         page.locator('input[name=method-dev][value=assisted]').check()
         page.screenshot(path=f'{OUT}/sdlc_editor_0105_{w}.png')

@@ -17,6 +17,7 @@ with sync_playwright() as p:
     page.evaluate('__sdlc.configureWorker(__sdlc.slots[0])')
     page.locator('[data-editor-tab=style]').click()
     page.locator('[data-expand=arch]').click()
+    page.locator('input[data-follow=arch]').uncheck()  # own working style, not the org policy
     page.locator('input[name=owner-arch][value=agent]').check()
     assert page.locator('input[name=method-arch]').count() == 1
     assert page.locator('input[name=method-arch][value=ai_only]').is_checked()
@@ -27,6 +28,7 @@ with sync_playwright() as p:
     page.evaluate('__sdlc.configureWorker(__sdlc.slots[0])')
     page.locator('[data-editor-tab=style]').click()
     page.locator('[data-expand=arch]').click()
+    page.locator('input[data-follow=arch]').uncheck()  # own working style, not the org policy
     page.locator('input[name=owner-arch][value=agent]').check()
     page.click('#saveEmployee')
     assert page.evaluate(

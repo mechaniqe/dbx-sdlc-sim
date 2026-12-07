@@ -6,6 +6,37 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.11.0: Organization policy
+
+v0.11 milestone, policy half: organization-wide execution and review policies with per-worker
+overrides. Engine and UI; config 1.2.1 and scenarios unchanged, so the scripted fixtures behave
+exactly as before (fingerprint `f265ab5d…`, the same as v0.10.20).
+
+- **Engine:** `Lab.org` holds an execution method and review policy per stage.
+  - New commands: `set_org_execution_method` and `set_org_review_policy` (same phase gates as a
+    person's setting), plus `clear_worker_policy` (drops a person's own settings for a stage).
+  - Work a person starts uses their own setting, else the organization policy, else human
+    execution with self-review (`Lab.execMethod`, `Lab.reviewPolicy`).
+  - Agents ignore the policy. PM coordination is not covered.
+- **Process tab:** a new first row, **Organization policy**. It shows the policy per activity and
+  how many employees override it. **Edit organization policy** opens a form with one row per
+  activity and selects for execution, reviewer and review method, with the config-derived
+  trade-off lines.
+- **Employee editor:** each activity in Working style has **Follow organization policy**, ticked
+  until the employee gets their own setting. Unticking starts from the policy; ticking again
+  drops the employee's own setting.
+- **AI setup card:** points to Process › Organization policy. A dialog's decisions now apply as
+  one batch (`actAll`), so the "tabs open again" message is no longer overwritten.
+- **Specs:** 00_CURRENT_STATE, 01_GDD, 02_SDD (working style per stage), 03_TDD (module,
+  commands), 04_UI_UX (Process, Working style, setup card), 06_QA, 09_ROADMAP.
+- **Tests:**
+  - New `test_org_policy.js`: the organization policy runs identically to the same setting on
+    every eligible person, plus gates, overrides, clearing and agents.
+  - New `test_org_policy.py`.
+  - Editor tests untick **Follow organization policy** before choosing an own working style.
+    `test_actions.py` selects process rows by name.
+  - Visual baselines updated (Process row, AI setup card) in Chromium, Firefox and WebKit.
+
 ## v0.10.20: Engine housekeeping
 
 Roadmap P2 item. Config 1.2.1; behavior unchanged (fingerprint `f265ab5d…`, the same as v0.10.19).

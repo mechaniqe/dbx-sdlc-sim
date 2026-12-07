@@ -5,6 +5,7 @@ import { registerActions } from './actions.ts';
 import { Lab, clamp, copy } from './engine.ts';
 import { extensible } from './hooks.ts';
 import { officeState } from './office.ts';
+import { orgExec, orgPolicyPanel, orgReview, overrides } from './org_policy.ts';
 import {
   activationCoverage,
   agentRequestsHtml,
@@ -210,15 +211,23 @@ export function err(s: string): void {
   $('error').textContent = s;
 }
 export function act(c: Command): boolean {
+  return actAll([c]);
+}
+/** Applies a dialog's decisions in order, stopping at the first rejection, with one
+ *  confirmation and one render (so a message raised by the render, such as the tabs reopening,
+ *  is not overwritten by the next decision's confirmation). */
+export function actAll(cmds: Command[]): boolean {
   if (end()) {
     err('This project has ended.');
     return false;
   }
-  let ok = lab.command(c);
-  if (!ok) {
-    err('Decision rejected. Check eligibility, available budget and technology phase.');
-    return false;
-  }
+  for (const c of cmds)
+    if (!lab.command(c)) {
+      err('Decision rejected. Check eligibility, available budget and technology phase.');
+      if (c !== cmds[0]) render();
+      return false;
+    }
+  if (!cmds.length) return true;
   note('Decision applied at tick ' + lab.tick + '; in-flight policies may remain unchanged.');
   render();
   return true;
@@ -550,7 +559,7 @@ export const render = extensible(function () {
     $('activityCards').after(card);
   $('insight').innerHTML = focus
     ? focus.phase === 2
-      ? `<div class="eyebrow">AI-ASSISTED SETUP</div><h2>Decide how your people use AI</h2><p>Select a team member, then Configure employee › Working style. The other tabs open again once you change someone's working style, or when you press Done.</p><button class="primary" data-action="endFocus">Done</button>`
+      ? `<div class="eyebrow">AI-ASSISTED SETUP</div><h2>Decide how your people use AI</h2><p>Select a team member, then Configure employee › Working style. The other tabs open again once you change someone's working style, or when you press Done. To set a working style for everyone at once, press Done and open Process › Organization policy.</p><button class="primary" data-action="endFocus">Done</button>`
       : `<div class="eyebrow">AGENTIC SETUP</div><h2>Put autonomous agents to work</h2><p>Activate an agent on a free server rack, and give a qualified team member the supervision responsibility. The other tabs open again once you activate an agent or change someone's working style, or when you press Done.</p><button class="primary" data-action="endFocus">Done</button>`
     : `<h2>${!launched ? 'Prepare your team' : end() ? 'Project complete or deadline reached' : blocked.length ? 'Attention needed' : 'Live operations'}</h2><p>${!launched ? 'Tap a vacant workstation to add a team member. Launch when your team is ready.' : end() ? 'Open Insights to see final results.' : blocked.length ? esc(blocked[0].name + ': ' + explain(blocked[0])) : 'Tap a team member to inspect their current work.'}</p><small>${h.length}/8 humans · ${a.length}/${BASE.agents.active_limit} agents · ${pct(m.util)} human utilization</small>`;
   $('flow').innerHTML = BASE.project.stages
@@ -882,6 +891,10 @@ export function configureWorker(
     modes: {} as Record<string, string>,
     exec: copy(w.exec),
     review: copy(w.review),
+    /** Stages that follow the organization policy (no own execution method or review). */
+    follow: Object.fromEntries(
+      BASE.project.stages.map(k => [k, w.exec[k] === undefined && w.review[k] === undefined]),
+    ),
     approval: w.releaseApprover,
     tab: 'duties',
     expanded: null as string | null,
@@ -914,7 +927,10 @@ export function configureWorker(
       assisted: 'AI-assisted human review',
       ai_only: 'AI-only review',
     };
-  const policy = (k: string): ReviewPolicy => d.review[k] || { owner: 'self', method: 'human' };
+  // The working style in effect for a stage: the organization policy where the person follows
+  // it, else their own setting (a missing half falls back to the organization policy).
+  const policy = (k: string): ReviewPolicy => (!d.follow[k] && d.review[k]) || orgReview(k);
+  const execFor = (k: string) => (!d.follow[k] && d.exec[k]) || orgExec(k);
   const ownerFor = (k: string) =>
     policy(k).method === 'skip'
       ? 'skip'
@@ -975,7 +991,8 @@ export function configureWorker(
         .map(k => {
           const r = policy(k),
             o = ownerFor(k),
-            ex = d.exec[k] || 'human',
+            ex = execFor(k),
+            follow = d.follow[k],
             open = d.expanded === k;
           const owners = [
             ...(d.modes[k] === 'execute' ? [] : ['self']),
@@ -983,7 +1000,7 @@ export function configureWorker(
             ...(phase() >= 3 ? ['agent'] : []),
             'skip',
           ];
-          return `<div class="editor-policy ${open ? 'expanded' : ''}"><button class="editor-card-head" data-expand="${k}" aria-expanded="${open}"><span><b>${label(k)}</b><small>${executionNames[ex]} · ${ownerNames[o]}${o !== 'skip' ? ' · ' + (methodNames[r.method] || 'Human review') : ''}</small></span><span>${open ? '−' : '+'}</span></button>${open ? `<div class="editor-card-body"><div class="editor-groups"><div class="editor-group"><h4>Execution</h4>${choices('exec-' + k, phase() >= 2 ? Object.keys(executionNames) : ['human'], executionNames, ex, phase() >= 2 ? executionNote : undefined)}</div><div class="editor-group"><h4>Who reviews the work?</h4>${choices('owner-' + k, owners, ownerNames, o)}</div>${o !== 'skip' ? `<div class="editor-group"><h4>How is it reviewed?</h4>${choices('method-' + k, o === 'agent' ? ['ai_only'] : phase() >= 2 ? Object.keys(methodNames) : ['human'], methodNames, r.method, phase() >= 2 ? reviewNote : undefined)}</div>` : ''}</div><div class="editor-flow">${esc(executionNames[ex])} → ${esc(o === 'skip' ? 'Next stage' : ownerNames[o])}</div>${o === 'skip' ? '<p class="small">Only skipped where permitted by risk policy. Otherwise review is required.</p>' : ''}</div>` : ''}</div>`;
+          return `<div class="editor-policy ${open ? 'expanded' : ''}"><button class="editor-card-head" data-expand="${k}" aria-expanded="${open}"><span><b>${label(k)}</b><small>${follow ? 'Organization policy · ' : ''}${executionNames[ex]} · ${ownerNames[o]}${o !== 'skip' ? ' · ' + (methodNames[r.method] || 'Human review') : ''}</small></span><span>${open ? '−' : '+'}</span></button>${open ? `<div class="editor-card-body"><label class="editor-follow"><input type="checkbox" data-follow="${k}" ${follow ? 'checked' : ''}><span>Follow organization policy</span></label>${follow ? `<p class="small">Set in Process → Organization policy. Untick to give this employee their own working style for this activity.</p>` : `<div class="editor-groups"><div class="editor-group"><h4>Execution</h4>${choices('exec-' + k, phase() >= 2 ? Object.keys(executionNames) : ['human'], executionNames, ex, phase() >= 2 ? executionNote : undefined)}</div><div class="editor-group"><h4>Who reviews the work?</h4>${choices('owner-' + k, owners, ownerNames, o)}</div>${o !== 'skip' ? `<div class="editor-group"><h4>How is it reviewed?</h4>${choices('method-' + k, o === 'agent' ? ['ai_only'] : phase() >= 2 ? Object.keys(methodNames) : ['human'], methodNames, r.method, phase() >= 2 ? reviewNote : undefined)}</div>` : ''}</div>`}<div class="editor-flow">${esc(executionNames[ex])} → ${esc(o === 'skip' ? 'Next stage' : ownerNames[o])}</div>${o === 'skip' ? '<p class="small">Only skipped where permitted by risk policy. Otherwise review is required.</p>' : ''}</div>` : ''}</div>`;
         })
         .join('') || '<p>No execution responsibilities selected.</p>'
     }<details class="editor-help"><summary>How internal review works</summary><p>Activity execution → internal artifact review → next project stage. QA is a separate stage; mandatory release authorization is a separate governance control.</p><p>Policy changes apply to newly started work.</p></details>`;
@@ -1004,6 +1021,17 @@ export function configureWorker(
     }
     if (t.dataset.duty) {
       d.enabled[t.dataset.duty] = t.checked;
+      draw();
+      return;
+    }
+    if (t.dataset.follow) {
+      // Own settings start from the organization policy.
+      const k = t.dataset.follow;
+      if (!t.checked) {
+        d.exec[k] = execFor(k);
+        d.review[k] = { ...policy(k) };
+      }
+      d.follow[k] = t.checked;
       draw();
       return;
     }
@@ -1062,14 +1090,19 @@ export function configureWorker(
     if (lab.canAuthorize(current) && d.approval !== current.releaseApprover)
       cmds.push({ op: 'set_release_approver', worker: id, enabled: d.approval });
     for (const k of BASE.project.stages.filter(k => d.enabled[k] && d.modes[k] !== 'review')) {
-      const ex = d.exec[k] || 'human',
+      const followed = current.exec[k] === undefined && current.review[k] === undefined;
+      if (d.follow[k]) {
+        if (!followed) cmds.push({ op: 'clear_worker_policy', worker: id, stage: k });
+        continue;
+      }
+      const ex = execFor(k),
         r = policy(k),
         o = ownerFor(k);
-      if (phase() >= 2 && ex !== (current.exec[k] || 'human'))
+      if (phase() >= 2 && ex !== current.exec[k])
         cmds.push({ op: 'set_execution_method', worker: id, stage: k, method: ex });
-      const old = current.review[k] || { owner: 'self', method: 'human' };
+      const old = current.review[k];
       const owner = o === 'skip' ? r.owner : o;
-      if (owner !== old.owner || r.method !== old.method)
+      if (!old || owner !== old.owner || r.method !== old.method)
         cmds.push({
           op: 'set_review_policy',
           worker: id,
@@ -1079,9 +1112,7 @@ export function configureWorker(
           risk_scope: r.risk_scope,
         });
     }
-    for (const c of cmds) {
-      if (!act(c)) return;
-    }
+    if (!actAll(cmds)) return;
     returnToWorker(id);
   };
   draw();
@@ -1518,20 +1549,30 @@ function renderProcessRows(prev: () => void) {
   syncTeamView();
   let rows = document.createElement('div');
   rows.id = 'processRows';
-  for (let [id, d] of Object.entries(BASE.process)) {
-    let j = lab.process[id];
+  const row = (select: string, html: string) => {
     let b = actionButton('', () => {});
     b.className = 'process-row';
-    b.innerHTML = `<b>${esc(d.name)}</b><small>${esc(j?.state || 'Manual')}${j && !j.active ? ' · ' + Math.floor(100 * (1 - j.remaining / d.setup)) + '%' : ''} ›</small>`;
+    b.dataset.select = select;
+    b.innerHTML = html;
     rows.append(b);
+  };
+  const own = BASE.project.stages.reduce((n, k) => n + overrides(k).length, 0);
+  row(
+    'policy',
+    `<b>Organization policy</b><small>${own ? own + ' own setting' + (own > 1 ? 's' : '') : 'Applies to everyone'} ›</small>`,
+  );
+  for (let [id, d] of Object.entries(BASE.process)) {
+    let j = lab.process[id];
+    row(
+      id,
+      `<b>${esc(d.name)}</b><small>${esc(j?.state || 'Manual')}${j && !j.active ? ' · ' + Math.floor(100 * (1 - j.remaining / d.setup)) + '%' : ''} ›</small>`,
+    );
   }
-  let kb = actionButton('', () => {});
-  kb.className = 'process-row';
-  kb.innerHTML = `<b>Shared knowledge</b><small>${lab.knowledge.enabled ? 'Operational' : 'Available'} ›</small>`;
-  rows.append(kb);
-  let summary = actionButton('Process investment summary', () => {});
-  summary.className = 'process-row';
-  rows.append(summary);
+  row(
+    'knowledge',
+    `<b>Shared knowledge</b><small>${lab.knowledge.enabled ? 'Operational' : 'Available'} ›</small>`,
+  );
+  row('summary', 'Process investment summary');
   $('processCards').append(rows);
   let chart = document.createElement('div');
   chart.className = 'report-chart';
@@ -1625,12 +1666,15 @@ function renderDesktop() {
       .map(x => `<div class="item">${esc(x.name)} · Week ${weekOf(x.release_tick)}</div>`)
       .join('') || '<p>All features available.</p>');
   let ids = Object.keys(BASE.process);
-  if (!ids.includes(selectedProcess) && !['knowledge', 'summary'].includes(selectedProcess))
+  if (
+    !ids.includes(selectedProcess) &&
+    !['policy', 'knowledge', 'summary'].includes(selectedProcess)
+  )
     selectedProcess = ids[0];
   const rows = $<HTMLElement | null>('processRows');
   if (rows)
-    [...(rows.children as HTMLCollectionOf<HTMLButtonElement>)].forEach((b, i) => {
-      let id = ids[i] || (i === ids.length ? 'knowledge' : 'summary');
+    [...(rows.children as HTMLCollectionOf<HTMLButtonElement>)].forEach(b => {
+      let id = b.dataset.select!;
       b.onclick = () => {
         selectedProcess = id;
         renderDesktop();
@@ -1639,12 +1683,14 @@ function renderDesktop() {
       b.style.borderColor = id === selectedProcess ? '#81baff' : '';
     });
   processSide.innerHTML =
-    selectedProcess === 'knowledge'
-      ? $('knowledgePanel').innerHTML
-      : selectedProcess === 'summary'
-        ? '<h2>Process investment</h2>' + $('processSummary').innerHTML
-        : $('processCards').querySelectorAll('.process-card')[ids.indexOf(selectedProcess)]
-            ?.outerHTML || '';
+    selectedProcess === 'policy'
+      ? orgPolicyPanel()
+      : selectedProcess === 'knowledge'
+        ? $('knowledgePanel').innerHTML
+        : selectedProcess === 'summary'
+          ? '<h2>Process investment</h2>' + $('processSummary').innerHTML
+          : $('processCards').querySelectorAll('.process-card')[ids.indexOf(selectedProcess)]
+              ?.outerHTML || '';
   insightSide.innerHTML =
     '<div class="row"><h2>Delivery details</h2><div><button data-action="desktopLog" data-log="history">History</button> <button data-action="desktopLog" data-log="events">Events</button></div></div><div id="desktopLog">' +
     $(selectedLog).innerHTML +

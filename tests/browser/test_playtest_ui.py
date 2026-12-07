@@ -59,6 +59,7 @@ with sync_playwright() as p:
         assert tab.evaluate('e => getComputedStyle(e).borderBottomStyle') == 'solid'
         page.locator('[data-editor-tab=style]').click()
         page.locator('[data-expand=dev]').click()
+        page.locator('input[data-follow=dev]').uncheck()  # own working style, not the org policy
         notes = page.locator('input[name=exec-dev] ~ span .option-note').all_inner_texts()
         assert notes == [
             'Baseline effort and defect risk',
@@ -88,7 +89,9 @@ with sync_playwright() as p:
         assert 'Software Developer · desk 4' in line.inner_text(), line.inner_text()
         groups = page.locator('#desktopWorker .coverage-group').all_inner_texts()
         assert [g.lower() for g in groups] == ['assigned supervisors', 'could supervise'], groups
-        assert page.locator('#hybridRelation').inner_text().startswith('Software Developer supervises')
+        assert (
+            page.locator('#hybridRelation').inner_text().startswith('Software Developer supervises')
+        )
 
         # Item 13: phase results and competency use are tables.
         page.evaluate("__sdlc.advance(8); __sdlc.switchTab('insights')")

@@ -1,6 +1,6 @@
 # Technical Design Document
 
-Describes the implementation of build v0.10.20, plus the integration boundary for the planned
+Describes the implementation of build v0.11.0, plus the integration boundary for the planned
 production architecture.
 
 ## Delivered architecture
@@ -16,7 +16,7 @@ including the art, is embedded, and the file opens offline.
 | `config/check.ts` | Type-checks both JSON files against `BalanceConfig` and `ScenarioSuite`; only `tsc` reads it |
 | `config/typed.ts` | The same JSON objects with those types (`BASE`, `SCENARIOS`), for the UI: the JSON import's own type cannot be indexed by a runtime role or process id |
 | `app.html` | Page markup; loads `main.ts` |
-| `main.ts` | Entry: imports the stylesheets, runs each UI module's setup in order (`app`, `office`, `hybrid`, `performance`), installs event delegation and the debug surface |
+| `main.ts` | Entry: imports the stylesheets, runs each UI module's setup in order (`app`, `office`, `hybrid`, `performance`, `org_policy`), installs event delegation and the debug surface |
 | `app.ts` | UI state, local timer, tabs, dialogs, hiring/configuration editors, onboarding, final report and JSON export (includes telemetry and the initial team/process); base render plus the project, process and desktop layers |
 | `hooks.ts` | `extensible()`: functions that later layers extend (`render`, `inspect`, `featureDetails`, …) |
 | `actions.ts` | Event delegation: generated markup carries `data-action` attributes; one document listener dispatches clicks, plus Enter/Space on SVG `role="button"` elements |
@@ -27,6 +27,7 @@ including the art, is embedded, and the file opens offline.
 | `supervision_model.ts` | Pure supervision diagnostics: `supervisionCoverage` (who can and does supervise a stage) and `supervisionRequests` (open requests with a waiting state). Node-testable |
 | `supervision.ts` | Supervision presentation: request explanations, coverage panel, agent editor, activation coverage preview |
 | `performance.ts` | Insights presentation: diagnostics, phase results, quality & costs, capacity and competency dialogs |
+| `org_policy.ts` | Organization policy: the Process tab summary (policy per stage, overrides) and its editor dialog |
 | `app.css`, `desktop.css`, `unit_name.css` | Base styling and the laptop layout, in that cascade order; `app.css` holds the large-screen zoom (`--zoom`, `--vh`, `--vw`) |
 | `assets/`, `assets.js` | 65 pre-rendered WebP sprites; generated ES module exporting the base64 manifest `OFFICE_ASSETS` (typed by the hand-written `assets.d.ts`) |
 
@@ -121,7 +122,7 @@ lab.metrics(); lab.snapshot();   // aggregate output
 ```
 
 Commands: `hire`, `release_worker`, `set_allocations`, `set_execution_method`, `set_review_policy`,
-`enable_knowledge`, `activate_agent`, `deactivate_agent`, `set_release_approver`, `queue_process`,
+`clear_worker_policy`, `set_org_execution_method`, `set_org_review_policy`, `enable_knowledge`, `activate_agent`, `deactivate_agent`, `set_release_approver`, `queue_process`,
 `cancel_process`.
 
 `allocations` / `set_allocations` are kept for compatibility, and positive entries normalize to 1.

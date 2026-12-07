@@ -74,6 +74,7 @@ with sync_playwright() as p:
         page.locator('#desktopWorker').get_by_role('button', name='Configure employee').click()
         page.locator('[data-editor-tab=style]').click()
         page.locator('[data-expand=dev]').click()
+        page.locator('input[data-follow=dev]').uncheck()  # own working style, not the org policy
         page.locator('input[name=exec-dev][value=assisted]').check()
         page.click('#saveEmployee')
         if page.locator('dialog[open]').count():
