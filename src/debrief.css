@@ -1,0 +1,96 @@
+/* v0.12 guided debrief (debrief.ts): step tabs, phase cards and tables, discussion prompt. */
+#report .performance-actions [data-action='openDebrief'] {
+  grid-column: 1 / -1;
+}
+.debrief-steps {
+  display: flex;
+  gap: 0;
+  margin: 0 0 12px;
+  border-bottom: 1px solid #344c63;
+  overflow-x: auto;
+}
+.debrief-steps button {
+  flex: 0 1 auto;
+  min-height: 36px;
+  margin-bottom: -1px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #9fb3c8;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.debrief-steps button:hover {
+  background: transparent;
+  color: #e5eef7;
+}
+.debrief-steps button.active {
+  border-color: #6cb4ff;
+  color: #fff;
+}
+.debrief h3 {
+  margin: 14px 0 6px;
+}
+.debrief .data-table {
+  margin-top: 8px;
+}
+.debrief-cards b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.debrief-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.debrief-metrics .metric + .metric {
+  margin: 0;
+}
+.debrief-prompt {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid #6cb4ff;
+  border-radius: 6px;
+  background: #1d3247;
+}
+.debrief-prompt small {
+  color: #9fc9f5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.debrief-prompt p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.debrief-caveat {
+  color: #f4c17c;
+}
+.debrief-questions li {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.debrief-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.debrief-nav button {
+  min-width: 120px;
+}
+/* Back / Next stay in view while a long step scrolls. */
+dialog #content .debrief-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-top: 8px;
+  background: #152435;
+  box-shadow: 0 -10px 16px #152435;
+}

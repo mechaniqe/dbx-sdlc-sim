@@ -1,6 +1,6 @@
 # Game Design Document
 
-Describes build v0.11.1. Design intent; for exact behavior, code and
+Describes build v0.12.0. Design intent; for exact behavior, code and
 `src/config/balance_config.json` are authoritative (see [README](README.md) for precedence).
 
 ## Vision
@@ -109,7 +109,8 @@ integration, automated testing, continuous delivery and workflow automation.
 Delivered features and value, spending, utilization, lead time, rework, detected and escaped
 defects, quality and approvals. Latent defects can escape and cause production incidents, so
 available value can decline. There is no universal composite score: comparisons should reveal
-trade-offs.
+trade-offs. At the deadline a guided debrief takes the team through these measures phase by phase,
+one discussion prompt per step ([04_UI_UX.md](04_UI_UX.md)).
 
 Latent defects and final quality stay hidden from in-game reports until the final evaluation. The
 standalone build is not a security boundary for this; a future public display must filter it on

@@ -24,7 +24,7 @@ The active run is 24 minutes: 480 ticks × 3 s, split into 6, 6 and 12 minutes f
 | 15–21 | AI-assisted delivery |
 | 21–24 | Pause: introduce agents |
 | 24–36 | Agentic delivery |
-| 36–45 | Results and discussion |
+| 36–45 | Results and discussion: the guided debrief |
 
 Within human-led delivery the build also pauses at the start of week 2 (about 2 minutes after launch at 1×) to open
 the Process tab with its own announcement; resuming is the team's call. After each AI
@@ -34,6 +34,9 @@ The facilitator manages preparation and milestone pauses. In the standalone buil
 pauses locally at milestones: a fallback, not a synchronized session.
 
 ## Discussion prompts
+
+The guided debrief shows each prompt next to the run's own data: the final comparison first, then
+one step per phase (see "What the build provides today").
 
 - **Phase 1:** where does work wait? Can better process beat more people?
 - **Phase 2:** which work benefits from AI, and what happens to reviews and defects?
@@ -48,7 +51,23 @@ pauses locally at milestones: a fallback, not a synchronized session.
 - Phase results and operational diagnostics, so business value, lead time, cost and quality can be
   compared.
 - No leaderboard ranking.
-- The end-of-session report is a prototype with JSON export, not the full guided debrief.
+- **Guided debrief** (about 9 minutes, five steps of roughly 2 minutes): it opens on every laptop at
+  the deadline and walks each team through its own run.
+  1. **Outcome:** final value, cost, quality, escaped defects, rework and the delivery trajectory.
+  2. **Waiting work:** where work waited in each phase, and how busy people were.
+  3. **AI by phase:** delivery pace, human and agent work, rework, spend and the team's decisions
+     per phase, plus defects by production method.
+  4. **Review and supervision:** what share of paid human time went to verification, release
+     approval and agent supervision in each phase.
+  5. **Reflect:** what would you change? Then export.
+
+  Steps can be opened in any order from the tabs at the top, so the facilitator can call out a
+  step ("everyone open step 3"). Closing it leaves Insights open; **Guided debrief** there opens
+  it again.
+- **Export:** a JSON file per team with the full run and the debrief's numbers. Each team
+  exports on its own laptop; there is no collection across laptops yet.
+- The defects-by-method table carries a caveat: it is a simulated outcome of the team's choices,
+  not evidence about AI in general. Say so out loud if a team reads it as a finding.
 
 ## Projector and facilitator tools (planned)
 

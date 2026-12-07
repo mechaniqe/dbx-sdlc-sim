@@ -1,6 +1,6 @@
 # Multiplayer Architecture (proposed)
 
-**Status: planned, not implemented.** Build v0.11.1 is standalone single-player. This document
+**Status: planned, not implemented.** Build v0.12.0 is standalone single-player. This document
 keeps the original v1.0 TDD's architecture proposal, updated for the current engine. That TDD is
 not in this repository; its old engine command mapping and baseline version are superseded.
 

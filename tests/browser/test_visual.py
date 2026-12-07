@@ -2,7 +2,8 @@
 
 Drives the game through the UI only (no page globals), so the same script checks any build:
 intro, office (isometric and desk grid) during setup and in each phase, worker inspector, every
-tab, the announcements (Process in week 2, then each phase), the Insights dialogs and the final report, at both laptop viewports
+tab, the announcements (Process in week 2, then each phase), the Insights dialogs, the guided
+debrief (three of its five steps) and the final report, at both laptop viewports
 (browser_helpers.VIEWPORTS).
 
     python test_visual.py           # compare against baselines/<browser>/
@@ -153,7 +154,12 @@ def run(page, w):
         page.locator('#insightsView').get_by_role('button', name=label, exact=True).click()
         dialog_shot(page, name('w7_insights_' + label.split()[0].lower()))
 
-    tool(page, '#advance')  # deadline
+    tool(page, '#advance')  # deadline: the guided debrief opens by itself
+    for step, label in [(0, 'outcome'), (2, 'ai'), (3, 'review')]:
+        page.locator('#content .debrief-steps button').nth(step).click()
+        shot(page, name('debrief_' + label), full_page=False)
+    page.click('#close')
+    close_tools(page)
     assert page.locator('#insightsView').is_visible()
     shot(page, name('final_insights'))
     page.click('[data-tab=project]')

@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.11.1, plus approved requirements and future production
+Describes the interface of build v0.12.0, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -26,7 +26,8 @@ internally.
   The other tabs reopen when the players change someone's working style (or activate or remove
   an agent), press the card's **Done**, or resume the clock. The AI-assisted card also points to
   Process › Organization policy for setting a working style for everyone at once.
-- **After the deadline:** every tab is open.
+- **After the deadline:** every tab is open, and the guided debrief opens over Insights (see
+  below).
 
 | Tab | Layout |
 | --- | --- |
@@ -203,7 +204,8 @@ keep their own review settings.
   - Actionable issue groups from the latest tick, and a phase comparison.
   - History and events are reached through the trend details.
 - **Contextual buttons:** Delivery health, Phase results, Quality & costs. On desktop, phase
-  results sit in the right panel.
+  results sit in the right panel. After the deadline a full-width **Guided debrief** button heads
+  them, with **Export report** among them.
 - **Phase results:** a table with one column per phase and one row per measure (hours, first
   releases, value points, spend, human/agent/rework hours, available value at phase end, the two
   longest waits). A phase not yet started shows dashes.
@@ -218,14 +220,44 @@ keep their own review settings.
   - The below-threshold review prompt is advisory, never a blocker.
 - Final quality and escaped defects stay hidden until the deadline.
 
+## Guided debrief
+
+At the deadline a five-step dialog opens by itself over Insights. It covers the workshop's results
+and discussion block (36–45 min, [08_WORKSHOP.md](08_WORKSHOP.md)). It closes like any information
+dialog; **Guided debrief** in Insights opens it again at step 1. It opens once per run: stepping on
+after the deadline does not reopen it.
+
+- **Layout:** eyebrow "GUIDED DEBRIEF · STEP n OF 5", the step title, a row of step tabs (any step
+  can be opened directly), then the step's discussion prompt and its data. **Back** and **Next**
+  stay in view at the bottom while the step scrolls.
+- **Steps:**
+
+  | Step | Prompt | Shows |
+  | --- | --- | --- |
+  | 1 Outcome | Final: compare value, cost, escaped defects, rework, timeline | Eight metrics (value, released, spend, value per $10k, lead time, final quality, escaped and critical defects, rework) and the delivery trajectory |
+  | 2 Waiting work | Phase 1: where does work wait? | The longest wait per phase, then feature-hours waiting by kind and phase (handoffs excluded), human utilization and idle hours |
+  | 3 AI by phase | Phase 2: which work benefits from AI? | First releases per 40h per phase; value, human delivery hours, agent work, rework, spend and the team's decisions (working style, agents, process, team) per phase; defects by production method |
+  | 4 Review & supervision | Phase 3: does the bottleneck shift to people? | Share of paid human hours spent on verification, release approval and supervision per phase; hours by activity per phase; detected defects, automated-check finds, approvals, process spend; competency use for the whole project |
+  | 5 Reflect | What would you change? | Three closing questions, **Export report**, **Close debrief** |
+
+- **Defects by production method** (step 3): introduced, fixed before release, escaped, still in
+  unreleased work, and the share fixed, per method (human only, AI-assisted, AI-generated,
+  autonomous agent). A caption says it is a simulated outcome of the run's choices, not evidence
+  about AI in general, and that each method did a different amount of the work (the engine does
+  not record work per method).
+- **Data:** `debrief_model.ts` builds every number from what the engine already records (phase
+  telemetry, the capacity history grouped by phase, decisions, defects). The export carries the
+  same object as `debrief`.
+- **No ranking:** step 1 notes that there is no single winner.
+
 ## Dialogs
 
 - Up to 760 CSS px wide. The content scrolls inside the dialog while the editor's Cancel/Save
   footer stays in view; a shadow at the top or bottom edge shows there is more to scroll. A main
   action that ends the content (Activate, Confirm, …) stays pinned at the bottom.
 - **Closing:** a × in the top-right corner. There is no Close button at the bottom.
-  - **Information dialogs** (details, reports, confirmations): ×, Esc or a click outside closes
-    them.
+  - **Information dialogs** (details, reports, the guided debrief, confirmations): ×, Esc or a
+    click outside closes them.
   - **Forms** (any dialog with an input: hiring, employee and agent editors, agent activation): ×
     or Esc acts as Cancel; a click outside does nothing, so a stray click on a shared laptop never
     loses choices.

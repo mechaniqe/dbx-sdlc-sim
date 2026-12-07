@@ -1,6 +1,6 @@
 # Technical Design Document
 
-Describes the implementation of build v0.11.1, plus the integration boundary for the planned
+Describes the implementation of build v0.12.0, plus the integration boundary for the planned
 production architecture.
 
 ## Delivered architecture
@@ -16,19 +16,21 @@ including the art, is embedded, and the file opens offline.
 | `config/check.ts` | Type-checks both JSON files against `BalanceConfig` and `ScenarioSuite`; only `tsc` reads it |
 | `config/typed.ts` | The same JSON objects with those types (`BASE`, `SCENARIOS`), for the UI: the JSON import's own type cannot be indexed by a runtime role or process id |
 | `app.html` | Page markup; loads `main.ts` |
-| `main.ts` | Entry: imports the stylesheets, runs each UI module's setup in order (`app`, `office`, `hybrid`, `performance`, `org_policy`), installs event delegation and the debug surface |
-| `app.ts` | UI state, local timer, tabs, dialogs, hiring/configuration editors, onboarding, final report and JSON export (includes telemetry and the initial team/process); base render plus the project, process and desktop layers |
+| `main.ts` | Entry: imports the stylesheets, runs each UI module's setup in order (`app`, `office`, `hybrid`, `performance`, `org_policy`, `debrief`), installs event delegation and the debug surface |
+| `app.ts` | UI state, local timer, tabs, dialogs, hiring/configuration editors, onboarding, final report and JSON export (includes telemetry, the initial team/process and the debrief model); `deadlineReached` hook; base render plus the project, process and desktop layers |
 | `hooks.ts` | `extensible()`: functions that later layers extend (`render`, `inspect`, `featureDetails`, …) |
 | `actions.ts` | Event delegation: generated markup carries `data-action` attributes; one document listener dispatches clicks, plus Enter/Space on SVG `role="button"` elements |
 | `debug.ts` | `window.__sdlc`, the debug surface the browser tests use (live state getters, read and action functions) |
 | `office.ts` | Office presentation adapter: maps worker status and observable assignments to sprites, SVG overlays and the desk grid |
 | `hybrid.ts` | Integrated office composition: agent devices (phase 3), combined status counts, selection-scoped cross-type review/approval links |
 | `insights_model.ts` | Pure analytics: `insightModel` (history, projections, waiting groups, phase accounting) and `competencyModel` (competency-use bands). Node-testable |
+| `debrief_model.ts` | Pure analytics: `debriefModel` (per-phase delivery, waits, human hours by activity, agent hours, decisions; defects by production method after the deadline). Node-testable; also written to the export |
 | `supervision_model.ts` | Pure supervision diagnostics: `supervisionCoverage` (who can and does supervise a stage) and `supervisionRequests` (open requests with a waiting state). Node-testable |
 | `supervision.ts` | Supervision presentation: request explanations, coverage panel, agent editor, activation coverage preview |
 | `performance.ts` | Insights presentation: diagnostics, phase results, quality & costs, capacity and competency dialogs |
 | `org_policy.ts` | Organization policy: the Process tab summary (policy per stage, overrides) and its editor dialog |
-| `app.css`, `desktop.css`, `unit_name.css` | Base styling and the laptop layout, in that cascade order; `app.css` holds the large-screen zoom (`--zoom`, `--vh`, `--vw`) |
+| `debrief.ts` | Guided debrief: the five-step dialog opened at the deadline (and from Insights); phase sections (`phaseTable`, `waitsSection`, `deliverySection`, `oversightSection`) to reuse in milestone recaps |
+| `app.css`, `desktop.css`, `unit_name.css`, `debrief.css` | Base styling, the laptop layout and feature styles, in that cascade order; `app.css` holds the large-screen zoom (`--zoom`, `--vh`, `--vw`) |
 | `assets/`, `assets.js` | 65 pre-rendered WebP sprites; generated ES module exporting the base64 manifest `OFFICE_ASSETS` (typed by the hand-written `assets.d.ts`) |
 
 ### Build

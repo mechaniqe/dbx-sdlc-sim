@@ -6,6 +6,57 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.12.0: Guided debrief
+
+v0.12 milestone, first item: a guided debrief at the deadline, for the workshop's 9-minute results
+and discussion block. UI only: engine, config 1.2.2 and scenarios unchanged, no new simulation
+state (fingerprint `f265ab5d…`, unchanged).
+
+- **Opening:** at the deadline the debrief opens by itself over Insights, once per run. It closes
+  like any information dialog (×, Esc, click outside); a new full-width **Guided debrief** button
+  in Insights opens it again at step 1.
+- **Five steps**, each with its discussion prompt from 08_WORKSHOP above the data. Step tabs open
+  any step directly; Back and Next stay in view:
+  1. **Outcome:** eight final metrics and the delivery trajectory; no single winner.
+  2. **Waiting work:** the longest wait per phase; feature-hours waiting by kind and phase
+     (handoffs excluded); human utilization and idle hours.
+  3. **AI by phase:** first releases per 40h; value, human delivery hours, agent work, rework,
+     spend and the team's decisions (working style, agents, process, team) per phase. **Defects
+     by production method** (human only, AI-assisted, AI-generated, autonomous agent):
+     introduced, fixed before release, escaped, in unreleased work, share fixed, with a caveat
+     that it is a simulated outcome of the run's choices, not evidence about AI in general.
+  4. **Review and supervision:** share of paid human hours on verification, release approval and
+     supervision per phase; hours by activity per phase; detected defects, automated-check finds,
+     approvals, process spend; competency use for the whole project.
+  5. **Reflect:** three closing questions, Export report, Close debrief.
+- **Data:** new pure module `debrief_model.ts` (Node-testable, in `tsconfig.engine.json`). It
+  derives everything from recorded data: phase telemetry, the capacity history grouped by phase
+  (weeks align with the unlock ticks), decisions, defects. Defects by method appear only after
+  the deadline. The engine records no work per production method, so the table shows the share
+  fixed rather than a defect rate.
+- **Export:** the JSON report gains `debrief`, the same object the dialog shows. Existing fields
+  are unchanged.
+- **Code:** `debrief.ts` (setup, `registerActions`, `render.extend` for the Insights button) and
+  `debrief.css`; `app.ts` gains the `deadlineReached` extensible hook, called once when a run
+  reaches its deadline. `performance.ts` exports `performanceNames`, `trendChart` and
+  `competencySummary` for reuse. The phase sections (`phaseTable`, `waitsSection`,
+  `deliverySection`, `oversightSection`) are exported for the milestone recaps.
+- **Tests:**
+  - New `test_debrief.js` (engine): the model across all scenarios at four points of a run;
+    phase totals, capacity by phase against human and agent work hours, decisions, defects.
+  - New `test_debrief.py` (browser): auto-open, every step, Back, tabs, Esc, reopen, export,
+    once per run, restart.
+  - `test_regression.py` walks every debrief step at the deadline; the Insights button is
+    crawled like any control. `test_playthrough.py` expects the debrief at the deadline.
+  - `test_visual.py`: three new screens (debrief outcome, AI by phase, review and supervision)
+    and an updated final Insights screen, in Chromium, Firefox and WebKit.
+  - Full check 33/33 in Chromium; browser suite 19/19 in WebKit and in Firefox (where
+    `test_regression.py` failed once on its week-2 pause check and passed on two reruns).
+- **Specs:** 00_CURRENT_STATE, 01_GDD, 03_TDD (modules, export), 04_UI_UX (opening order,
+  Insights, new Guided debrief section, dialogs), 06_QA, 08_WORKSHOP (session plan, what the build
+  provides), 09_ROADMAP (v0.12 row; debrief question for the v0.13 playtests); version headers in
+  the other specs.
+
 ## v0.11.1: Interaction regression
 
 Release validation: the interaction regression is automated, and the two issues it found are

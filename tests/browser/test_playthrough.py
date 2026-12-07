@@ -188,6 +188,10 @@ with sync_playwright() as p:
             # Final evaluation and latent defects revealed only now.
             assert page.evaluate('__sdlc.end()')
             assert page.locator('#insightsView').is_visible()
+            # The guided debrief opens by itself (test_debrief.py walks it).
+            assert page.locator('#content h2').first.inner_text() == 'What your unit delivered'
+            page.keyboard.press('Escape')
+            assert not page.locator('dialog[open]').count()
             assert 'Final evaluation' in page.locator('#report').inner_text()
             check_milestone(page, f'{strategy}@end')
             page.click('[data-tab=insights]')

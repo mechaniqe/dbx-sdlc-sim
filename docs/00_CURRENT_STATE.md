@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.11.1** · config 1.2.2 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.12.0** · config 1.2.2 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -41,17 +41,22 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
   - Business value, spend trajectory, first releases, lead time, current waiting work, phase
     comparison, quality and costs, actual capacity, competency distribution.
   - Latent defects stay hidden until the final evaluation (not a browser security boundary).
+- **Guided debrief:** opens at the deadline. Five steps, each with a discussion prompt from the
+  workshop guide: outcome, where work waited, what AI changed by phase (with defects by
+  production method), what review and supervision cost, reflection. Built from recorded data
+  only; the JSON export carries the same numbers. Detail: [04_UI_UX.md](04_UI_UX.md),
+  [08_WORKSHOP.md](08_WORKSHOP.md).
   - Diagnostic thresholds and the economy are provisional.
 
 ## Not implemented
 
 - Multiplayer, server, persistence, facilitator and projector views ([07](07_MULTIPLAYER.md),
   [08](08_WORKSHOP.md)).
-- The guided debrief.
+- Milestone recaps and enterprise events (v0.12, [09](09_ROADMAP.md)).
 
 ## Validation
 
-- **Automated:** 9 engine and 18 browser test scripts (plus the build) pass. The browser suite
+- **Automated:** 12 engine and 18 browser test scripts (plus the build) pass. The browser suite
   passes in Chromium, Firefox and WebKit (emulated viewports), including UI-driven live runs of
   three strategies through all three phases, an interaction regression that clicks every control
   and dialog link at each stage of a run, and a visual regression of the key screens against

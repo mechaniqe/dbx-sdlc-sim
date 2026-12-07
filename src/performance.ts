@@ -24,7 +24,7 @@ import type { CompetencyModel, InsightModel } from './insights_model.ts';
 import type { WaitingItem, WorkerType } from './types.ts';
 
 /** Keyed by WaitingKind. */
-const performanceNames: Record<string, string> = {
+export const performanceNames: Record<string, string> = {
   dependency: 'Dependency bottleneck',
   context: 'Agent clarification backlog',
   handoff: 'Scheduled handoff',
@@ -155,7 +155,7 @@ const showPerformance = extensible(function (mode: string) {
   );
 });
 // v0.10.1: live decision feedback, compact charts and actionable inspection.
-function trendChart(d: InsightModel) {
+export function trendChart(d: InsightModel) {
   const W = 320,
     H = 108,
     X = 30,
@@ -291,7 +291,7 @@ function competencyWeek() {
 function competencyShare(n: number, total: number) {
   return total ? `${Math.round((100 * n) / total)}%` : '—';
 }
-function competencySummary(c: CompetencyModel) {
+export function competencySummary(c: CompetencyModel) {
   if (!c.totals.hours)
     return '<p class="small">No human delivery execution or verification recorded in this period.</p>';
   return `<div class="item"><div class="row"><b>Competency use</b><small>${c.totals.hours.toFixed(1)}h assessed</small></div><div style="display:flex;height:12px;border-radius:5px;overflow:hidden;background:#304052;margin:8px 0">${(

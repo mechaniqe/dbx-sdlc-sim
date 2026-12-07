@@ -8,6 +8,10 @@ dialog it opens; then the dialog is dismissed with Esc. After each click:
 - the page does not scroll sideways;
 - looking at something never changes the simulation (tick, decisions, team, policies, process).
 
+At the deadline the guided debrief opens by itself: each of its steps is checked like a dialog
+(heading, viewport, text), then Esc closes it; the Insights tab's Guided debrief button is crawled
+like any other control.
+
 Controls that change the game on a single click (plan cancellation, knowledge base, Done,
 export) are left to the targeted tests; the confirm buttons inside dialogs are never pressed.
 Also covered: play/pause, speed and Step hour; Assign from an agent's inspector returns to the
@@ -164,6 +168,27 @@ class Crawler:
                 self.check_page(here)
                 if p.locator('dialog[open]').count():
                     self.check_dialog(here)
+
+    def walk_debrief(self, state):
+        """The guided debrief, open at the deadline: every step through its tabs, each checked
+        like a dialog, and every detail toggle inside it; then Esc closes it."""
+        p = self.page
+        if not p.locator('#content .debrief-steps').count():
+            self.fail(state, 'the guided debrief did not open at the deadline')
+        steps = p.locator('#content .debrief-steps button').count()
+        for i in range(steps):
+            p.locator('#content .debrief-steps button').nth(i).click()
+            where = f'{state} › debrief › {p.locator("#content h2").first.inner_text()}'
+            self.clicks += 1
+            self.log.append(where)
+            self.check_page(where)
+            self.check_dialog(where)
+            for summary in p.locator('#content summary').all():
+                summary.click()
+                self.clicks += 1
+                self.check_dialog(where)
+        self.close_dialog(f'{state} › debrief')
+        return steps
 
     def crawl_tab(self, state, tab, snapshot):
         p = self.page
@@ -341,6 +366,7 @@ with sync_playwright() as p:
         to_phase(page, 240)
         page.evaluate('__sdlc.advance(480)')
         assert page.evaluate('__sdlc.end()')
+        assert crawler.walk_debrief('end') == 5
         visited['end'] = crawler.crawl('end')
         assert visited['end'] == list(TAB_VIEWS), visited
         page.click('[data-tab=insights]')

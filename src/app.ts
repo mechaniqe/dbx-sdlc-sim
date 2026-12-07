@@ -2,6 +2,7 @@
 // Side effects (event bindings, extra DOM, render layers) run in setupApp(), called by main.js.
 import { BASE, SCENARIOS } from './config/typed.ts';
 import { registerActions } from './actions.ts';
+import { debriefModel } from './debrief_model.ts';
 import { Lab, clamp, copy } from './engine.ts';
 import { extensible } from './hooks.ts';
 import { officeState } from './office.ts';
@@ -273,6 +274,7 @@ export function advance(n: number): void {
     launched = true;
   }
   focus = null;
+  const ended = end();
   for (let i = 0; i < n && !end(); i++) {
     lab.step();
     const beat =
@@ -296,7 +298,11 @@ export function advance(n: number): void {
     note('Deadline reached. Final quality and escaped defects are now revealed.');
   }
   render();
+  if (end() && !ended) deadlineReached();
 }
+/** Runs once, when a run reaches its deadline (after the final render). The guided debrief
+ *  (debrief.ts) opens from here. */
+export const deadlineReached = extensible(function () {});
 function announce() {
   let a = phase() === 2;
   show(
@@ -1165,6 +1171,8 @@ export function exportRun() {
     telemetry: lab.telemetry,
     initialTeam,
     initialProcess,
+    // The numbers the guided debrief shows (debrief_model.ts).
+    debrief: debriefModel(lab),
   };
   let url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
