@@ -1,6 +1,6 @@
 # Balancing & Economy
 
-Describes configuration **1.2.0** (`src/config/balance_config.json`), used by build v0.10.14. The
+Describes configuration **1.2.0** (`src/config/balance_config.json`), used by build v0.10.15. The
 config is the numerical authority. The tables below are a readable reference, not an alternative
 configuration. All values are provisional game values, not empirical, and are not yet validated by
 human playtests. The historical v1.0 configuration is not in this repository; tune only this one.
@@ -97,7 +97,9 @@ Benefits are suspended when maintenance falls more than 2 hours behind.
   - v0.10.8;
   - v0.10.9 (supervision UX and telemetry only);
   - v0.10.10 (scheduling rules only: human takeover of agent requests, withdrawal on
-    deactivation; scripted scenario results unchanged).
+    deactivation; scripted scenario results unchanged);
+  - v0.10.15 (scheduling rule only: supervision interrupts the supervisor's own task;
+    `governed_agentic` mean lead time 187 → 183 h, releases unchanged).
 - **v0.10.3 backup study:** a separate 960-run study (two teams, four operating models, four
   policies, 30 paired seeds 201–230). Backup-only priority helped some strategies and hurt others,
   so it was not adopted. See `research/backup_study/`.

@@ -16,7 +16,6 @@ declare global {
 export interface DebugSurface {
   readonly lab: typeof app.lab;
   readonly slots: typeof app.slots;
-  readonly pendingRelease: typeof app.pendingRelease;
   serial: number;
   selectedWorker: typeof app.selectedWorker;
   dialog: typeof app.dialog;
@@ -46,9 +45,6 @@ export function exposeDebugSurface(): void {
     },
     get slots() {
       return app.slots;
-    },
-    get pendingRelease() {
-      return app.pendingRelease;
     },
     get serial() {
       return app.serial;

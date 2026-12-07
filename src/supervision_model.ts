@@ -25,7 +25,7 @@ export interface SupervisionCoverage {
   candidates: SupervisorInfo[];
 }
 
-export type RequestState = 'resolving' | 'none' | 'budget' | 'queued' | 'busy' | 'next';
+export type RequestState = 'resolving' | 'none' | 'budget' | 'queued' | 'next';
 
 export interface SupervisionRequest {
   id: string;
@@ -91,8 +91,8 @@ export function supervisionCoverage(lab: Lab, stage: CompetencyId): SupervisionC
 //   none       no qualified human holds the supervision responsibility
 //   budget     qualified supervisors exist but cannot be funded
 //   queued     qualified supervisors are clearing other requests
-//   busy       qualified supervisors are finishing other assigned work first
-//   next       a qualified supervisor is free and should pick it up next hour
+//   next       a qualified supervisor picks it up next hour, pausing their own task if needed
+//              (supervision comes first in the engine's schedule)
 // executors lists the people who may take the task over instead (withdrawing the request).
 export function supervisionRequests(lab: Lab): SupervisionRequest[] {
   const ready = lab.features.filter(f => f.request! > 0 && !f.released);
@@ -105,8 +105,7 @@ export function supervisionRequests(lab: Lab): SupervisionRequest[] {
     if (resolver) state = 'resolving';
     else if (!cov.supervisors.length) state = 'none';
     else if (!active.length) state = 'budget';
-    else if (active.every(s => s.supervising || s.busyWith))
-      state = active.some(s => s.supervising) ? 'queued' : 'busy';
+    else if (active.every(s => s.supervising)) state = 'queued';
     else state = 'next';
     return {
       id: f.id,

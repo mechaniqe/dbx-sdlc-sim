@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.14, plus approved requirements and future production
+Describes the interface of build v0.10.15, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -103,7 +103,7 @@ internally.
 - **Agent inspector:** status (an idle agent with open requests shows "Awaiting supervision"),
   its review policy, its open supervision requests, and the supervision coverage for its stage.
   Deactivation is in the action menu (⋯), with a confirmation that says any open requests will be
-  withdrawn.
+  withdrawn. It applies at once, also while paused (as does returning an employee).
 - **Agent configuration:** the same modal shell as the employee editor, with two tabs:
   - **Working style:** execution is fixed (autonomous agent). Reviewer: agent self-review,
     independent qualified human, independent review agent, or skip where permitted. Methods:
@@ -115,8 +115,8 @@ internally.
 ## Team: agent supervision
 
 - **Request states** (shown per request and in the feature explanation): being resolved (by whom,
-  hours left), supervisor busy (with which task), queued behind other requests, budget blocked,
-  starting next hour, or no qualified supervisor (with the qualified roles and the team members
+  hours left), queued behind other requests, budget blocked, starting next hour (naming the
+  supervisor and the task they will pause), or no qualified supervisor (with the qualified roles and the team members
   to assign). Waiting requests also name the people who can take the task over when free.
   Eligibility comes from the config and engine state, not from profession labels.
 - **Coverage panel** for a stage: qualified roles, then assigned qualified supervisors with their

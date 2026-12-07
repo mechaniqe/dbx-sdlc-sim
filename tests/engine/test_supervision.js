@@ -113,7 +113,8 @@ for (let seed = 1; seed <= 5; seed++) {
   }
 }
 
-// 4. A qualified supervisor busy with assigned work finishes it first.
+// 4. Supervision interrupts a busy supervisor's own task, which resumes afterwards (playtest:
+//    agents used to sit idle until the supervisor finished).
 {
   const l = playtest(1, AGENT_ONLY);
   steps(l, 100, () => l.features.some(f => f.worker === 'q' && f.remaining > 2));
@@ -121,14 +122,17 @@ for (let seed = 1; seed <= 5; seed++) {
   assert(task, 'QA engineer never picked up a task');
   assert(l.command({ op: 'set_allocations', worker: 'q', allocations: { qa: 1, supervision: 1 } }));
   let r = supervisionRequests(l);
-  assert(r.length && r.every(x => x.state === 'busy'));
+  assert(r.length && r.every(x => x.state === 'next'), r.map(x => x.state).join());
   assert(r[0].coverage.supervisors.find(w => w.id === 'q').busyWith === task.id);
+  const left = task.remaining;
   l.step();
-  assert(supervisionRequests(l).every(x => x.remaining === c.agents.clarification_work));
-  steps(l, 120, () => supervisionRequests(l).some(x => x.state === 'resolving'));
   r = supervisionRequests(l);
-  assert(r.some(x => x.state === 'resolving' && x.resolver === 'q'));
-  assert.notEqual(task.worker, 'q', 'supervision started before the assigned task finished');
+  assert(r.some(x => x.state === 'resolving' && x.resolver === 'q'), 'supervision did not start');
+  assert.equal(task.worker, 'q', 'supervisor dropped the task it was working on');
+  steps(l, 40, () => !supervisionRequests(l).length);
+  assert(!supervisionRequests(l).length, 'requests never cleared');
+  steps(l, 40, () => task.worker !== 'q' || task.remaining < left - 1e-9);
+  assert(task.worker !== 'q' || task.remaining < left - 1e-9, 'task never resumed');
 }
 
 // 5. Independent human review is separate: still pending after clarification.

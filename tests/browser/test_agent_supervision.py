@@ -142,7 +142,9 @@ with sync_playwright() as p:
         page.click('text=Deactivate agent')
         assert page.get_by_role('heading', name='Deactivate').is_visible()
         page.click('#confirmRelease')
-        assert page.evaluate(f"__sdlc.pendingRelease.includes('{agent}')")
+        # Applied at once, even while paused (playtest: it used to wait for the next hour).
+        assert not page.evaluate(f"__sdlc.worker('{agent}')")
+        assert page.evaluate('__sdlc.agents().length') == 3
         page.screenshot(path=f'{OUT}/sdlc_supervision_resolved_{w}.png')
         assert not errors, errors
         page.close()

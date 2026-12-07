@@ -1073,6 +1073,11 @@ class Lab {
     };
     const score = (w: Worker, f: Feature): number =>
       f.fn === 'approval' ? 1 : this.competency(w, c.project.stages[f.stage], f.fn !== 'execution');
+    // Supervision interrupts a person's own work: open agent requests are answered first, and the
+    // rest of the hour goes back to the person's current task. A worker whose hour is used up stays
+    // in `available` with no capacity left, so the passes below give it nothing more.
+    for (const w of available)
+      if (duties(w).includes('supervision')) while (use(w, 'supervision', w.cap) > 1e-8);
     for (const w of [...available]) {
       w.selectedFeature = null;
       let f =

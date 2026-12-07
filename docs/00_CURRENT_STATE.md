@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.10.14** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.10.15** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -28,8 +28,8 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
     timeline progress and play/pause icons; activity overlay.
   - Integrated isometric office with four agent devices in phase 3, plus a desk-grid fallback.
   - Two-tab editors for employees (Responsibilities / Working style) and agents (Working style /
-    Supervision). Agent supervision requests show why they wait (no qualified supervisor, busy,
-    queued, being resolved), with links to assign supervision; activation previews coverage.
+    Supervision). Agent supervision requests show why they wait (no qualified supervisor,
+    queued, starting next hour, being resolved), with links to assign supervision; activation previews coverage.
   - Random editable unit name at onboarding.
   - Detail: [04_UI_UX.md](04_UI_UX.md).
 - **Insights:**

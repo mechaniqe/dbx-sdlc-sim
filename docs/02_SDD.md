@@ -1,6 +1,6 @@
 # Simulation Design Document
 
-Describes the engine in build v0.10.14 (`src/engine.ts`, config 1.2.0). This is the implementation
+Describes the engine in build v0.10.15 (`src/engine.ts`, config 1.2.0). This is the implementation
 contract at a readable level. For exact formulas and edge cases, `engine.ts` and
 `balance_config.json` are authoritative. Coefficients are simulated, not empirically calibrated.
 
@@ -49,11 +49,13 @@ producer, assigned worker, policy, attempts, repair, ready tick, release status 
 3. Charge recurring human and agent costs; reset capacity and compute. Mark unfunded workers
    blocked. Revalidate reservations and review ownership.
 4. Assign work:
-   1. Keep ongoing eligible feature work and immediate self-verification first.
-   2. Free workers then serve supervision requests and accumulated coordination/knowledge demand
+   1. Workers with the supervision service first serve open agent requests they are qualified
+      for, interrupting their own work; the rest of the hour goes back to it.
+   2. Keep ongoing eligible feature work and immediate self-verification.
+   3. Free workers then serve supervision requests and accumulated coordination/knowledge demand
       (served once the backlog reaches 0.8; the backlog is capped at 2 reference hours).
-   3. Then eligible process jobs.
-   4. Then match the remaining free workers globally to flow-ordered eligible features. Features
+   4. Then eligible process jobs.
+   5. Then match the remaining free workers globally to flow-ordered eligible features. Features
       go in this order: repair first, later stage first, verification/approval before execution
       at the same stage, then priority, then ID. Among workers, prefer higher stage competency,
       then a stable worker ID.
@@ -110,8 +112,10 @@ results were mixed, so it was not adopted.
   service and stage competency ≥ 0.5. For example, Analysis can be supervised by BA (1.0), PM
   (0.75) or QA (0.5), but not by TL or DEV. Supervision is separate from artifact verification.
   - The supervision rate is the worker's manual rate in the request's stage (`competency()`).
-    Each supervisor clears one request at a time, in flow order. Workers continuing an assigned
-    task finish it first, because existing assignments are kept before service duties.
+    Each supervisor clears requests one at a time, in flow order. Supervision interrupts the
+    supervisor's own task: requests are served at the start of the hour, and any capacity left
+    goes back to the task, which the supervisor keeps. A request raised during an hour is served
+    the next hour.
   - While a request is open, no agent can take that stage's work. A free human eligible for it
     can take it over: starting the task withdraws the request (`handover` event). One agent can
     raise requests on every ready feature in its stage in the same tick, since raising one uses

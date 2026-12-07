@@ -6,6 +6,25 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.15: Playtest fixes (supervision priority, immediate removal)
+
+First fixes from the December 2026 playtest. Config and scenarios unchanged (1.2.0). The
+fingerprint changes (`f265ab5d…`) through the scheduling rule; only `governed_agentic` moves (mean
+lead time 187 → 183 h, quality 94 → 96, releases and spend essentially unchanged).
+
+- **Supervision interrupts own work:** people with Agent supervision now answer open agent
+  requests at the start of each hour, then return to their task for the rest of the hour.
+  Previously a supervisor finished an assigned multi-hour task first, so agents sat idle
+  ("BA ?", "DEV ?") while the only qualified supervisor was busy. No context-switch cost is
+  added.
+- **Request states:** "Supervisor busy" is gone, since it can no longer happen. A waiting request
+  shows "Starting next hour" and names the supervisor and the task they will pause; the coverage
+  panel shows a busy supervisor as "Working on <task> · requests first".
+- **Removal applies at once:** deactivating an agent or returning an employee during the game
+  takes effect immediately, also while paused. It used to wait for the next simulated hour, so
+  while paused the button seemed to do nothing. `pendingRelease` is removed from the UI and the
+  debug surface.
+
 ## v0.10.14: Toolchain migration, stage 3 (TypeScript UI)
 
 No behavior, mechanics or UI changes. Config and scenarios unchanged (1.2.0); engine unchanged

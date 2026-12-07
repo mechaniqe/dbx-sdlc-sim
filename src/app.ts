@@ -79,7 +79,6 @@ export const $ = <T extends Element | null = HTMLElement>(id: string): NoInfer<T
     a.map(x => `<option value="${esc(x)}">${esc(n[x] || label(x))}</option>`).join('');
 export let initialTeam: TeamMember[] = [],
   initialProcess: string[] = [],
-  pendingRelease: string[] = [],
   // Null only before the first session and after New session, when no game UI runs: code that
   // can run then checks it (`if (!lab)`); everything else may assume a session.
   lab: Lab = null!,
@@ -192,10 +191,6 @@ export function advance(n: number): void {
     launched = true;
   }
   for (let i = 0; i < n && !end(); i++) {
-    for (const id of pendingRelease.splice(0)) {
-      lab.command({ op: 'release_worker', worker: id });
-      slots = slots.map(x => (x === id ? null : x));
-    }
     lab.step();
     if ([120, 240].includes(lab.tick)) {
       stop();
@@ -319,7 +314,6 @@ function init() {
   launched = false;
   initialTeam = [];
   initialProcess = [];
-  pendingRelease = [];
   $('intro').classList.add('hidden');
   $('game').classList.remove('hidden');
   $('nav').classList.remove('hidden');
@@ -697,13 +691,9 @@ function baseInspect(id: string) {
 export function releaseMember(id: string): void {
   let w = worker(id);
   if (!w) return;
+  // Applied at once, also while paused: commands always run between simulation hours.
   function release() {
-    if (launched) {
-      if (!pendingRelease.includes(id)) pendingRelease.push(id);
-      note('Worker will leave on the next simulation hour.');
-      dialog.close();
-      render();
-    } else if (act({ op: 'release_worker', worker: id })) {
+    if (act({ op: 'release_worker', worker: id })) {
       slots = slots.map(x => (x === id ? null : x));
       dialog.close();
       render();
@@ -712,8 +702,8 @@ export function releaseMember(id: string): void {
   if (end()) return;
   show(
     w.type === 'agent'
-      ? `<h2>Deactivate ${esc(name(w))}?</h2><p>Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.</p>${openRequestCount(id) ? `<p class="small">Its ${openRequestCount(id)} open supervision request${openRequestCount(id) > 1 ? 's are' : ' is'} withdrawn; that work returns to the queue for qualified people or agents.</p>` : ''}<button class="primary full" id="confirmRelease">Confirm deactivation</button><button class="full" data-action="returnToWorker" data-id="${esc(id)}">Cancel</button>`
-      : `<h2>Return ${esc(name(w))}?</h2><p>${launched ? 'Unfinished work returns to the queue on the next hour. Future costs stop; past costs remain.' : 'This employee will be removed from your team immediately.'}</p><button class="primary full" id="confirmRelease">Confirm removal</button><button class="full" data-action="returnToWorker" data-id="${esc(id)}">Cancel</button>`,
+      ? `<h2>Deactivate ${esc(name(w))}?</h2><p>Unfinished work returns to the queue. Future costs stop; past costs remain.</p>${openRequestCount(id) ? `<p class="small">Its ${openRequestCount(id)} open supervision request${openRequestCount(id) > 1 ? 's are' : ' is'} withdrawn; that work returns to the queue for qualified people or agents.</p>` : ''}<button class="primary full" id="confirmRelease">Confirm deactivation</button><button class="full" data-action="returnToWorker" data-id="${esc(id)}">Cancel</button>`
+      : `<h2>Return ${esc(name(w))}?</h2><p>${launched ? 'Unfinished work returns to the queue. Future costs stop; past costs remain.' : 'This employee will be removed from your team immediately.'}</p><button class="primary full" id="confirmRelease">Confirm removal</button><button class="full" data-action="returnToWorker" data-id="${esc(id)}">Cancel</button>`,
   );
   $('confirmRelease').onclick = release;
 }
@@ -1112,7 +1102,7 @@ function renderPipeline(prev: () => void) {
   $('activityCards').innerHTML = humans()
     .map(
       w =>
-        `<button class="activitycard" data-action="inspect" data-id="${esc(w.id)}"><b>${esc(name(w))}</b><small>${esc(pendingRelease.includes(w.id) ? 'Leaving next hour' : workerActivity(w))}</small></button>`,
+        `<button class="activitycard" data-action="inspect" data-id="${esc(w.id)}"><b>${esc(name(w))}</b><small>${esc(workerActivity(w))}</small></button>`,
     )
     .join('');
   $('recent').innerHTML =

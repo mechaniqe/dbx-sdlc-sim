@@ -1,6 +1,6 @@
 # Roadmap & Backlog
 
-Current build: v0.10.14. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.10.15. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
 ## Agent supervision: check in playtests

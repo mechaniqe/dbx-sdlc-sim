@@ -73,17 +73,16 @@ function supervisionReason(r: SupervisionRequest) {
       const s = cov.supervisors.find(s => s.id === r.resolver)!;
       return `${kind} being resolved by ${who(r.resolver)} · about ${Math.max(1, Math.ceil(r.remaining / s.rate))} h left.`;
     }
-    case 'busy':
-      return `${kind} waiting: qualified supervisor busy. ${cov.supervisors
-        .filter(s => !s.blocked)
-        .map(s => who(s.id) + ' is finishing ' + lab.features.find(f => f.id === s.busyWith)?.name)
-        .join('; ')} first.`;
     case 'queued':
       return `${kind} queued: qualified supervisors are resolving other agent requests.`;
     case 'budget':
       return `${kind} waiting: qualified supervisors cannot be funded.`;
-    case 'next':
-      return `${kind} waiting: a qualified supervisor is available and should start next hour.`;
+    case 'next': {
+      // Supervision interrupts own work, so name the task a busy supervisor will pause.
+      const s = cov.supervisors.find(s => !s.blocked && !s.supervising)!,
+        task = s.busyWith && lab.features.find(f => f.id === s.busyWith)?.name;
+      return `${kind} waiting: ${who(s.id)} starts on it next hour${task ? `, pausing ${task}` : ''}.`;
+    }
   }
   let text = `${kind} waiting: no qualified supervisor. ${stage} requests are cleared by a ${roleList(cov.qualifiedRoles)} with Agent supervision.`;
   if (cov.unqualified.length)
@@ -96,7 +95,6 @@ function supervisionReason(r: SupervisionRequest) {
 
 const requestStateNames = {
   resolving: 'Being resolved',
-  busy: 'Supervisor busy',
   queued: 'Queued',
   budget: 'Budget blocked',
   next: 'Starting next hour',
@@ -121,7 +119,7 @@ export function coverageHtml(stage: string, { links = true }: { links?: boolean 
       : s.supervising
         ? 'Resolving ' + lab.features.find(f => f.id === s.supervising)!.name
         : s.busyWith
-          ? 'Busy · ' + lab.features.find(f => f.id === s.busyWith)!.name
+          ? 'Working on ' + lab.features.find(f => f.id === s.busyWith)!.name + ' · requests first'
           : 'Available';
   const status = cov.supervisors.length
     ? cov.supervisors.some(s => !s.blocked)
