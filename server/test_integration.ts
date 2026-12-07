@@ -84,8 +84,8 @@ try {
   // ---- Start: ticks flow, the process beat pauses ------------------------------------------------
   fac.control('start');
   await waitFor(() => fac.state === 'PAUSED', 'process beat pause');
-  assert.deepEqual(srv.session()!.pause, { reason: 'process_beat', tick: T.hours_per_day });
-  await waitFor(() => units.every(u => u.lab!.tick === T.hours_per_day), 'units at the beat');
+  assert.deepEqual(srv.session()!.pause, { reason: 'process_beat', tick: T.process_unlock_tick });
+  await waitFor(() => units.every(u => u.lab!.tick === T.process_unlock_tick), 'units at the beat');
   await waitFor(
     () => fac.view!.pendingAcks.length === 0 && fac.view!.units.every(u => u.acked),
     'acks',
@@ -94,11 +94,11 @@ try {
   assert.equal(late, 409, 'the roster locks at start');
 
   // Units acknowledge but can't resume.
-  units[1].send('control', T.hours_per_day, { action: 'resume' });
+  units[1].send('control', T.process_unlock_tick, { action: 'resume' });
   await waitFor(() => units[1].errors.includes('not_facilitator'), 'unit resume refused');
   await sleep(50);
   assert.equal(srv.session()!.state, 'PAUSED');
-  assert.equal(tickNow(), T.hours_per_day);
+  assert.equal(tickNow(), T.process_unlock_tick);
 
   // ---- A unit crashes (loses its Lab), misses ticks, recovers from bootstrap ---------------------
   fac.control('resume');

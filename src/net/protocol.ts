@@ -10,7 +10,7 @@ export const PROTOCOL_VERSION = 1;
 
 export type SessionStateName = 'PREP' | 'RUNNING' | 'PAUSED' | 'FINISHED';
 
-/** Why the clock is paused: a scripted beat (the day-2 process beat at `hours_per_day`, the
+/** Why the clock is paused: a scripted beat (the week-2 process beat at `process_unlock_tick`, the
  *  milestones at the unlock ticks) or the facilitator's own pause. */
 export type PauseReason = 'process_beat' | 'milestone' | 'facilitator';
 

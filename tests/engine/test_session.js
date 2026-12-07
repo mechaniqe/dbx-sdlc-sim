@@ -17,6 +17,7 @@ const F = { role: 'facilitator' },
   unit = unitId => ({ role: 'unit', unitId });
 const s = createSession('s1', c.time);
 const hire = { op: 'hire', id: 'dev1', role: 'developer', allocations: { dev: 100 } };
+const P = c.time.process_unlock_tick; // the process beat
 
 // PREP: join, no ticks, commands at tick 0 (team setup), units can't start.
 assert.equal(s.state, 'PREP');
@@ -35,35 +36,35 @@ assert.equal(s.state, 'RUNNING');
 assert.equal(join(s, 'u4', 'Owl').reason, 'roster_locked');
 assert.equal(control(s, F, 'start').reason, 'wrong_state');
 
-// RUNNING: ticks until the day-2 process beat, then auto-pause.
+// RUNNING: ticks until the week-2 process beat, then auto-pause.
 const revision = s.revision;
-for (let t = 1; t < c.time.hours_per_day; t++) assert.equal(issueTick(s), t);
+for (let t = 1; t < c.time.process_unlock_tick; t++) assert.equal(issueTick(s), t);
 assert.equal(s.state, 'RUNNING');
-assert.equal(issueTick(s), c.time.hours_per_day);
+assert.equal(issueTick(s), c.time.process_unlock_tick);
 assert.equal(s.state, 'PAUSED');
-assert.deepEqual(s.pause, { reason: 'process_beat', tick: c.time.hours_per_day });
+assert.deepEqual(s.pause, { reason: 'process_beat', tick: c.time.process_unlock_tick });
 assert(s.revision > revision);
 assert.equal(issueTick(s), null, 'no ticks while paused');
-assert.equal(s.tick, c.time.hours_per_day);
+assert.equal(s.tick, c.time.process_unlock_tick);
 
 // Acknowledgements: recorded per unit, only for the pause tick; they don't resume the clock.
 assert.deepEqual(pendingAcks(s), ['u1', 'u2']);
 assert.deepEqual(stragglers(s), ['u1', 'u2']);
-assert.equal(report(s, 'u1', 5, { ack: true }).reason, 'stale_tick');
-assert(report(s, 'u1', 8, { ack: true, digest: 'abc' }).ok);
-assert.equal(report(s, 'u1', 9).reason, 'future_tick');
-assert.equal(report(s, 'nobody', 8).reason, 'unknown_unit');
+assert.equal(report(s, 'u1', P - 3, { ack: true }).reason, 'stale_tick');
+assert(report(s, 'u1', P, { ack: true, digest: 'abc' }).ok);
+assert.equal(report(s, 'u1', P + 1).reason, 'future_tick');
+assert.equal(report(s, 'nobody', P).reason, 'unknown_unit');
 assert.deepEqual(pendingAcks(s), ['u2']);
 assert.deepEqual(stragglers(s), ['u2']);
-assert(report(s, 'u2', 6).ok);
+assert(report(s, 'u2', P - 2).ok);
 assert.deepEqual(stragglers(s, 2), [], 'u2 is within slack');
-assert(report(s, 'u2', 8, { ack: true }).ok);
+assert(report(s, 'u2', P, { ack: true }).ok);
 assert.deepEqual(pendingAcks(s), []);
 assert.equal(s.state, 'PAUSED', 'all acknowledged, still paused');
 assert.equal(s.units.u1.digest, 'abc');
 // A report for an older tick doesn't move the unit back.
 assert(report(s, 'u1', 3).ok);
-assert.equal(s.units.u1.reportedTick, 8);
+assert.equal(s.units.u1.reportedTick, P);
 
 // Only the facilitator resumes.
 assert.equal(control(s, unit('u1'), 'resume').reason, 'not_facilitator');
@@ -75,10 +76,10 @@ assert.equal(s.pause, null);
 assert.equal(control(s, F, 'resume').reason, 'wrong_state');
 
 // Commands while running and paused; retries are deduplicated by commandId.
-issueTick(s); // 9
-const cmd = { tick: 9, commandId: 'q1', command: { op: 'queue_process', id: 'ci' } };
+issueTick(s); // P + 1
+const cmd = { tick: P + 1, commandId: 'q1', command: { op: 'queue_process', id: 'ci' } };
 const first = submitCommand(s, 'u1', cmd);
-assert(first.accepted && first.at === 9);
+assert(first.accepted && first.at === P + 1);
 const before = { journal: s.units.u1.journal.length, revision: s.revision };
 assert.deepEqual(submitCommand(s, 'u1', cmd), first);
 assert.deepEqual(submitCommand(s, 'u1', { ...cmd, tick: 3 }), first, 'retry returns first outcome');
@@ -95,7 +96,7 @@ const late = submitCommand(s, 'u1', {
 assert.equal(late.reason, 'stale_tick');
 issueTick(s);
 assert.deepEqual(
-  submitCommand(s, 'u1', { tick: 10, commandId: 'q2', command: { op: 'enable_knowledge' } }),
+  submitCommand(s, 'u1', { tick: P + 2, commandId: 'q2', command: { op: 'enable_knowledge' } }),
   late,
 );
 assert.equal(submitCommand(s, 'ghost', cmd).reason, 'unknown_unit');
@@ -103,9 +104,9 @@ assert(!('ghost/q1' in s.outcomes));
 
 // Facilitator pause and the milestones.
 assert(control(s, F, 'pause').ok);
-assert.deepEqual(s.pause, { reason: 'facilitator', tick: 10 });
+assert.deepEqual(s.pause, { reason: 'facilitator', tick: P + 2 });
 assert(
-  submitCommand(s, 'u1', { tick: 10, commandId: 'q3', command: { op: 'enable_knowledge' } })
+  submitCommand(s, 'u1', { tick: P + 2, commandId: 'q3', command: { op: 'enable_knowledge' } })
     .accepted,
 );
 assert(control(s, F, 'resume').ok);

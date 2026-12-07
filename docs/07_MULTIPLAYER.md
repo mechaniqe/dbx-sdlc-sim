@@ -18,7 +18,7 @@ authority (below) comes later, only if participants join on their own devices.
   tick boundary. Each laptop uploads its journal of `{ tick, commandId, command }`.
 - **Catch-up:** a laptop behind the server (sleep, reconnect) steps quickly up to the server's
   tick. The seeded engine makes the result identical to an uninterrupted run.
-- **Pauses:** the day-2 process beat (tick `hours_per_day`) and the milestone announcements (ticks
+- **Pauses:** the week-2 process beat (tick `process_unlock_tick`, 40) and the milestone announcements (ticks
   120 and 240) are global pauses. Teams can still make their choice or press Done, which shows as
   acknowledged on the facilitator screen. Only the facilitator resumes, for everyone at once.
 - **Facilitator view:** every unit's reported tick, connection and acknowledgement state, so
@@ -46,7 +46,7 @@ authority (below) comes later, only if participants join on their own devices.
 | PREP | Join with an alias and get a unique unit credential; configure the team; mark ready |
 | RUNNING | The facilitator starts global ticks; accepted commands apply at tick boundaries |
 | PAUSED | No simulated work and no recurring charges; resume from the committed tick |
-| Milestones | Day 2 (process beat) and ticks 120 and 240: pause globally, unlock capabilities, collect team acknowledgements; only the facilitator resumes |
+| Milestones | Week 2 (process beat, tick 40) and ticks 120 and 240: pause globally, unlock capabilities, collect team acknowledgements; only the facilitator resumes |
 | FINISHED | Deadline or explicit early finish; label the report incomplete if applicable |
 
 The active roster locks at launch. Late joins are observer-only (proposed; the config already
@@ -88,7 +88,7 @@ yet used by the game:
 - `protocol.ts`: the versioned envelope and message payloads (join/bootstrap, tick, command,
   journal upload, command result, status report with acknowledgement, facilitator control).
 - `session.ts`: PREP → RUNNING ⇄ PAUSED → FINISHED; ticks only while running; auto-pause at
-  `hours_per_day` and the two unlock ticks; per-unit acknowledgements; facilitator-only resume;
+  `process_unlock_tick` and the two unlock ticks; per-unit acknowledgements; facilitator-only resume;
   `commandId` dedupe; stragglers by last reported tick.
 - `follower.ts`: steps a Lab to the server tick, in capped bursts, reporting the beats it passes.
 - `console_view.ts`: the facilitator console's view (clock, phase, per-unit tick, connection,

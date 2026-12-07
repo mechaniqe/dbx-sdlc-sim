@@ -1,7 +1,7 @@
 # Session server (lockstep clock)
 
 The first multiplayer stage from [docs/07_MULTIPLAYER.md](../docs/07_MULTIPLAYER.md): the server
-owns the tick, each team laptop runs its own `Lab` and steps on server ticks. The day-2 process
+owns the tick, each team laptop runs its own `Lab` and steps on server ticks. The week-2 process
 beat and the milestones (ticks 120 and 240) pause everyone; teams acknowledge, only the
 facilitator resumes. The game itself is **not hooked up yet** (`app.ts` still runs its own clock);
 until it is, `sim_client.ts` stands in for the team laptops.

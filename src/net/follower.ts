@@ -23,7 +23,7 @@ export interface FollowResult {
 /** The beat ticks a Lab's config defines: the process beat and the two milestones. */
 export function beatTicks(lab: Lab): number[] {
   const t = lab.c.time;
-  return [t.hours_per_day, t.assistance_unlock_tick, t.agents_unlock_tick];
+  return [t.process_unlock_tick, t.assistance_unlock_tick, t.agents_unlock_tick];
 }
 
 /**
