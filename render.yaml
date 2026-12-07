@@ -8,6 +8,9 @@ services:
     plan: starter
     region: frankfurt
     numInstances: 1
+    # Deploy by hand between workshops: a deploy restarts the one instance, and a new build refuses
+    # an unfinished session of the previous one.
+    autoDeployTrigger: 'off'
     healthCheckPath: /healthz
     disk:
       name: sdlc-data

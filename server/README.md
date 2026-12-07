@@ -154,7 +154,7 @@ Keep it at one machine (`fly scale count 1`). `auto_stop_machines` is off.
 
 **Render** (`render.yaml`, `Dockerfile`): New → Blueprint → this repository. The disk needs a
 paid instance type (`starter`) and pins the service to one instance. `ADMIN_KEY` is generated
-(read it in the dashboard); set `ALLOWED_ORIGINS` there.
+(read it in the dashboard); set `ALLOWED_ORIGINS` there. Auto-deploy is off (`autoDeployTrigger: 'off'`): deploy with Manual Deploy, between workshops only.
 
 Then open `https://<host>/` for the console. Deploy between sessions only: a new build refuses an
 unfinished session from the previous one. Back up `/data/session.json` after each workshop if the
