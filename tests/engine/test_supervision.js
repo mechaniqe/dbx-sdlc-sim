@@ -127,7 +127,10 @@ for (let seed = 1; seed <= 5; seed++) {
   const left = task.remaining;
   l.step();
   r = supervisionRequests(l);
-  assert(r.some(x => x.state === 'resolving' && x.resolver === 'q'), 'supervision did not start');
+  assert(
+    r.some(x => x.state === 'resolving' && x.resolver === 'q'),
+    'supervision did not start',
+  );
   assert.equal(task.worker, 'q', 'supervisor dropped the task it was working on');
   steps(l, 40, () => !supervisionRequests(l).length);
   assert(!supervisionRequests(l).length, 'requests never cleared');

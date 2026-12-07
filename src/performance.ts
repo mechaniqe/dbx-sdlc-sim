@@ -4,14 +4,13 @@ import {
   $,
   bar,
   capacityDetails,
-  desktopMedia,
   dialog,
   end,
   esc,
   label,
   lab,
   launched,
-  mobileDetails,
+  showDetails,
   money,
   pct,
   render,
@@ -91,7 +90,7 @@ function renderPerformance(prev: () => void) {
   if (!lab) return;
   let m = lab.metrics(),
     report = $('report');
-  let chart = report.querySelector('.mobile-chart')?.outerHTML || '';
+  let chart = report.querySelector('.report-chart')?.outerHTML || '';
   let cells = [
     ['Delivered value', pct(m.value)],
     ['Released', m.released + '/10'],
@@ -101,10 +100,8 @@ function renderPerformance(prev: () => void) {
     ['Human utilization', pct(m.util)],
   ];
   report.innerHTML = `<h2>${end() ? 'Final evaluation' : 'Delivery performance'}</h2><div class="metrics">${cells.map(([k, v]) => `<div class="metric"><small>${k}</small><b>${v}</b></div>`).join('')}</div>${chart}<div class="performance-actions"><button data-action="showPerformance" data-mode="diagnostics">Delivery health</button><button data-action="showPerformance" data-mode="phase">Phase results</button><button data-action="showPerformance" data-mode="quality">Quality & costs</button>${end() ? '<button data-action="exportRun">Export report</button>' : ''}</div><div class="desktop-only performance-inline"><h3>Delivery health</h3>${performanceDiagnostics()}</div>`;
-  if (desktopMedia.matches) {
-    let side = $('desktopInsights');
-    side.innerHTML = `<div class="row"><h2>Delivery details</h2><button data-action="showPerformance" data-mode="phase">Phases</button><button data-action="showPerformance" data-mode="quality">Quality</button></div>${phaseReport()}<button class="full" data-action="mobileDetails" data-id="events" data-title="Recent events">Events / decisions</button>`;
-  }
+  let side = $('desktopInsights');
+  side.innerHTML = `<div class="row"><h2>Delivery details</h2><button data-action="showPerformance" data-mode="phase">Phases</button><button data-action="showPerformance" data-mode="quality">Quality</button></div>${phaseReport()}<button class="full" data-action="showDetails" data-id="events" data-title="Recent events">Events / decisions</button>`;
 }
 const showPerformance = extensible(function (mode: string) {
   let m = lab.metrics();
@@ -240,7 +237,7 @@ function showPerformanceInsights(prev: (mode: string) => void, mode: string) {
     show(
       '<h2>Delivery trajectory</h2>' +
         trendChart(d) +
-        `<p>Time elapsed ${pct(d.elapsed)} · Budget spent ${pct(d.spent)} · Available value ${pct(d.m.value)}.</p><p>Spend projection: ${d.projected === null ? 'Available after 40h' : money(d.projected) + ' at the average observed spending rate.'}</p><p class="small">The diagonal is a linear reference, not a delivery target or forecast. Scope arrives in waves and work is not linear.</p><button class="full" data-action="mobileDetails" data-id="history" data-title="Delivery history">Delivery history</button><button class="full" data-action="mobileDetails" data-id="events" data-title="Recent events">Recent events</button>`,
+        `<p>Time elapsed ${pct(d.elapsed)} · Budget spent ${pct(d.spent)} · Available value ${pct(d.m.value)}.</p><p>Spend projection: ${d.projected === null ? 'Available after 40h' : money(d.projected) + ' at the average observed spending rate.'}</p><p class="small">The diagonal is a linear reference, not a delivery target or forecast. Scope arrives in waves and work is not linear.</p><button class="full" data-action="showDetails" data-id="history" data-title="Delivery history">Delivery history</button><button class="full" data-action="showDetails" data-id="events" data-title="Recent events">Recent events</button>`,
     );
   else prev(mode);
 }
@@ -269,10 +266,9 @@ function renderInsights(prev: () => void) {
     ],
     ['Human utilization', pct(m.util), 'Cumulative paid hours'],
   ];
-  report.innerHTML = `<div class="ins-title"><h2>${end() ? 'Final evaluation' : 'Delivery performance'}</h2><small>${end() ? 'Deadline reached' : launched ? 'Live feedback' : 'Preparation'}</small></div><div class="ins-feedback">${feedbackSummary(d)}</div><div class="metrics ins-metrics">${metrics.map(([k, v, n]) => `<div class="metric"><small>${k}</small><b>${v}</b><small class="ins-sub">${n}</small></div>`).join('')}</div>${trendChart(d)}<div class="ins-mobile-health"><div class="row"><b>Delivery health</b><small>${d.waiting} waiting</small></div>${issueRows(d, 1)}</div><div class="performance-actions"><button data-action="showPerformance" data-mode="diagnostics">Delivery health</button><button data-action="showPerformance" data-mode="phase">Phase results</button><button data-action="showPerformance" data-mode="quality">Quality & costs</button><button data-action="showPerformance" data-mode="capacity">Capacity</button><button data-action="showPerformance" data-mode="trend">Trend details</button>${end() ? '<button data-action="exportRun">Export report</button>' : ''}</div>`;
-  if (desktopMedia.matches)
-    $('desktopInsights').innerHTML =
-      `<div class="ins-title"><h2>Delivery health</h2><small>${d.waiting} waiting</small></div><div class="ins-issues">${issueRows(d, 3)}</div><button class="full ins-more" data-action="showPerformance" data-mode="diagnostics">Inspect all issues</button>${compactPhase(d)}<div class="ins-side-note"><b>Budget outlook</b><small>${d.projected === null ? 'Estimate after 40h' : money(d.projected) + ' projected at average spend rate'} · ${money(lab.balance / 100)} remaining</small></div><button class="full ins-more" data-action="mobileDetails" data-id="events" data-title="Recent events">Recent events</button>`;
+  report.innerHTML = `<div class="ins-title"><h2>${end() ? 'Final evaluation' : 'Delivery performance'}</h2><small>${end() ? 'Deadline reached' : launched ? 'Live feedback' : 'Preparation'}</small></div><div class="ins-feedback">${feedbackSummary(d)}</div><div class="metrics ins-metrics">${metrics.map(([k, v, n]) => `<div class="metric"><small>${k}</small><b>${v}</b><small class="ins-sub">${n}</small></div>`).join('')}</div>${trendChart(d)}<div class="performance-actions"><button data-action="showPerformance" data-mode="diagnostics">Delivery health</button><button data-action="showPerformance" data-mode="phase">Phase results</button><button data-action="showPerformance" data-mode="quality">Quality & costs</button><button data-action="showPerformance" data-mode="capacity">Capacity</button><button data-action="showPerformance" data-mode="trend">Trend details</button>${end() ? '<button data-action="exportRun">Export report</button>' : ''}</div>`;
+  $('desktopInsights').innerHTML =
+    `<div class="ins-title"><h2>Delivery health</h2><small>${d.waiting} waiting</small></div><div class="ins-issues">${issueRows(d, 3)}</div><button class="full ins-more" data-action="showPerformance" data-mode="diagnostics">Inspect all issues</button>${compactPhase(d)}<div class="ins-side-note"><b>Budget outlook</b><small>${d.projected === null ? 'Estimate after 40h' : money(d.projected) + ' projected at average spend rate'} · ${money(lab.balance / 100)} remaining</small></div><button class="full ins-more" data-action="showDetails" data-id="events" data-title="Recent events">Recent events</button>`;
 }
 
 function competencyWeek() {
@@ -376,7 +372,7 @@ registerActions({
   showPerformance: d => showPerformance(d.mode),
   showIssue: d => showIssue(d.kind),
   showCompetency: d => showCompetency(d.period, d.id ?? null),
-  mobileDetails: d => mobileDetails(d.id, d.title),
+  showDetails: d => showDetails(d.id, d.title),
   openProject: () => {
     dialog.close();
     switchTab('project');

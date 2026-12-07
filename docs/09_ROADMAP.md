@@ -1,6 +1,6 @@
 # Roadmap & Backlog
 
-Current build: v0.10.15. Everything here is proposed. It is not a release commitment, and no
+Current build: v0.10.16. Everything here is proposed. It is not a release commitment, and no
 calendar dates or staffing estimates are assumed.
 
 ## Agent supervision: check in playtests
@@ -17,7 +17,7 @@ and from outliving their agent (see [CHANGELOG](../CHANGELOG.md)). Check in play
 
 - **Testing:**
   - Resolve any historical test assumptions carried forward.
-  - Test on real desktop and mobile devices and real Safari. (Firefox and WebKit pass the
+  - Test on the workshop laptops and real Safari. (Firefox and WebKit pass the
     automated browser suite since v0.10.11.)
   - Complete the interaction regression (see [06_QA.md](06_QA.md)). Key screens have visual
     baselines in all three browser engines since v0.10.12.

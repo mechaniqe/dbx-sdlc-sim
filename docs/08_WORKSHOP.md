@@ -6,9 +6,11 @@ projector views and facilitator tooling are planned, not implemented (see
 
 ## Audience and setup
 
-The audience is enterprise delivery leaders and technology/business decision-makers. All units
-work in one fictional enterprise, with equal starting conditions. Participants can accept a
-generated unit name, reroll it, or type their own, so no brainstorming is needed.
+The audience is enterprise delivery leaders and technology/business decision-makers. About six or
+seven teams take part; each team plays together on one laptop provided by the organizers (no
+participant devices, no join codes). All units work in one fictional enterprise, with equal
+starting conditions. Teams can accept a generated unit name, reroll it, or type their own, so no
+brainstorming is needed.
 
 ## 45-minute session
 
@@ -51,16 +53,18 @@ pauses locally at milestones: a fallback, not a synchronized session.
   - *Live performance:* common-tick delivery, throughput, spending and observed reliability.
   - *Competitive landscape:* value vs. cost vs. observed quality, with no unmarked latent metrics.
   - *Final reveal:* may show the simulated hidden defects explicitly.
-- **Facilitator controls:** create session, join QR code, start/pause/resume, unlock phases,
-  switch display, export, final reveal.
+- **Facilitator controls:** create session, start/pause/resume, unlock phases, switch display,
+  export, final reveal.
 
 ## Facilitation checklist
 
 - **Before:**
   - Pin the build and config.
-  - Rehearse joining and milestone timing.
-  - Check the projector, venue Wi-Fi and mobile data.
-  - Pre-open the standalone fallback.
+  - Rehearse milestone timing.
+  - Prepare each laptop: charged, the build opened from local disk (no network needed), browser
+    full screen (F11). At 1920×1080 with 100% display scaling the game enlarges itself for the
+    group; at 125% or more, Windows already does.
+  - Check the projector.
   - Assign a technical operator separate from the speaker where possible.
 - **During:**
   - Explain the equal starting resources.

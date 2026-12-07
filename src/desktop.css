@@ -1,399 +1,359 @@
 .desktop-only {
   display: none;
 }
-@media (min-width: 601px) {
-  body:has(#game:not(.hidden)) {
-    height: 100dvh;
-    overflow: hidden;
-  }
-  main:has(#game:not(.hidden)) {
-    max-width: 1600px;
-    height: 100dvh;
-    padding: 12px 20px 65px;
-    overflow: hidden;
-  }
-  #game:not(.hidden) {
-    height: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 160px;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    gap: 8px;
-    min-height: 0;
-  }
-  #game > header {
-    grid-area: 1/1/2/2;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    position: relative;
-    min-width: 0;
-  }
-  header > .row:first-child {
-    flex: 1;
-  }
-  header h1 {
-    font-size: 20px;
-  }
-  header .eyebrow {
-    font-size: 9px;
-  }
-  #phases {
-    display: none;
-  }
-  #game > #play {
-    grid-area: 1/2/2/3;
-    margin: 0;
-    align-self: center;
-    min-height: 44px;
-  }
-  #game > #metrics {
-    grid-area: 2/1/3/3;
-    margin: 0;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  #metrics .metric {
-    padding: 6px 14px;
-  }
-  #metrics .metric b {
-    font-size: 19px;
-    margin-top: 0;
-  }
-  #game > section:not(.hidden) {
-    grid-area: 3/1/4/3;
-    min-height: 0;
-    overflow: hidden;
-  }
-  #tools:not(.hidden) {
-    position: absolute;
-    right: 0;
-    top: 100%;
-    z-index: 20;
-    max-width: 650px;
-    background: #182b3d;
-    box-shadow: 0 8px 24px #0009;
-  }
-  nav {
-    max-width: 1600px;
-    width: calc(100% - 40px);
-    padding: 4px 12px;
-    gap: 6px;
-  }
-  nav button {
-    min-height: 50px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    max-width: none;
-  }
-  #message:not(:empty) {
-    display: block;
-    font-size: 10px;
-    max-width: 160px;
-    max-height: 30px;
-    overflow: hidden;
-  }
-  .desktop-only {
-    display: block;
-  }
-  .desktop-side,
-  .desktop-main {
-    min-height: 0;
-    min-width: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    background: #132131;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 12px;
-    scrollbar-width: thin;
-  }
-  #officeView .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-    gap: 10px;
-    height: 100%;
-    align-items: stretch;
-  }
-  #officeView .layout > div {
-    min-height: 0;
-    overflow: auto;
-    min-width: 0;
-  }
-  #officeView .officewrap {
-    display: flex;
-    flex-direction: column;
-    background: #132131;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px;
-  }
-  #officeView .officewrap > .row {
-    margin: 0 0 6px;
-  }
-  #officeView .office {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  #officeView .office svg {
-    height: 100%;
-    width: 100%;
-    max-height: 100%;
-    aspect-ratio: auto;
-  }
-  #officeView .mobile-hint {
-    display: none;
-  }
-  #officeView #deskGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  #officeView .slot {
-    min-height: 65px;
-  }
-  #officeView #agentPanel {
-    margin: 4px 0 0;
-  }
-  #officeView #agentGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  #officeView .officewrap.mobile-agents > #office,
-  #officeView .officewrap.mobile-agents > #deskGrid {
-    display: none;
-  }
-  #officeView .officewrap:not(.mobile-agents) > #agentPanel {
-    display: none;
-  }
-  #officeView #teamActions {
-    display: flex !important;
-    gap: 6px;
-    margin: 0 0 5px;
-  }
-  #officeView #teamActions button {
-    flex: 1;
-    min-height: 36px;
-    padding: 4px;
-  }
-  #officeView {
-    display: flex;
-    flex-direction: column;
-  }
-  #officeView .layout {
-    flex: 1;
-    min-height: 0;
-  }
-  #officeView .layout > div:nth-child(2) {
-    display: block;
-  }
-  #officeView .layout > div:nth-child(2) > .panel:last-of-type {
-    display: none;
-  }
-  #officeView .activitycards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-  #officeView .activitycard {
-    min-height: 36px;
-    padding: 5px;
-  }
-  #officeView #insight {
-    margin: 5px 0;
-  }
-  #desktopWorker {
-    margin: 0 0 6px;
-  }
-  #desktopWorker p {
-    margin: 4px 0;
-  }
-  #desktopWorker .panel {
-    margin: 5px 0;
-    padding: 8px;
-  }
-  #desktopWorker .item {
-    padding: 4px 0;
-  }
-  #desktopWorker button {
-    min-height: 36px;
-    margin-top: 5px;
-  }
-  #projectView:not(.hidden),
-  #processView:not(.hidden),
-  #insightsView:not(.hidden) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-    gap: 10px;
-  }
-  #projectView > .panel {
-    margin: 0;
-    overflow: auto;
-    min-height: 0;
-    padding: 12px;
-  }
-  #projectView > .panel > h2,
-  #projectView > .panel > p,
-  #backlog > h3,
-  #backlog > h3 ~ .item,
-  #backlog > h3 ~ p,
-  #backlog > details {
-    display: none;
-  }
-  #backlog > h2 {
-    margin: 0 0 8px;
-  }
-  .pipeline {
-    gap: 4px;
-  }
-  .piperow {
-    min-height: 37px;
-    padding: 3px 5px;
-  }
-  .cell {
-    padding: 4px 0;
-  }
-  .risk {
-    font-size: 9px;
-  }
-  .pipehead,
-  .piperow {
-    grid-template-columns: minmax(100px, 1.6fr) repeat(5, minmax(0, 1fr));
-  }
-  #backlog > p.small {
-    font-size: 10px;
-    margin: 6px 0;
-  }
-  #desktopFeature .item {
-    padding: 5px 0;
-  }
-  #desktopFeature p {
-    margin: 5px 0;
-  }
-  #desktopFeature h3 {
-    margin: 10px 0 4px;
-  }
-  #processView > .panel:first-child {
-    display: none;
-  }
-  #processView > #knowledgePanel {
-    display: none;
-  }
-  #processCards {
-    min-height: 0;
-    overflow: auto;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #132131;
-  }
-  #processCards > .process-card {
-    display: none;
-  }
-  #mobileProcessRows {
-    display: grid !important;
-    gap: 6px;
-  }
-  .process-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    text-align: left;
-    gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 12px;
-  }
-  .process-row small {
-    color: var(--muted);
-  }
-  #desktopProcess .process-card {
-    display: block;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  #desktopProcess .metrics {
-    margin: 6px 0;
-  }
-  #desktopProcess .metric {
-    padding: 5px;
-  }
-  #desktopProcess .metric b {
-    font-size: 16px;
-  }
-  #insightsView > #report {
-    margin: 0;
-    overflow: auto;
-    min-height: 0;
-  }
-  #report .metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 6px 0;
-  }
-  #report .metric {
-    padding: 8px;
-  }
-  #report .metric b {
-    font-size: 20px;
-  }
-  #report .mobile-chart {
-    display: block !important;
-    margin-top: 10px;
-  }
-  #report .mobile-chart svg {
-    width: 100%;
-    height: clamp(80px, 18vh, 200px);
-  }
-  #insightsView > .panel:not(#report) {
-    display: none;
-  }
-  #desktopInsights #desktopLog .item {
-    padding: 5px 0;
-  }
-  #desktopInsights > .row {
-    position: sticky;
-    top: 0;
-    background: #132131;
-    padding-bottom: 6px;
-  }
-  #desktopInsights button {
-    min-height: 35px;
-    padding: 4px 12px;
-  }
+body:has(#game:not(.hidden)) {
+  height: calc(100 * var(--vh));
+  overflow: hidden;
 }
-@media (min-width: 601px) and (max-width: 1000px) {
-  main:has(#game:not(.hidden)) {
-    padding: 8px 10px 62px;
-  }
-  #game:not(.hidden) {
-    grid-template-columns: minmax(0, 1fr) 120px;
-  }
-  #game > header {
-    gap: 6px;
-  }
-  #message:not(:empty) {
-    display: none;
-  }
-  #officeView #deskGrid,
-  #officeView #agentGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #projectView:not(.hidden),
-  #processView:not(.hidden),
-  #insightsView:not(.hidden),
-  #officeView .layout {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-  .desktop-side,
-  .desktop-main {
-    padding: 8px;
-  }
-  #report .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+main:has(#game:not(.hidden)) {
+  max-width: 1600px;
+  height: calc(100 * var(--vh));
+  padding: 12px 20px 65px;
+  overflow: hidden;
 }
-@media (min-width: 601px) and (max-height: 740px) {
+#game:not(.hidden) {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+}
+#game > header {
+  grid-area: 1/1/2/2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  min-width: 0;
+}
+header > .row:first-child {
+  flex: 1;
+}
+header h1 {
+  font-size: 20px;
+}
+header .eyebrow {
+  font-size: 9px;
+}
+#phases {
+  display: none;
+}
+#game > #play {
+  grid-area: 1/2/2/3;
+  margin: 0;
+  align-self: center;
+  min-height: 44px;
+}
+#game > #metrics {
+  grid-area: 2/1/3/3;
+  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#metrics .metric {
+  padding: 6px 14px;
+}
+#metrics .metric b {
+  font-size: 19px;
+  margin-top: 0;
+}
+#game > section:not(.hidden) {
+  grid-area: 3/1/4/3;
+  min-height: 0;
+  overflow: hidden;
+}
+#tools:not(.hidden) {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  max-width: 650px;
+  background: #182b3d;
+  box-shadow: 0 8px 24px #0009;
+}
+nav {
+  max-width: 1600px;
+  width: calc(100% - 40px);
+  padding: 4px 12px;
+  gap: 6px;
+}
+nav button {
+  min-height: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+}
+#message:not(:empty) {
+  display: block;
+  font-size: 10px;
+  max-width: 160px;
+  max-height: 30px;
+  overflow: hidden;
+}
+.desktop-only {
+  display: block;
+}
+.desktop-side,
+.desktop-main {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #132131;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  scrollbar-width: thin;
+}
+#officeView .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+  align-items: stretch;
+}
+#officeView .layout > div {
+  min-height: 0;
+  overflow: auto;
+  min-width: 0;
+}
+#officeView .officewrap {
+  display: flex;
+  flex-direction: column;
+  background: #132131;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+#officeView .officewrap > .row {
+  margin: 0 0 6px;
+}
+#officeView .office {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#officeView .office svg {
+  height: 100%;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+}
+#officeView #deskGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#officeView .slot {
+  min-height: 65px;
+}
+#officeView #agentPanel {
+  margin: 4px 0 0;
+}
+#officeView #agentGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#officeView .officewrap > #agentPanel {
+  display: none;
+}
+#officeView #teamActions {
+  display: flex !important;
+  gap: 6px;
+  margin: 0 0 5px;
+}
+#officeView #teamActions button {
+  flex: 1;
+  min-height: 36px;
+  padding: 4px;
+}
+#officeView {
+  display: flex;
+  flex-direction: column;
+}
+#officeView .layout {
+  flex: 1;
+  min-height: 0;
+}
+#officeView .layout > div:nth-child(2) {
+  display: block;
+}
+#officeView .layout > div:nth-child(2) > .panel:last-of-type {
+  display: none;
+}
+#officeView .activitycards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+#officeView .activitycard {
+  min-height: 36px;
+  padding: 5px;
+}
+#officeView #insight {
+  margin: 5px 0;
+}
+#desktopWorker {
+  margin: 0 0 6px;
+}
+#desktopWorker p {
+  margin: 4px 0;
+}
+#desktopWorker .panel {
+  margin: 5px 0;
+  padding: 8px;
+}
+#desktopWorker .item {
+  padding: 4px 0;
+}
+#desktopWorker button {
+  min-height: 36px;
+  margin-top: 5px;
+}
+#projectView:not(.hidden),
+#processView:not(.hidden),
+#insightsView:not(.hidden) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 10px;
+}
+#projectView > .panel {
+  margin: 0;
+  overflow: auto;
+  min-height: 0;
+  padding: 12px;
+}
+#projectView > .panel > h2,
+#projectView > .panel > p,
+#backlog > h3,
+#backlog > h3 ~ .item,
+#backlog > h3 ~ p,
+#backlog > details {
+  display: none;
+}
+#backlog > h2 {
+  margin: 0 0 8px;
+}
+.pipeline {
+  gap: 4px;
+}
+.piperow {
+  min-height: 37px;
+  padding: 3px 5px;
+}
+.cell {
+  padding: 4px 0;
+}
+.risk {
+  font-size: 9px;
+}
+.pipehead,
+.piperow {
+  grid-template-columns: minmax(100px, 1.6fr) repeat(5, minmax(0, 1fr));
+}
+#backlog > p.small {
+  font-size: 10px;
+  margin: 6px 0;
+}
+#desktopFeature .item {
+  padding: 5px 0;
+}
+#desktopFeature p {
+  margin: 5px 0;
+}
+#desktopFeature h3 {
+  margin: 10px 0 4px;
+}
+#processView > .panel:first-child {
+  display: none;
+}
+#processView > #knowledgePanel {
+  display: none;
+}
+#processCards {
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #132131;
+}
+#processCards > .process-card {
+  display: none;
+}
+#processRows {
+  display: grid !important;
+  gap: 6px;
+}
+.process-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.process-row small {
+  color: var(--muted);
+}
+#desktopProcess .process-card {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#desktopProcess .metrics {
+  margin: 6px 0;
+}
+#desktopProcess .metric {
+  padding: 5px;
+}
+#desktopProcess .metric b {
+  font-size: 16px;
+}
+#insightsView > #report {
+  margin: 0;
+  overflow: auto;
+  min-height: 0;
+}
+#report .metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 6px 0;
+}
+#report .metric {
+  padding: 8px;
+}
+#report .metric b {
+  font-size: 20px;
+}
+#report .report-chart {
+  display: block !important;
+  margin-top: 10px;
+}
+#report .report-chart svg {
+  width: 100%;
+  height: clamp(80px, calc(18 * var(--vh)), 200px);
+}
+#insightsView > .panel:not(#report) {
+  display: none;
+}
+#desktopInsights #desktopLog .item {
+  padding: 5px 0;
+}
+#desktopInsights > .row {
+  position: sticky;
+  top: 0;
+  background: #132131;
+  padding-bottom: 6px;
+}
+#desktopInsights button {
+  min-height: 35px;
+  padding: 4px 12px;
+}
+@media (max-height: 740px) {
   #projectView > .panel {
     padding: 8px;
   }
@@ -418,14 +378,12 @@
     padding: 4px 10px;
   }
 }
-@media (min-width: 601px) {
-  #mobileProcessRows.mobile-only,
-  #report .mobile-chart.mobile-only {
-    display: grid !important;
-  }
-  #officeView #teamActions.mobile-only {
-    display: flex !important;
-  }
+#processRows,
+#report .report-chart {
+  display: grid !important;
+}
+#officeView #teamActions {
+  display: flex !important;
 }
 /* v0.9.2 office presentation */
 #officeView .office {
@@ -497,9 +455,6 @@
 .desk-tag {
   pointer-events: none;
 }
-.officewrap.mobile-agents #officeStatus {
-  display: none;
-}
 .ai-glow {
   animation: officePulse 2s ease-in-out infinite;
 }
@@ -523,21 +478,6 @@ body:has(#play:not(:disabled)) .working-person {
   .working-person,
   .ai-glow {
     animation: none !important;
-  }
-}
-@media (max-width: 600px) {
-  #officeStatus {
-    padding: 4px 0;
-  }
-  .office-status-chips span {
-    font-size: 10px;
-    padding: 2px 4px;
-  }
-  .office-infra span {
-    font-size: 9px;
-  }
-  #officeView .office svg {
-    max-height: min(36dvh, 285px);
   }
 }
 #officeView .office svg {
@@ -661,7 +601,7 @@ body:has(#play:not(:disabled)) .working-person {
   width: 100%;
   height: auto;
   display: block;
-  max-height: min(39dvh, 330px);
+  max-height: min(calc(39 * var(--vh)), 330px);
 }
 #serverScene .server-slot,
 #serverScene .rack-tag {
@@ -679,14 +619,9 @@ body:has(#play:not(:disabled)) .working-person {
   cursor: default;
   opacity: 0.6;
 }
-@media (max-width: 600px) {
-  #serverRoom svg {
-    max-height: min(36dvh, 285px);
-  }
-}
 #officeView #serverRoom {
   flex: none;
-  height: clamp(150px, 38dvh, 330px);
+  height: clamp(150px, calc(38 * var(--vh)), 330px);
   min-height: 0;
   padding: 0;
   overflow: hidden;
@@ -696,11 +631,6 @@ body:has(#play:not(:disabled)) .working-person {
   width: 100%;
   max-height: 100%;
   aspect-ratio: auto;
-}
-@media (max-width: 600px) {
-  #officeView #serverRoom {
-    height: clamp(140px, 32dvh, 270px);
-  }
 }
 /* v0.9.6: state-driven scene feedback; animation is opt-in only while ticking. */
 .desk-light {
@@ -943,70 +873,15 @@ body:has(#play:not(:disabled)) .working-person {
   width: 32px;
   height: 40px;
 }
-@media (min-width: 601px) {
-  #officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #humanZone {
-    flex: 1.15;
-  }
-  #officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #agentPanel {
-    flex: 1;
-  }
-  #officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #deskGrid,
-  #officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #agentGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+#officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #humanZone {
+  flex: 1.15;
 }
-@media (max-width: 600px) {
-  #officeView:not(.hidden) {
-    display: flex;
-    flex-direction: column;
-  }
-  #officeView .layout {
-    flex: 1;
-    min-height: 0;
-  }
-  #officeView .officewrap {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-  }
-  #hybridWorkspace {
-    flex-direction: column;
-  }
-  #hybridWorkspace #office,
-  #hybridWorkspace #serverRoom {
-    min-height: 65px;
-    overflow: hidden;
-  }
-  #hybridWorkspace #agentPanel > .agent-view-controls,
-  #hybridWorkspace #agentPanel > #addAgent {
-    display: none;
-  }
-  #officeView .officewrap[data-hybrid='agent'] #agentPanel > .agent-view-controls,
-  #officeView .officewrap[data-hybrid='agent'] #agentPanel > #addAgent {
-    display: flex;
-  }
-  #officeView .officewrap[data-hybrid='overview'].hybrid-unlocked #quickLayout {
-    display: none;
-  }
-  #teamActions button {
-    font-size: 11px;
-    min-width: 0;
-    padding: 3px;
-  }
-  #officeStatus {
-    max-height: 100px;
-    overflow: auto;
-  }
-  #hybridWorkspace #deskGrid {
-    flex: 1;
-  }
-  #hybridWorkspace #agentGrid {
-    flex: 1;
-  }
-  #humanZone .zone-heading {
-    font-size: 10px;
-  }
+#officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #agentPanel {
+  flex: 1;
+}
+#officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #deskGrid,
+#officeView .officewrap.hybrid-unlocked[data-hybrid='overview'] #agentGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 /* Keep focus targets reachable even when the short viewport requires local scrolling. */
 #hybridWorkspace:has(#deskGrid:not(.hidden)),
@@ -1028,11 +903,6 @@ body:has(#play:not(:disabled)) .working-person {
 #hybridWorkspace {
   flex-shrink: 0;
 }
-@media (max-height: 450px) {
-  #hybridWorkspace {
-    min-height: 180px;
-  }
-}
 #quickLayout[hidden] {
   display: none !important;
 }
@@ -1053,16 +923,6 @@ body:has(#play:not(:disabled)) .working-person {
 .performance-inline {
   max-height: 210px;
   overflow: auto;
-}
-@media (max-width: 600px) {
-  .performance-actions button {
-    font-size: 11px;
-    min-height: 36px;
-    padding: 5px;
-  }
-  .performance-inline {
-    display: none !important;
-  }
 }
 /* v0.10.1 feedback cockpit */
 .ins-title {
@@ -1113,7 +973,7 @@ body:has(#play:not(:disabled)) .working-person {
 .ins-trend svg {
   display: block;
   width: 100%;
-  height: clamp(85px, 19vh, 175px);
+  height: clamp(85px, calc(19 * var(--vh)), 175px);
 }
 .ins-legend {
   display: flex;
@@ -1177,9 +1037,6 @@ body:has(#play:not(:disabled)) .working-person {
   padding: 5px;
   font-size: 12px;
 }
-.ins-mobile-health {
-  display: none;
-}
 #report .performance-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1189,75 +1046,6 @@ body:has(#play:not(:disabled)) .working-person {
   padding: 5px;
   font-size: 12px;
   min-height: 37px;
-}
-#insightActions button:first-child {
-  display: none;
-}
-@media (max-width: 600px) {
-  .ins-mobile-health {
-    display: block;
-  }
-  .ins-mobile-health .row {
-    margin: 0;
-  }
-  .ins-feedback {
-    padding: 5px 7px;
-    font-size: 12px;
-  }
-  .ins-feedback small {
-    font-size: 11px;
-  }
-  .ins-trend svg {
-    height: 85px;
-  }
-  .ins-trend .row {
-    margin: 0;
-    font-size: 12px;
-  }
-  .ins-trend .row small {
-    font-size: 10px;
-  }
-  .ins-trend {
-    padding: 4px;
-  }
-  .ins-metrics .ins-sub {
-    font-size: 9px;
-  }
-  .ins-mobile-health .ins-issue {
-    font-size: 12px;
-    min-height: 36px;
-    padding: 4px 6px;
-  }
-  .ins-mobile-health .ins-issue small {
-    display: none;
-  }
-  #report .performance-actions button {
-    min-height: 40px;
-    font-size: 11px;
-  }
-  #insightActions {
-    display: none !important;
-  }
-}
-@media (max-width: 600px) and (max-height: 650px) {
-  .ins-trend {
-    display: none;
-  }
-  .ins-metrics .ins-sub {
-    display: none;
-  }
-  .ins-mobile-health {
-    display: none;
-  }
-  .ins-feedback small {
-    font-size: 10px;
-  }
-  #report .performance-actions button {
-    min-height: 36px;
-  }
-  #report .ins-metrics .metric {
-    padding: 3px;
-  }
 }
 
 .competency {
@@ -1281,19 +1069,17 @@ body:has(#play:not(:disabled)) .working-person {
 }
 
 /* v0.10.4: one scroll owner for the Team details column. */
-@media (min-width: 601px) {
-  #officeView .layout > div:nth-child(2) {
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior-y: contain;
-    min-height: 0;
-    scrollbar-gutter: stable;
-  }
-  #desktopWorker {
-    overflow: visible;
-    max-height: none;
-    overscroll-behavior: auto;
-  }
+#officeView .layout > div:nth-child(2) {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  min-height: 0;
+  scrollbar-gutter: stable;
+}
+#desktopWorker {
+  overflow: visible;
+  max-height: none;
+  overscroll-behavior: auto;
 }
 .staff-menu {
   position: relative;
@@ -1322,7 +1108,7 @@ body:has(#play:not(:disabled)) .working-person {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  max-height: 88dvh;
+  max-height: calc(88 * var(--vh));
   gap: 8px;
 }
 .employee-editor #content {
@@ -1566,125 +1352,34 @@ body:has(#play:not(:disabled)) .working-person {
 #officeView .officewrap[data-hybrid='overview'].hybrid-unlocked #quickLayout {
   display: inline-block;
 }
-@media (min-width: 1100px) {
-  #game:not(.hidden) {
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 40%) 130px;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 6px;
-  }
-  #game > header {
-    grid-area: 1/1/2/2;
-    gap: 7px;
-  }
-  #game > #metrics {
-    grid-area: 1/2/2/3;
-    align-self: center;
-  }
-  #game > #play {
-    grid-area: 1/3/2/4;
-  }
-  #game > section:not(.hidden) {
-    grid-area: 2/1/3/4;
-  }
-  #game #message:not(:empty) {
-    display: none;
-  }
-  #game header .badge {
-    font-size: 10px;
-  }
-  #game header #clock {
-    font-size: 11px;
-    white-space: nowrap;
-  }
+#game:not(.hidden) {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 40%) 130px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
 }
-@media (max-width: 600px) {
-  #game:not(.hidden) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 78px;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    gap: 4px;
-  }
-  #game > header {
-    grid-area: 1/1/2/3;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    position: relative;
-  }
-  #game header > .row:first-child {
-    flex: 1;
-    min-width: 0;
-  }
-  #game header h1 {
-    font-size: 14px;
-    overflow-wrap: anywhere;
-  }
-  #game header .badge {
-    font-size: 8px;
-    padding: 3px;
-  }
-  #game #clock {
-    font-size: 10px;
-  }
-  #game #settings {
-    min-height: 28px;
-    min-width: 28px;
-  }
-  #game #message:not(:empty) {
-    display: none;
-  }
-  #game #phases {
-    display: none;
-  }
-  #game > #metrics {
-    grid-area: 2/1/3/2;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 3px;
-  }
-  #game > #metrics .metric {
-    padding: 3px 4px;
-  }
-  #game > #metrics .metric small {
-    font-size: 8px;
-    line-height: 1.05;
-  }
-  #game > #metrics .metric b {
-    font-size: 13px;
-  }
-  #game > #play {
-    grid-area: 2/2/3/3;
-    min-height: 36px;
-    font-size: 11px;
-    padding: 3px;
-    align-self: stretch;
-  }
-  #game > section:not(.hidden) {
-    grid-area: 3/1/4/3;
-    min-height: 0;
-  }
-  #game #tools:not(.hidden) {
-    top: 100%;
-    left: 0;
-    right: 0;
-  }
-  #officeView #teamActions button {
-    min-height: 32px;
-  }
-  #officeView .officewrap > .row {
-    top: 8px;
-    right: 8px;
-  }
-  #quickLayout {
-    min-height: 40px !important;
-    width: 40px;
-  }
-  #officeView #officeStatus {
-    max-height: 75px;
-  }
-  #game header > .row:nth-child(2) {
-    flex: none;
-  }
+#game > header {
+  grid-area: 1/1/2/2;
+  gap: 7px;
+}
+#game > #metrics {
+  grid-area: 1/2/2/3;
+  align-self: center;
+}
+#game > #play {
+  grid-area: 1/3/2/4;
+}
+#game > section:not(.hidden) {
+  grid-area: 2/1/3/4;
+}
+#game #message:not(:empty) {
+  display: none;
+}
+#game header .badge {
+  font-size: 10px;
+}
+#game header #clock {
+  font-size: 11px;
+  white-space: nowrap;
 }
 /* Keep notices visible without reserving an entire HUD row. */
 #game #message:not(:empty) {
@@ -1693,7 +1388,7 @@ body:has(#play:not(:disabled)) .working-person {
   bottom: 72px;
   right: 20px;
   z-index: 25;
-  max-width: min(340px, calc(100vw - 24px));
+  max-width: min(340px, calc(100 * var(--vw) - 24px));
   max-height: none;
   overflow: visible;
   background: #24394d;
@@ -1703,14 +1398,6 @@ body:has(#play:not(:disabled)) .working-person {
   box-shadow: 0 3px 12px #0005;
   font-size: 12px;
   pointer-events: none;
-}
-@media (max-width: 600px) {
-  #game #message:not(:empty) {
-    bottom: calc(64px + env(safe-area-inset-bottom));
-    right: 8px;
-    max-width: calc(100vw - 16px);
-    font-size: 11px;
-  }
 }
 /* v0.10.6 compact controls */
 #timeline {
@@ -1797,83 +1484,42 @@ body:has(#play:not(:disabled)) .working-person {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@media (min-width: 850px) {
-  #game:not(.hidden) {
-    grid-template-columns: minmax(0, 1fr) minmax(275px, 34%) 40px;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 6px;
-  }
-  #game > header {
-    grid-area: 1/1/2/2;
-    gap: 6px;
-  }
-  #game > #metrics {
-    grid-area: 1/2/2/3;
-    align-self: center;
-  }
-  #game > #play {
-    grid-area: 1/3/2/4;
-  }
-  #game > section:not(.hidden) {
-    grid-area: 2/1/3/4;
-  }
-  #game header > .row:first-child {
-    flex: 1;
-    min-width: 0;
-  }
-  #game header > .row:nth-child(2) {
-    flex: none;
-    gap: 6px;
-  }
-  #game header .badge {
-    font-size: 9px;
-  }
-  #game header h1 {
-    font-size: 16px;
-    overflow-wrap: anywhere;
-  }
-  #game #clock {
-    font-size: 11px;
-  }
+#game:not(.hidden) {
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 34%) 40px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
 }
-@media (min-width: 601px) and (max-width: 849px) {
-  #game:not(.hidden) {
-    grid-template-columns: minmax(0, 1fr) 40px;
-  }
-  #game > #play {
-    grid-area: 1/2/2/3;
-  }
-  #game > #metrics {
-    grid-area: 2/1/3/3;
-  }
+#game > header {
+  grid-area: 1/1/2/2;
+  gap: 6px;
 }
-@media (max-width: 600px) {
-  #game:not(.hidden) {
-    grid-template-columns: minmax(0, 1fr) 40px;
-  }
-  #game > #play {
-    grid-area: 2/2/3/3;
-  }
-  #game #metrics .metric {
-    padding: 2px 4px;
-  }
-  #game #metrics .metric b {
-    font-size: 12px;
-  }
-  #game #metrics .metric small {
-    font-size: 9px;
-  }
-  #officeView #teamActions button {
-    width: 40px;
-    min-height: 40px;
-  }
-  #officeView #teamActions {
-    top: 8px;
-    left: 8px;
-  }
-  #game header #clock {
-    font-size: 10px;
-  }
+#game > #metrics {
+  grid-area: 1/2/2/3;
+  align-self: center;
+}
+#game > #play {
+  grid-area: 1/3/2/4;
+}
+#game > section:not(.hidden) {
+  grid-area: 2/1/3/4;
+}
+#game header > .row:first-child {
+  flex: 1;
+  min-width: 0;
+}
+#game header > .row:nth-child(2) {
+  flex: none;
+  gap: 6px;
+}
+#game header .badge {
+  font-size: 9px;
+}
+#game header h1 {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+#game #clock {
+  font-size: 11px;
 }
 
 /* Integrated rack interaction */
@@ -1955,4 +1601,42 @@ body:has(#play:not(:disabled)) .working-person {
 }
 .agent-request[data-state='none'] .request-state {
   color: #ff8288;
+}
+/* v0.10.16 laptop dialogs: wider; the content scrolls while Close stays in view, a shadow shows
+   there is more above or below, and a closing main action (Activate, Confirm, ...) stays visible. */
+dialog {
+  width: min(760px, calc(100% - 48px));
+  max-width: none;
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 8px;
+}
+dialog #content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Scroll shadows: the covers scroll with the content, the shadows stay at the edges. */
+  background:
+    linear-gradient(#152435 30%, #15243500) top / 100% 28px no-repeat local,
+    linear-gradient(#15243500, #152435 70%) bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, #000b, #0000) top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, #000b, #0000) bottom / 100% 12px no-repeat scroll;
+}
+dialog #content > button.primary.full:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 -10px 16px #152435;
+}
+dialog #error:empty {
+  display: none;
+}
+/* Working-style choices side by side: execution, reviewer and review method. */
+.editor-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  column-gap: 18px;
 }

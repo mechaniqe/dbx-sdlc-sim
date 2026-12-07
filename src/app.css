@@ -1,7 +1,12 @@
-/* Base layout and components. Load order (main.js): app.css, fixed_mobile.css, desktop.css,
+/* Base layout and components. Load order (main.ts): app.css, desktop.css,
    unit_name.css. */
 :root {
   color-scheme: dark;
+  /* Large screens (the workshop's 1920x1080 laptops) scale the whole UI up for a group around one
+     screen. Viewport units go through --vh/--vw, which undo the zoom so 100vh still fits. */
+  --zoom: 1;
+  --vh: calc(1dvh / var(--zoom));
+  --vw: calc(1vw / var(--zoom));
   --bg: #0c1520;
   --panel: #172637;
   --line: #34485c;
@@ -9,6 +14,14 @@
   --blue: #81baff;
   --green: #76d7b5;
   --amber: #f4c17c;
+}
+@media (min-width: 1800px) and (min-height: 900px) {
+  :root {
+    --zoom: 1.25;
+  }
+}
+html {
+  zoom: var(--zoom);
 }
 * {
   box-sizing: border-box;
@@ -113,7 +126,7 @@ p {
 }
 .metric b {
   display: block;
-  font-size: clamp(18px, 4vw, 25px);
+  font-size: clamp(18px, calc(4 * var(--vw)), 25px);
   margin-top: 5px;
 }
 .bar {
@@ -205,7 +218,7 @@ dialog {
   border: 1px solid #526a83;
   border-radius: 16px;
   width: min(550px, calc(100% - 18px));
-  max-height: 88vh;
+  max-height: calc(88 * var(--vh));
   padding: 20px;
   overflow: auto;
 }
@@ -284,7 +297,7 @@ svg text {
 }
 .intro {
   max-width: 560px;
-  margin: 8vh auto;
+  margin: calc(8 * var(--vh)) auto;
 }
 .intro input {
   width: 100%;
@@ -292,26 +305,6 @@ svg text {
 .badge {
   font-size: 12px;
   color: var(--blue);
-}
-@media (max-width: 700px) {
-  main {
-    padding: 12px 12px 85px;
-  }
-  .layout {
-    grid-template-columns: 1fr;
-  }
-  .metric {
-    padding: 9px;
-  }
-  .office svg {
-    max-height: 420px;
-  }
-  .toolbar {
-    gap: 4px;
-  }
-  .toolbar button {
-    padding: 8px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -397,7 +390,7 @@ header .badge {
   font-size: 10px;
 }
 .metric b {
-  font-size: clamp(17px, 4.5vw, 24px);
+  font-size: clamp(17px, calc(4.5 * var(--vw)), 24px);
   letter-spacing: -0.5px;
 }
 .panel {
@@ -569,7 +562,7 @@ button.rolecard {
   display: block;
 }
 .intro {
-  margin: 8vh auto;
+  margin: calc(8 * var(--vh)) auto;
   max-width: 440px;
 }
 .intro h1 {
@@ -609,25 +602,11 @@ button.rolecard {
 #agentGrid {
   grid-template-columns: repeat(2, 1fr);
 }
-@media (max-width: 420px) {
-  main {
-    padding: 16px 12px 90px;
-  }
-  dialog {
-    padding: 17px;
-  }
-  #insight {
-    margin-top: 6px;
-  }
-  .officewrap > .row {
-    margin-top: 10px;
-  }
-}
 dialog:has(#confirmHire) {
   overflow: hidden;
 }
 dialog:has(#confirmHire) #content {
-  max-height: calc(88vh - 145px);
+  max-height: calc(88 * var(--vh) - 145px);
   overflow: auto;
   padding-right: 4px;
 }
@@ -730,7 +709,7 @@ nav {
 .celltext {
   position: relative;
   white-space: nowrap;
-  font-size: clamp(9px, 2.5vw, 13px);
+  font-size: clamp(9px, calc(2.5 * var(--vw)), 13px);
 }
 .cell.working {
   background: #243e5b;
@@ -872,353 +851,4 @@ header .row > div {
 }
 #name {
   overflow-wrap: anywhere;
-}
-.mobile-hint {
-  display: none;
-}
-@media (max-width: 600px) {
-  main {
-    width: 100%;
-    padding: max(12px, env(safe-area-inset-top)) 10px calc(90px + env(safe-area-inset-bottom));
-  }
-  .intro {
-    margin: 4vh auto;
-  }
-  .intro h1 {
-    font-size: clamp(26px, 8vw, 34px);
-  }
-  .intro .panel {
-    padding: 14px;
-  }
-  .intro .metrics {
-    margin: 12px 0;
-  }
-  header h1 {
-    font-size: 22px;
-  }
-  header .eyebrow {
-    font-size: 9px;
-    letter-spacing: 0.7px;
-  }
-  header .badge {
-    font-size: 10px;
-  }
-  #settings {
-    min-width: 44px;
-    min-height: 44px;
-    font-size: 20px;
-  }
-  #clock {
-    font-size: 11px;
-    flex: 1;
-    min-width: 0;
-  }
-  #play {
-    position: sticky;
-    top: max(4px, env(safe-area-inset-top));
-    z-index: 10;
-    margin: 5px 0;
-    box-shadow: 0 3px 12px #0005;
-    min-height: 44px;
-  }
-  .metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 10px 0;
-  }
-  .metric {
-    padding: 9px 6px;
-  }
-  .metric small {
-    font-size: 10px;
-    line-height: 1.2;
-    display: block;
-    overflow-wrap: anywhere;
-  }
-  .metric b {
-    font-size: clamp(15px, 4.6vw, 22px);
-    letter-spacing: -0.5px;
-    overflow-wrap: anywhere;
-  }
-  .intro .metric b {
-    font-size: clamp(14px, 4.3vw, 20px);
-  }
-  .panel {
-    padding: 10px;
-    min-width: 0;
-  }
-  .panel p {
-    font-size: 14px;
-  }
-  .office {
-    border-radius: 12px;
-  }
-  .office svg {
-    aspect-ratio: 435/290;
-    max-height: none;
-  }
-  .officewrap > .row {
-    margin: 8px 0;
-  }
-  .officewrap h2 {
-    margin: 0;
-  }
-  .mobile-hint {
-    display: block;
-    margin: 4px 0;
-    color: var(--muted);
-    font-size: 11px;
-  }
-  .office-toggle {
-    min-height: 44px;
-    font-size: 12px;
-    padding: 7px 9px;
-    background: #1c3045;
-  }
-  .activitycards,
-  .grid,
-  #agentGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-  .activitycard,
-  .slot {
-    min-width: 0;
-    min-height: 60px;
-    overflow-wrap: anywhere;
-  }
-  .activitycard small {
-    font-size: 11px;
-  }
-  .slot {
-    font-size: 13px;
-  }
-  nav {
-    padding: 5px 5px max(7px, env(safe-area-inset-bottom));
-    gap: 3px;
-    border-radius: 12px 12px 0 0;
-  }
-  nav button {
-    padding: 6px 2px;
-    min-height: 52px;
-    font-size: 11px;
-    gap: 3px;
-  }
-  nav svg {
-    width: 22px;
-    height: 22px;
-  }
-  .toolbar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 8px;
-  }
-  .toolbar button,
-  .toolbar select {
-    min-height: 44px;
-    min-width: 0;
-    width: 100%;
-    font-size: 12px;
-  }
-  .toolbar select {
-    grid-column: 1/-1;
-  }
-  dialog[open] {
-    position: fixed;
-    inset: auto 0 0;
-    margin: 0 auto;
-    width: 100%;
-    max-width: 600px;
-    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
-    border-radius: 20px 20px 0 0;
-    padding: 16px 14px max(12px, env(safe-area-inset-bottom));
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    gap: 6px;
-  }
-  dialog[open] #content {
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    max-height: none !important;
-    padding: 0 2px 8px;
-    flex: 1 1 auto;
-  }
-  dialog[open] #close,
-  dialog[open] #confirmHire {
-    flex: 0 0 auto;
-    margin: 0;
-    min-height: 44px;
-  }
-  dialog[open] #error {
-    flex: 0 0 auto;
-    min-height: 0;
-    font-size: 12px;
-  }
-  dialog[open] #error:empty {
-    display: none;
-  }
-  dialog h2 {
-    font-size: 21px;
-  }
-  dialog p {
-    font-size: 14px;
-  }
-  dialog .rolecard {
-    padding: 10px;
-    min-height: 72px;
-    grid-template-columns: 38px minmax(0, 1fr) 15px;
-    gap: 9px;
-  }
-  dialog .roleicon {
-    width: 38px;
-    height: 38px;
-  }
-  dialog input:not([type='checkbox']):not([type='range']),
-  dialog select,
-  .intro input {
-    font-size: 16px;
-  }
-  dialog select {
-    width: 100%;
-    min-height: 44px;
-  }
-  dialog .duty label {
-    min-height: 44px;
-    gap: 9px;
-  }
-  dialog .duty input[type='checkbox'] {
-    width: 22px;
-    height: 22px;
-    flex: none;
-  }
-  dialog .duty input[type='range'] {
-    min-height: 40px;
-    touch-action: pan-y;
-  }
-  dialog details summary {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-  }
-  dialog .panel label {
-    min-height: 44px;
-  }
-  dialog #releaseApprover {
-    width: 20px;
-    height: 20px;
-    vertical-align: middle;
-  }
-  dialog button {
-    min-height: 44px;
-  }
-  /* Preserve a readable full pipeline on typical phones, no sideways page scroll. */
-  .pipehead,
-  .piperow {
-    grid-template-columns: minmax(74px, 1.6fr) repeat(5, minmax(0, 1fr));
-    gap: 3px;
-    font-size: 10px;
-  }
-  .piperow {
-    padding: 6px 3px;
-    min-height: 52px;
-  }
-  .piperow > span:first-child {
-    overflow-wrap: anywhere;
-    line-height: 1.15;
-  }
-  .risk {
-    font-size: 9px;
-    line-height: 1.2;
-    margin-top: 3px;
-  }
-  .cell {
-    min-height: 34px;
-    display: grid;
-    place-items: center;
-    padding: 4px 0;
-  }
-  .celltext {
-    font-size: 10px;
-    line-height: 1.1;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .pipehead span {
-    overflow-wrap: anywhere;
-  }
-  .process-card .row > div {
-    min-width: 0;
-    flex: 1;
-  }
-  .process-card h3 {
-    overflow-wrap: anywhere;
-  }
-  .process-card button {
-    min-height: 44px;
-    width: 100%;
-  }
-  .process-costs {
-    gap: 6px;
-  }
-  .process-costs div {
-    padding: 8px;
-    min-width: 0;
-  }
-  .process-costs b {
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-  #report .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #report .metric {
-    border: 0;
-    border-bottom: 1px solid var(--line);
-  }
-}
-@media (max-width: 360px) {
-  .pipehead {
-    display: none;
-  }
-  .piperow {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px;
-    padding: 8px;
-  }
-  .piperow > span:first-child {
-    grid-column: 1/-1;
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-  }
-  .piperow .cell {
-    display: flex;
-    flex-direction: column;
-    min-height: 38px;
-    justify-content: center;
-    gap: 3px;
-  }
-  .piperow .cell:before {
-    font-size: 9px;
-    color: #e3e9f2;
-    content: attr(data-stage);
-  }
-  .piperow .cell:nth-child(2):before {
-    content: 'BA';
-  }
-  .piperow .cell:nth-child(3):before {
-    content: 'Arch';
-  }
-  .piperow .cell:nth-child(4):before {
-    content: 'Dev';
-  }
-  .piperow .cell:nth-child(5):before {
-    content: 'QA';
-  }
-  .piperow .cell:nth-child(6):before {
-    content: 'Release';
-  }
 }

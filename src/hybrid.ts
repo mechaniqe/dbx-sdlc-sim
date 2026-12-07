@@ -13,7 +13,7 @@ import {
   selectedWorker,
   setSelectedWorker,
   slots,
-  syncMobileTeam,
+  syncTeamView,
   worker,
 } from './app.ts';
 import { officeState, officeStates, refreshOffice, selectRack } from './office.ts';
@@ -50,7 +50,6 @@ function buildWorkspace() {
   relation.hidden = true;
   workspace.after(relation);
   const actions = $('teamActions');
-  while (actions.children.length > 1) actions.firstChild!.remove();
   const activity = actions.firstElementChild as HTMLElement;
   activity.title = 'Activity';
   activity.setAttribute('aria-label', 'Activity');
@@ -65,7 +64,7 @@ function syncHybridTeam() {
     hybridLab = lab;
     setSelectedWorker(null);
   }
-  wrap.classList.remove('mobile-agents', 'hybrid-unlocked');
+  wrap.classList.remove('hybrid-unlocked');
   wrap.dataset.hybrid = 'overview';
   $('agentPanel').classList.add('hidden');
   $('quickLayout').hidden = false;
@@ -100,7 +99,7 @@ function nodeFor(w: Worker) {
 }
 export function refreshHybrid() {
   if (!lab) return;
-  syncMobileTeam();
+  syncTeamView();
   if (phase() >= 3) {
     let grid = $('deskGrid');
     grid.querySelectorAll('.integrated-agent').forEach(b => b.remove());
@@ -175,7 +174,7 @@ export function refreshHybrid() {
 }
 export function setupHybrid() {
   buildWorkspace();
-  syncMobileTeam.extend(syncHybridTeam);
+  syncTeamView.extend(syncHybridTeam);
   render.extend(prev => {
     prev();
     refreshHybrid();

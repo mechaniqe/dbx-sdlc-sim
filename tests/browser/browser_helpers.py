@@ -16,6 +16,8 @@ BROWSER = os.environ.get('SDLC_BROWSER', 'chromium')
 # Screenshots from other browsers go to their own subfolder.
 OUT = ROOT / 'test-output' / ('' if BROWSER == 'chromium' else BROWSER)
 OUT.mkdir(parents=True, exist_ok=True)
+# Laptop viewports: the workshop's 1920x1080 laptops, and 1366x768 as the smallest supported size.
+VIEWPORTS = [(1920, 1080), (1366, 768)]
 
 
 def game_html():
@@ -35,24 +37,8 @@ def browser_options():
     return options
 
 
-class _Browser:
-    """Browser wrapper: Firefox has no mobile emulation, so is_mobile is dropped there (touch and
-    viewport still apply)."""
-
-    def __init__(self, browser):
-        self._b = browser
-
-    def new_page(self, **options):
-        if BROWSER == 'firefox':
-            options.pop('is_mobile', None)
-        return self._b.new_page(**options)
-
-    def __getattr__(self, name):
-        return getattr(self._b, name)
-
-
 def launch(p):
     """Launch the browser selected by SDLC_BROWSER."""
     if BROWSER == 'chromium':
-        return _Browser(p.chromium.launch(**browser_options()))
-    return _Browser(getattr(p, BROWSER).launch())
+        return p.chromium.launch(**browser_options())
+    return getattr(p, BROWSER).launch()

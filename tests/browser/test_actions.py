@@ -1,7 +1,7 @@
 """Event delegation (data-action): every kind of generated control works by click, the SVG desks
 and agent racks also by Enter and Space, and no element carries an inline on* handler."""
 
-from browser_helpers import game_html, launch
+from browser_helpers import VIEWPORTS, game_html, launch
 from playwright.sync_api import sync_playwright
 
 NO_INLINE = """[...document.querySelectorAll('*')]
@@ -27,11 +27,8 @@ def insights_dialog(page, name):
 
 with sync_playwright() as p:
     b = launch(p)
-    for w, h in [(1366, 768), (390, 844)]:
-        wide = w > 600
-        page = b.new_page(
-            viewport={'width': w, 'height': h}, is_mobile=not wide, has_touch=not wide
-        )
+    for w, h in VIEWPORTS:
+        page = b.new_page(viewport={'width': w, 'height': h})
         page.set_default_timeout(4000)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -52,31 +49,29 @@ with sync_playwright() as p:
         page.click('#confirmHire')
         assert page.evaluate('__sdlc.humans().length') == team + 1
 
-        # Space on a staffed desk opens its inspector (side panel on desktop, dialog on phones).
+        # Space on a staffed desk opens its inspector in the side panel.
         page.locator('#scene .office-desk').first.focus()
         page.keyboard.press(' ')
         first = page.evaluate('__sdlc.slots[0]')
         assert page.evaluate('__sdlc.selectedWorker') == first
-        scope = page.locator('#desktopWorker' if wide else 'dialog[open]')
+        scope = page.locator('#desktopWorker')
         assert scope.get_by_role('button', name='Configure employee').is_visible()
         # Removal, then Cancel returns to the inspector.
         scope.locator('.staff-menu summary').click()
         scope.get_by_role('button', name='Return to talent pool').click()
         page.get_by_role('button', name='Cancel', exact=True).click()
-        scope = page.locator('#desktopWorker' if wide else 'dialog[open]')
+        scope = page.locator('#desktopWorker')
         assert scope.get_by_role('button', name='Configure employee').is_visible()
         if page.locator('dialog[open]').count():
             page.click('#close')
 
-        # Process: plan, then cancel (on phones the copied card's cancel also closes the dialog).
+        # Process: plan, then cancel.
         page.click('[data-tab=process]')
-        page.locator('#mobileProcessRows .process-row').first.click()  # Requirements templates
-        scope = page.locator('#desktopProcess' if wide else 'dialog[open]')
+        page.locator('#processRows .process-row').first.click()  # Requirements templates
+        scope = page.locator('#desktopProcess')
         scope.get_by_role('button', name='Plan improvement').click()
         page.click('#confirmProcess')
         assert page.evaluate('__sdlc.lab.process.requirements.state') == 'Queued'
-        if not wide:
-            page.locator('#mobileProcessRows .process-row').first.click()
         scope.get_by_role('button', name='Cancel setup').click()
         assert page.evaluate('!__sdlc.lab.process.requirements')
         assert page.locator('dialog[open]').count() == 0

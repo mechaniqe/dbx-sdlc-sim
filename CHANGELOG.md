@@ -6,6 +6,31 @@ modified. Entries for v0.9.4–v0.10.8
 were consolidated from the per-version READMEs of the original handoff; earlier history (v0.9.1–v0.9.3)
 survives only in the pre-consolidation specs at git tag `docs-v2.0-r0108`.
 
+## v0.10.16: Laptop-only layout
+
+The workshop moved to six or seven teams, each sharing one organizer-provided laptop, so the phone
+and tablet layout is gone and the UI targets 1920×1080. Engine, config and scenarios unchanged
+(fingerprint `f265ab5d…`). Removing the mobile code left every 1366×768 screen pixel-identical
+before the layout changes below.
+
+- **Mobile removed:** `fixed_mobile.css`, every phone/tablet media query (≤1000 px wide, very short
+  screens), and the mobile UI layer (project/insight action bars, five-feature pagination, the
+  process dialog copy, the office "Workstations / AI agents" switch). Pieces the desktop already
+  reused are kept under neutral names: `#processRows`, `.report-chart`, `showDetails`,
+  `syncTeamView`.
+- **Large-screen zoom:** from 1800×900 CSS px the whole UI is zoomed 1.25×, so 1920×1080 shows the
+  1536×864 layout at a size a group can read. Viewport units go through `--vh`/`--vw` so full-height
+  layouts still fit. OS display scaling (125%+) gives a smaller viewport and no extra zoom.
+- **Dialogs (playtest item 8):** up to 760 px wide instead of 470 px. The content
+  scrolls while Close or the editor footer stays in view, shadows mark more content above or
+  below, and a closing main action (Activate, Confirm, …) stays pinned in view. The agent
+  activation dialog no longer scrolls at either viewport.
+- **Employee editor:** the working-style choices (execution, reviewer, review method) sit in three
+  columns, so an expanded activity fits without scrolling at 1366×768.
+- **Tests:** browser tests run at `browser_helpers.VIEWPORTS` (1920×1080, 1366×768) instead of
+  phone sizes; the playthrough checks both give identical results. Visual baselines: 24 screens ×
+  the two laptop viewports; phone baselines removed.
+
 ## v0.10.15: Playtest fixes (supervision priority, immediate removal)
 
 First fixes from the December 2026 playtest. Config and scenarios unchanged (1.2.0). The

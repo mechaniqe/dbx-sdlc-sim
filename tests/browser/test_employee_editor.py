@@ -1,11 +1,11 @@
-from browser_helpers import OUT, game_html, launch
+from browser_helpers import OUT, VIEWPORTS, game_html, launch
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 
 with sync_playwright() as p:
     b = launch(p)
-    for w, h in [(1366, 768), (390, 844), (320, 568), (667, 375)]:
-        page = b.new_page(viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600)
+    for w, h in VIEWPORTS:
+        page = b.new_page(viewport={'width': w, 'height': h})
         page.set_default_timeout(3000)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -16,7 +16,7 @@ with sync_playwright() as p:
         page.locator('.rolecard').nth(2).click()
         page.click('#confirmHire')
         page.locator('#deskGrid button').first.click()
-        scope = page.locator('#desktopWorker' if w > 600 else 'dialog')
+        scope = page.locator('#desktopWorker')
         scope.locator('.staff-menu summary').click()
         scope.get_by_role('button', name='Return to talent pool').click()
         assert page.locator('#confirmRelease').is_visible()
@@ -40,8 +40,6 @@ with sync_playwright() as p:
         page.locator('[data-duty=dev]').uncheck()
         page.click('#cancelEmployee')
         assert page.evaluate('__sdlc.worker(__sdlc.slots[0]).allocations.dev===1')
-        if w < 600:
-            page.click('#close')
         page.evaluate('__sdlc.advance(120)')
         page.click('#ack')
         page.evaluate('__sdlc.inspect(__sdlc.slots[0])')

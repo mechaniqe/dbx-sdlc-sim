@@ -2,8 +2,8 @@
 
 Drives the game through the UI only (no page globals), so the same script checks any build:
 intro, office (isometric and desk grid) during setup and in each phase, worker inspector, every
-tab, the phase announcements, the Insights dialogs and the final report, at a desktop and a
-mobile viewport.
+tab, the phase announcements, the Insights dialogs and the final report, at both laptop viewports
+(browser_helpers.VIEWPORTS).
 
     python test_visual.py           # compare against baselines/<browser>/
     python test_visual.py --update  # rewrite the baselines (review the images before committing)
@@ -19,7 +19,7 @@ import io
 import sys
 
 import numpy as np
-from browser_helpers import BROWSER, OUT, ROOT, game_html, launch
+from browser_helpers import BROWSER, OUT, ROOT, VIEWPORTS, game_html, launch
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -27,7 +27,6 @@ BASELINES = ROOT / 'tests' / 'browser' / 'baselines' / BROWSER
 RESULTS = ROOT / 'test-output' / 'visual' / BROWSER
 CHANNEL_TOLERANCE = 16
 MAX_DIFF_FRACTION = 0.0001
-VIEWPORTS = [(1366, 768), (390, 844)]
 INSIGHTS = ['Delivery health', 'Phase results', 'Quality & costs', 'Capacity', 'Trend details']
 UPDATE = '--update' in sys.argv
 
@@ -163,8 +162,6 @@ with sync_playwright() as p:
     for w, h in VIEWPORTS:
         page = b.new_page(
             viewport={'width': w, 'height': h},
-            is_mobile=w < 600,
-            has_touch=w < 600,
             device_scale_factor=1,
             locale='en-US',
             timezone_id='UTC',

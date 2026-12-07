@@ -1,6 +1,6 @@
 # Technical Design Document
 
-Describes the implementation of build v0.10.15, plus the integration boundary for the planned
+Describes the implementation of build v0.10.16, plus the integration boundary for the planned
 production architecture.
 
 ## Delivered architecture
@@ -17,7 +17,7 @@ including the art, is embedded, and the file opens offline.
 | `config/typed.ts` | The same JSON objects with those types (`BASE`, `SCENARIOS`), for the UI: the JSON import's own type cannot be indexed by a runtime role or process id |
 | `app.html` | Page markup; loads `main.ts` |
 | `main.ts` | Entry: imports the stylesheets, runs each UI module's setup in order (`app`, `office`, `hybrid`, `performance`), installs event delegation and the debug surface |
-| `app.ts` | UI state, local timer, tabs, dialogs, hiring/configuration editors, onboarding, final report and JSON export (includes telemetry and the initial team/process); base render plus the project, process, mobile and desktop layers |
+| `app.ts` | UI state, local timer, tabs, dialogs, hiring/configuration editors, onboarding, final report and JSON export (includes telemetry and the initial team/process); base render plus the project, process and desktop layers |
 | `hooks.ts` | `extensible()`: functions that later layers extend (`render`, `inspect`, `featureDetails`, …) |
 | `actions.ts` | Event delegation: generated markup carries `data-action` attributes; one document listener dispatches clicks, plus Enter/Space on SVG `role="button"` elements |
 | `debug.ts` | `window.__sdlc`, the debug surface the browser tests use (live state getters, read and action functions) |
@@ -27,7 +27,7 @@ including the art, is embedded, and the file opens offline.
 | `supervision_model.ts` | Pure supervision diagnostics: `supervisionCoverage` (who can and does supervise a stage) and `supervisionRequests` (open requests with a waiting state). Node-testable |
 | `supervision.ts` | Supervision presentation: request explanations, coverage panel, agent editor, activation coverage preview |
 | `performance.ts` | Insights presentation: diagnostics, phase results, quality & costs, capacity and competency dialogs |
-| `app.css`, `fixed_mobile.css`, `desktop.css`, `unit_name.css` | Base styling and responsive layout (desktop/tablet ≥601 px, portrait ≤600 px), in that cascade order |
+| `app.css`, `desktop.css`, `unit_name.css` | Base styling and the laptop layout, in that cascade order; `app.css` holds the large-screen zoom (`--zoom`, `--vh`, `--vw`) |
 | `assets/`, `assets.js` | 65 pre-rendered WebP sprites; generated ES module exporting the base64 manifest `OFFICE_ASSETS` (typed by the hand-written `assets.d.ts`) |
 
 ### Build

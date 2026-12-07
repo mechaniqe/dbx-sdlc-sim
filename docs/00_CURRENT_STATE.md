@@ -1,6 +1,6 @@
 # Current state
 
-Build **v0.10.15** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
+Build **v0.10.16** · config 1.2.0 · updated 2026-12-07. A one-page snapshot; details are in the
 linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
 
 ## Implemented
@@ -52,7 +52,7 @@ linked specs. What comes next is in [09_ROADMAP.md](09_ROADMAP.md).
   three strategies through all three phases and a visual regression of the key screens against
   baseline screenshots. See [06_QA.md](06_QA.md).
 - **Not yet done:**
-  - real Safari and physical devices (phones, projector);
+  - real Safari and the workshop laptops (and projector);
   - accessibility audit;
   - human playtests.
 - Balance is shared-seed simulation only; not validated by humans ([05_BALANCE.md](05_BALANCE.md)).

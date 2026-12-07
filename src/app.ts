@@ -1,4 +1,4 @@
-// Game shell: state, controls, dialogs, the base render and the mobile and desktop layers.
+// Game shell: state, controls, dialogs, the base render and the desktop layers.
 // Side effects (event bindings, extra DOM, render layers) run in setupApp(), called by main.js.
 import { BASE, SCENARIOS } from './config/typed.ts';
 import { registerActions } from './actions.ts';
@@ -823,7 +823,7 @@ export function configureWorker(
             ...(phase() >= 3 ? ['agent'] : []),
             'skip',
           ];
-          return `<div class="editor-policy ${open ? 'expanded' : ''}"><button class="editor-card-head" data-expand="${k}" aria-expanded="${open}"><span><b>${label(k)}</b><small>${executionNames[ex]} · ${ownerNames[o]}${o !== 'skip' ? ' · ' + (methodNames[r.method] || 'Human review') : ''}</small></span><span>${open ? '−' : '+'}</span></button>${open ? `<div class="editor-card-body"><h4>Execution</h4>${choices('exec-' + k, phase() >= 2 ? Object.keys(executionNames) : ['human'], executionNames, ex)}<h4>Who reviews the work?</h4>${choices('owner-' + k, owners, ownerNames, o)}${o !== 'skip' ? `<h4>How is it reviewed?</h4>${choices('method-' + k, o === 'agent' ? ['ai_only'] : phase() >= 2 ? Object.keys(methodNames) : ['human'], methodNames, r.method)}` : ''}<div class="editor-flow">${esc(executionNames[ex])} → ${esc(o === 'skip' ? 'Next stage' : ownerNames[o])}</div>${o === 'skip' ? '<p class="small">Only skipped where permitted by risk policy. Otherwise review is required.</p>' : ''}</div>` : ''}</div>`;
+          return `<div class="editor-policy ${open ? 'expanded' : ''}"><button class="editor-card-head" data-expand="${k}" aria-expanded="${open}"><span><b>${label(k)}</b><small>${executionNames[ex]} · ${ownerNames[o]}${o !== 'skip' ? ' · ' + (methodNames[r.method] || 'Human review') : ''}</small></span><span>${open ? '−' : '+'}</span></button>${open ? `<div class="editor-card-body"><div class="editor-groups"><div class="editor-group"><h4>Execution</h4>${choices('exec-' + k, phase() >= 2 ? Object.keys(executionNames) : ['human'], executionNames, ex)}</div><div class="editor-group"><h4>Who reviews the work?</h4>${choices('owner-' + k, owners, ownerNames, o)}</div>${o !== 'skip' ? `<div class="editor-group"><h4>How is it reviewed?</h4>${choices('method-' + k, o === 'agent' ? ['ai_only'] : phase() >= 2 ? Object.keys(methodNames) : ['human'], methodNames, r.method)}</div>` : ''}</div><div class="editor-flow">${esc(executionNames[ex])} → ${esc(o === 'skip' ? 'Next stage' : ownerNames[o])}</div>${o === 'skip' ? '<p class="small">Only skipped where permitted by risk policy. Otherwise review is required.</p>' : ''}</div>` : ''}</div>`;
         })
         .join('') || '<p>No execution responsibilities selected.</p>'
     }<details class="editor-help"><summary>How internal review works</summary><p>Activity execution → internal artifact review → next project stage. QA is a separate stage; mandatory release authorization is a separate governance control.</p><p>Policy changes apply to newly started work.</p></details>`;
@@ -1317,173 +1317,66 @@ function bindQuickLayout() {
     $('quickLayout').textContent = gridMode ? 'Isometric office' : 'Desk grid';
   };
 }
-// Mobile-first shell: existing engine and desktop render remain untouched.
-const mobileMedia = matchMedia('(max-width:600px)');
-let agentView = false;
-export function mobileDetails(id: string, title: string): void {
+// Details dialog: copies a panel's current markup (events, history, knowledge base, ...).
+export function showDetails(id: string, title: string): void {
   show(`<h2>${esc(title)}</h2>${$(id).innerHTML}`);
 }
-function mobileProcess(id: string) {
-  let card = [...$('processCards').querySelectorAll('.process-card')][
-    Object.keys(BASE.process).indexOf(id)
-  ];
-  if (card) {
-    show(card.outerHTML);
-    let cancel = $('content').querySelector<HTMLButtonElement>('button[data-action=cancelProcess]');
-    if (cancel) cancel.dataset.action = 'cancelProcessAndClose';
-  }
-}
-function mobileButton(text: string, action: () => void) {
+function actionButton(text: string, action: () => void) {
   let b = document.createElement('button');
   b.textContent = text;
   b.onclick = action;
   return b;
 }
-function mobileActions(id: string, items: [string, () => void][]) {
+// Office toolbar; the integrated office (hybrid.ts) restyles the Activity button.
+function buildTeamActions() {
   let e = document.createElement('div');
-  e.id = id;
-  e.className = 'mobile-only mobile-actions';
-  for (let [text, fn] of items) e.append(mobileButton(text, fn));
-  return e;
+  e.id = 'teamActions';
+  e.append(
+    actionButton('Activity', () =>
+      show(
+        '<h2>Team activity</h2>' +
+          $('insight').innerHTML +
+          $('activityCards').innerHTML +
+          '<h3>Recent activity</h3>' +
+          $('recent').innerHTML,
+      ),
+    ),
+  );
+  $('officeView').prepend(e);
 }
-function buildMobileActions() {
-  $('officeView').prepend(
-    mobileActions('teamActions', [
-      [
-        'Workstations',
-        () => {
-          agentView = false;
-          syncMobileTeam();
-        },
-      ],
-      [
-        'AI agents',
-        () => {
-          if (phase() < 3) {
-            show('<h2>AI infrastructure</h2><p>Autonomous agents unlock in the third phase.</p>');
-            return;
-          }
-          agentView = true;
-          syncMobileTeam();
-        },
-      ],
-      [
-        'Activity',
-        () =>
-          show(
-            '<h2>Team activity</h2>' +
-              $('insight').innerHTML +
-              $('activityCards').innerHTML +
-              '<h3>Recent activity</h3>' +
-              $('recent').innerHTML,
-          ),
-      ],
-    ]),
-  );
-  $('projectView').append(
-    mobileActions('projectActions', [
-      [
-        'Blockers / queue',
-        () =>
-          show(
-            '<h2>Waiting work</h2>' +
-              (lab.features
-                .filter(f => !f.released && f.release_tick <= lab.tick && !f.worker)
-                .map(
-                  f =>
-                    `<button class="full" data-action="featureDetails" data-id="${esc(f.id)}">${esc(f.name)}<br><small>${esc(explain(f))}</small></button>`,
-                )
-                .join('') || '<p>No waiting work.</p>'),
-          ),
-      ],
-      [
-        'Scope / legend',
-        () =>
-          show(
-            '<h2>Pipeline legend</h2><p>✓ Completed · Blue: execution · Purple: review · Orange: rework · ◷ Waiting · 🔒 Dependency · ◆ Governance · ! Missing worker · ? Context · $ Budget · – Pending</p><h3>Upcoming scope</h3>' +
-              lab.features
-                .filter(f => f.release_tick > lab.tick)
-                .map(
-                  f =>
-                    `<div class="item">${esc(f.name)} · Week ${Math.floor(f.release_tick / 40) + 1}</div>`,
-                )
-                .join(''),
-          ),
-      ],
-    ]),
-  );
-  $('insightsView').append(
-    mobileActions('insightActions', [
-      ['All metrics', () => mobileDetails('report', 'Performance details')],
-      ['History', () => mobileDetails('history', 'Delivery history')],
-      ['Events', () => mobileDetails('events', 'Recent events')],
-    ]),
-  );
-}
-// Replaced by the integrated office (hybrid.js).
-export const syncMobileTeam = extensible(function () {
-  document
-    .querySelector('.officewrap')!
-    .classList.toggle('mobile-agents', agentView && phase() >= 3);
-});
-function renderMobile(prev: () => void) {
+// Extended by the integrated office (hybrid.ts).
+export const syncTeamView = extensible(function () {});
+// Process tab selector rows (renderDesktop wires them up) and the cumulative release chart.
+function renderProcessRows(prev: () => void) {
   prev();
   if (!lab) return;
-  syncMobileTeam();
-  let compact = document.createElement('div');
-  compact.className = 'mobile-only';
-  compact.id = 'mobileProcessRows';
+  syncTeamView();
+  let rows = document.createElement('div');
+  rows.id = 'processRows';
   for (let [id, d] of Object.entries(BASE.process)) {
     let j = lab.process[id];
-    let b = mobileButton('', () => mobileProcess(id));
+    let b = actionButton('', () => {});
     b.className = 'process-row';
     b.innerHTML = `<b>${esc(d.name)}</b><small>${esc(j?.state || 'Manual')}${j && !j.active ? ' · ' + Math.floor(100 * (1 - j.remaining / d.setup)) + '%' : ''} ›</small>`;
-    compact.append(b);
+    rows.append(b);
   }
-  let kb = mobileButton('', () => mobileDetails('knowledgePanel', 'Knowledge base'));
+  let kb = actionButton('', () => {});
   kb.className = 'process-row';
   kb.innerHTML = `<b>Shared knowledge</b><small>${lab.knowledge.enabled ? 'Operational' : 'Available'} ›</small>`;
-  compact.append(kb);
-  let summary = mobileButton('Process investment summary', () =>
-    mobileDetails('processSummary', 'Process investment'),
-  );
+  rows.append(kb);
+  let summary = actionButton('Process investment summary', () => {});
   summary.className = 'process-row';
-  compact.append(summary);
-  $('processCards').append(compact);
+  rows.append(summary);
+  $('processCards').append(rows);
   let chart = document.createElement('div');
-  chart.className = 'mobile-only mobile-chart';
+  chart.className = 'report-chart';
   let pts = lab.history
     .map(x => `${8 + (264 * x.tick) / 480},${58 - (50 * x.released) / 10}`)
     .join(' ');
   chart.innerHTML = `<small>Cumulative releases</small><svg viewBox="0 0 280 65" aria-label="Cumulative released features"><path d="M8 8 V58 H272" fill="none" stroke="#64748b"/><polyline points="8,58 ${pts}" fill="none" stroke="#76d7b5" stroke-width="2"/></svg>`;
   $('report').append(chart);
 }
-let projectPage = 0,
-  pageControl: HTMLButtonElement;
-function buildPageControl() {
-  pageControl = mobileButton('Next features', () => {
-    projectPage = 1 - projectPage;
-    syncProjectPage();
-  });
-  pageControl.className = 'page-control';
-  $('projectActions').prepend(pageControl);
-}
-function syncProjectPage() {
-  let pipe = $('backlog').querySelector('.pipeline');
-  if (!pipe) return;
-  let n = pipe.querySelectorAll('.piperow').length;
-  if (n <= 5) projectPage = 0;
-  pipe.classList.toggle('mobile-page-one', projectPage === 0);
-  pipe.classList.toggle('mobile-page-two', projectPage === 1);
-  pageControl.hidden = n <= 5;
-  pageControl.textContent = projectPage ? '‹ Features 1–5' : 'Features 6–' + n + ' ›';
-}
-function renderProjectPage(prev: () => void) {
-  prev();
-  if (lab) syncProjectPage();
-}
 // Desktop contextual panels reuse the existing detail builders and commands.
-export const desktopMedia = matchMedia('(min-width:601px)');
 export let selectedWorker: string | null = null;
 let selectedFeature: string | null = null,
   selectedProcess = 'ci',
@@ -1522,17 +1415,17 @@ function captureDetails(fn: (id: string) => void, id: string) {
   }
 }
 function inspectDesktop(prev: (id: string) => void, id: string) {
-  if (!desktopMedia.matches || dialog.open) return prev(id);
+  if (dialog.open) return prev(id);
   selectedWorker = id;
   renderDesktop();
 }
 function featureDetailsDesktop(prev: (id: string) => void, id: string) {
-  if (!desktopMedia.matches || dialog.open) return prev(id);
+  if (dialog.open) return prev(id);
   selectedFeature = id;
   renderDesktop();
 }
 function renderDesktop() {
-  if (!lab || !desktopMedia.matches) return;
+  if (!lab) return;
   const w = (selectedWorker && worker(selectedWorker)) as Worker | null | undefined;
   const right = workerSide.parentNode as Element;
   const scroll = right.scrollTop;
@@ -1571,7 +1464,7 @@ function renderDesktop() {
   let ids = Object.keys(BASE.process);
   if (!ids.includes(selectedProcess) && !['knowledge', 'summary'].includes(selectedProcess))
     selectedProcess = ids[0];
-  const rows = $<HTMLElement | null>('mobileProcessRows');
+  const rows = $<HTMLElement | null>('processRows');
   if (rows)
     [...(rows.children as HTMLCollectionOf<HTMLButtonElement>)].forEach((b, i) => {
       let id = ids[i] || (i === ids.length ? 'knowledge' : 'summary');
@@ -1612,10 +1505,6 @@ registerActions({
   processDecision: d => processDecision(d.id),
   enableKnowledge: () => act({ op: 'enable_knowledge' }),
   cancelProcess: d => act({ op: 'cancel_process', id: d.id }),
-  // The cancel button copied into the mobile process dialog also closes it.
-  cancelProcessAndClose: d => {
-    if (act({ op: 'cancel_process', id: d.id })) dialog.close();
-  },
   exportRun: () => exportRun(),
   desktopLog: d => {
     selectedLog = d.log;
@@ -1631,15 +1520,10 @@ export function setupApp() {
   render.extend(renderPipeline);
   render.extend(renderProcessLayer);
   bindQuickLayout();
-  buildMobileActions();
-  render.extend(renderMobile);
-  buildPageControl();
-  render.extend(renderProjectPage);
+  buildTeamActions();
+  render.extend(renderProcessRows);
   buildDesktopPanels();
   inspect.extend(inspectDesktop);
   featureDetails.extend(featureDetailsDesktop);
   render.extend(renderDesktopLayer);
-  desktopMedia.addEventListener('change', () => {
-    if (lab) render();
-  });
 }

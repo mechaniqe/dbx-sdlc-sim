@@ -10,7 +10,7 @@ Writes test-output/playthrough_summary.json.
 
 import json
 
-from browser_helpers import OUT, game_html, launch
+from browser_helpers import OUT, VIEWPORTS, game_html, launch
 from playwright.sync_api import sync_playwright
 
 # (profession, responsibilities to tick in addition to the primary one, release approver)
@@ -56,16 +56,15 @@ def hire_team(page):
     assert page.evaluate('__sdlc.humans().length') == len(TEAM)
 
 
-def worker_scope(page, desk, wide):
-    """Open a desk's inspector (desk grid stays on); desktop shows it beside the office, narrow
-    screens in a dialog."""
+def worker_scope(page, desk):
+    """Open a desk's inspector (desk grid stays on), shown beside the office."""
     page.click('[data-tab=office]')
     page.locator('#deskGrid button').nth(desk).click()
-    return page.locator('#desktopWorker' if wide else 'dialog')
+    return page.locator('#desktopWorker')
 
 
-def configure_employee(page, desk, wide, duties=(), style=None):
-    scope = worker_scope(page, desk, wide)
+def configure_employee(page, desk, duties=(), style=None):
+    scope = worker_scope(page, desk)
     scope.get_by_role('button', name='Configure employee').click()
     for k in duties:
         page.locator(f'[data-duty={k}]').check()
@@ -79,15 +78,15 @@ def configure_employee(page, desk, wide, duties=(), style=None):
     close_dialog(page)
 
 
-def selective_ai(page, wide):
+def selective_ai(page):
     # Developers execute with AI assistance; their peer review stays human.
     for desk in (3, 4):
-        configure_employee(page, desk, wide, style=('dev', 'assisted', 'human'))
+        configure_employee(page, desk, style=('dev', 'assisted', 'human'))
     devs = page.evaluate("__sdlc.humans().filter(w=>w.role==='dev').map(w=>w.exec.dev)")
     assert devs == ['assisted', 'assisted'], devs
 
 
-def governed_hybrid(page, wide):
+def governed_hybrid(page):
     # Knowledge base maintained by the BA, Tech Lead supervises a Development agent whose output
     # is reviewed by an independent human.
     page.click('[data-tab=process]')
@@ -95,8 +94,8 @@ def governed_hybrid(page, wide):
     page.locator('button:visible', has_text='Enable knowledge base').click()
     assert page.evaluate('__sdlc.lab.knowledge.enabled')
     close_dialog(page)
-    configure_employee(page, 1, wide, duties=['knowledge'])
-    configure_employee(page, 2, wide, duties=['supervision'])
+    configure_employee(page, 1, duties=['knowledge'])
+    configure_employee(page, 2, duties=['supervision'])
     page.click('[data-tab=office]')
     page.click('#quickLayout')  # agent devices live in the isometric office
     page.locator('#scene .server-slot').first.locator('.rack-tag').click()
@@ -142,12 +141,9 @@ def check_milestone(page, label):
 summary = {}
 with sync_playwright() as p:
     b = launch(p)
-    for w, h in [(1366, 768), (390, 844)]:
-        wide = w > 600
+    for w, h in VIEWPORTS:
         for strategy, steps in STRATEGIES.items():
-            page = b.new_page(
-                viewport={'width': w, 'height': h}, is_mobile=not wide, has_touch=not wide
-            )
+            page = b.new_page(viewport={'width': w, 'height': h})
             page.set_default_timeout(5000)
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
@@ -169,7 +165,7 @@ with sync_playwright() as p:
                     check_milestone(page, f'{strategy}@{target}')
                     phase = page.evaluate('__sdlc.phase()')
                     if phase in steps:
-                        steps[phase](page, wide)
+                        steps[phase](page)
                 phases.append(page.evaluate('({tick: __sdlc.lab.tick, ...__sdlc.lab.metrics()})'))
 
             # Final evaluation and latent defects revealed only now.
@@ -213,9 +209,9 @@ with sync_playwright() as p:
 
 # Same decisions at every viewport must give the same result (determinism through the UI).
 for strategy, runs in summary.items():
-    a, c = runs[1366], runs[390]
+    a, c = runs[1920], runs[1366]
     assert a == c, (strategy, a, c)
-values = {s: r[1366]['value'] for s, r in summary.items()}
+values = {s: r[1920]['value'] for s, r in summary.items()}
 assert len(set(values.values())) > 1, f'strategies indistinguishable: {values}'
 (OUT / 'playthrough_summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
 print('PASS playthrough: three strategies, all phases, final evaluation, export, restart, new run')

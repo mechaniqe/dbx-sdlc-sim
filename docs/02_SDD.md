@@ -1,6 +1,6 @@
 # Simulation Design Document
 
-Describes the engine in build v0.10.15 (`src/engine.ts`, config 1.2.0). This is the implementation
+Describes the engine in build v0.10.16 (`src/engine.ts`, config 1.2.0). This is the implementation
 contract at a readable level. For exact formulas and edge cases, `engine.ts` and
 `balance_config.json` are authoritative. Coefficients are simulated, not empirically calibrated.
 

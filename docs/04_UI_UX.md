@@ -1,6 +1,6 @@
 # UI/UX Design Document
 
-Describes the interface of build v0.10.15, plus approved requirements and future production
+Describes the interface of build v0.10.16, plus approved requirements and future production
 direction (marked as such).
 
 ## Information architecture
@@ -14,22 +14,26 @@ A global HUD shows budget, time and delivery, and controls and navigation are al
 shell is a fixed viewport with no whole-page scrolling. Contextual panels and dialogs may scroll
 internally.
 
-| Tab | Desktop/tablet | Portrait mobile |
-| --- | --- | --- |
-| Team | Integrated isometric office plus selected-worker panel | Office or accessible desk grid; worker details in a contextual dialog |
-| Project | Ten-feature pipeline plus feature/blocker details | Compact pipeline, five-feature pagination on short/narrow screens; tap for details |
-| Process | Improvement rows plus cost/status/action details | Compact list; detail sheet |
-| Insights | Metrics and chart with contextual detail panel | Six primary metrics; chart and analytics in dialogs |
+| Tab | Layout |
+| --- | --- |
+| Team | Integrated isometric office (or accessible desk grid) plus selected-worker panel |
+| Project | Ten-feature pipeline plus feature/blocker details |
+| Process | Improvement rows plus cost/status/action details |
+| Insights | Metrics and chart with contextual detail panel |
 
-**Breakpoints:**
+**Target hardware:** laptops only. A team of several players shares one laptop, provided by the
+organizers; there is no phone or tablet layout (removed in v0.10.16).
 
-- ≥601 CSS px: desktop/tablet fixed-height shell (maximum workspace width 1600 px).
-- ≤600 px: portrait layout. This replaces the earlier conceptual 768 px breakpoint.
+- Designed for 1920×1080; 1366×768 is the smallest supported viewport. The workspace is at most
+  1600 CSS px wide.
+- **Scaling:** from 1800×900 CSS px the whole UI is zoomed 1.25× (`--zoom` in `app.css`), so a
+  1920×1080 screen shows the 1536×864 layout, readable for a group around one screen. Viewport
+  units go through `--vh`/`--vw`, which undo the zoom. A laptop with OS display scaling (125% and
+  up) reports a smaller viewport and is not zoomed again.
 
 ## HUD and controls
 
-- **Rows:** one row at ≥850 px; two rows below that. In portrait, the second row combines the
-  metrics with launch/pause.
+- **Rows:** one row.
 - **Metrics:** Budget, Features and Delivery.
 - **Calendar:** week/day/hour, with a native progress bar of elapsed ticks out of 480.
 - **Play/pause:** Launch and Resume share a play icon; Pause has a pause icon. Accessible names
@@ -83,7 +87,7 @@ internally.
 - **Selection:** selecting a worker highlights its current cross-type verification or approval
   relationship. Agent exceptions are shown separately from artifact review.
 - **Desk grid:** an accessible alternative to the isometric desks, following the same compact
-  scheme. On mobile, use it for readability and easier tapping.
+  scheme.
 
 ## Team: worker inspector and configuration
 
@@ -160,8 +164,7 @@ authorization belong in Team. An organization-wide verification policy editor is
 - **Primary view:** six compact metrics, plus a value/spend trajectory with a linear reference line
   (a reference, not a target).
   - Actionable issue groups from the latest tick, and a phase comparison.
-  - On short phones the chart opens in a dialog. History and events are reached through the trend
-    details.
+  - History and events are reached through the trend details.
 - **Contextual buttons:** Delivery health, Phase results, Quality & costs. On desktop, phase
   results sit in the right panel.
 - **Capacity:** actual hours and percentages for the current week, humans and agents separately,
@@ -174,14 +177,20 @@ authorization belong in Team. An organization-wide verification policy editor is
   - The below-threshold review prompt is advisory, never a blocker.
 - Final quality and escaped defects stay hidden until the deadline.
 
-## Responsive acceptance
+## Dialogs
 
-- **Tested sizes (Chromium emulation):** 320×568, 390×844, 667×375, 820×700, 1280×720, 1366×768,
-  1920×1080.
-- From 820×700 up, all ten rows are visible after wave 3. Very short landscape needs panel
-  scrolling, and long details or configurations may scroll. Never claim zero scrolling.
-- 44 px touch targets where practical: a design target, not fully audited.
-- Physical iOS/Android, Firefox, keyboard accessibility and a full all-dialog regression are still
+- Up to 760 CSS px wide. The content scrolls inside the dialog while Close (or the editor's
+  Cancel/Save footer) stays in view; a shadow at the top or bottom edge shows there is more to
+  scroll. A main action that ends the content (Activate, Confirm, …) stays pinned at the bottom.
+- The employee editor's working-style choices (execution, reviewer, review method) sit side by
+  side.
+
+## Layout acceptance
+
+- **Tested sizes:** 1920×1080 and 1366×768 (Chromium, Firefox, WebKit).
+- Long details or configurations may still scroll inside their panel or dialog; never claim zero
+  scrolling.
+- Real laptops at the venue, keyboard accessibility and a full all-dialog regression are still
   pending.
 
 ## Approved interaction and visual requirements
@@ -204,5 +213,5 @@ authorization belong in Team. An organization-wide verification policy editor is
   - human role kit and loops, and agent rack kit;
   - campus buildings, state icons, and restrained task-transfer effects.
 
-  Proposed: glTF/GLB, 30 FPS on a midrange phone, functional UI <1 MB compressed, optional 3D
+  Proposed: glTF/GLB, 30 FPS on a midrange laptop, functional UI <1 MB compressed, optional 3D
   <5 MB compressed. These targets are unvalidated.

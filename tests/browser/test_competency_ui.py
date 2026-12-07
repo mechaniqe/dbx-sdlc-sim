@@ -1,11 +1,11 @@
-from browser_helpers import OUT, game_html, launch
+from browser_helpers import OUT, VIEWPORTS, game_html, launch
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 
 with sync_playwright() as p:
     b = launch(p)
-    for w, h in [(1366, 768), (390, 844), (320, 568)]:
-        page = b.new_page(viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600)
+    for w, h in VIEWPORTS:
+        page = b.new_page(viewport={'width': w, 'height': h})
         page.set_default_timeout(3500)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
