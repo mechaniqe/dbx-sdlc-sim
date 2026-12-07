@@ -24,11 +24,14 @@ pure models directly (type stripping), and Vite bundles everything into the sing
 
 ```sh
 npm install                    # once: Vite (build), TypeScript (typecheck), Prettier (formatting)
+npm run dev                    # dev server: opens http://localhost:5173/app.html, reloads on save
 python tools/build.py          # -> dist/SDLC_Single_Player_v<VERSION>.html (same as npm run build)
 ```
 
-Edit files in `src/`, never the built HTML, and rebuild after each change. Open the result directly,
-or serve it with `python -m http.server -d dist 8000`.
+Edit files in `src/`, never the built HTML. While developing, `npm run dev` serves the sources
+directly (no build; types are stripped, not checked, so run `npm run typecheck` too). Build for the
+tests and for the offline file; open the result directly, or serve it with
+`python -m http.server -d dist 8000`.
 
 ### Tests and tooling (one-time setup)
 
@@ -42,6 +45,7 @@ npm install                                 # Vite, TypeScript and Prettier
 
 | Command | What it does |
 | --- | --- |
+| `npm run dev` | Vite dev server for `src/` at `http://localhost:5173/app.html`, reloads on save (no type checking) |
 | `python tools/build.py` | Build the game (Vite); `npm run build` does the same |
 | `python tools/check.py` | Build, typecheck, then run all engine (Node) and browser (Playwright) tests, including the visual regression |
 | `python tools/check.py --engine-only` | Build, typecheck and engine tests only (fast, no browser) |

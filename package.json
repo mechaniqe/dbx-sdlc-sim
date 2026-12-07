@@ -4,6 +4,7 @@
   "description": "The AI-powered SDLC: a workshop simulation game (single-player standalone build)",
   "type": "module",
   "scripts": {
+    "dev": "vite --open /app.html",
     "build": "vite build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json",
     "test": "python tools/check.py",

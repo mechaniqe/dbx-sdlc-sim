@@ -6,6 +6,8 @@ README.md for layout and CHANGELOG.md for history.
 
 ## Commands
 
+- Dev server: `npm run dev` (Vite, opens `http://localhost:5173/app.html`; serves `src/` unbuilt,
+  strips types without checking them). Tests use the built file, not the dev server.
 - Build: `python tools/build.py` → `dist/SDLC_Single_Player_v<VERSION>.html` (thin wrapper around
   `vite build`, same as `npm run build`; needs `npm install` once)
 - All checks: `.venv/Scripts/python tools/check.py` (build + typecheck + Node engine tests +
