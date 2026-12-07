@@ -30,3 +30,6 @@ research/responsibility_study/results_local.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- Session server state (server/README.md) ---
+server/data/

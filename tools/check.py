@@ -29,7 +29,10 @@ if not args.browser_only:
     # npm run typecheck
     commands.append((ROOT, ['node', str(TSC), '--noEmit']))
     commands.append((ROOT, ['node', str(TSC), '--noEmit', '-p', 'tsconfig.engine.json']))
+    commands.append((ROOT, ['node', str(TSC), '--noEmit', '-p', 'server/tsconfig.json']))
     commands += [(engine, ['node', f.name]) for f in sorted(engine.glob('test_*.js'))]
+    # Session server end to end (server/README.md)
+    commands.append((ROOT, ['node', 'server/test_integration.ts']))
 if not args.engine_only:
     browser = ROOT / 'tests' / 'browser'
     commands += [(browser, [sys.executable, f.name]) for f in sorted(browser.glob('test_*.py'))]

@@ -1,0 +1,23 @@
+# Render Blueprint: the session server (server/README.md, "Deploy"). A persistent disk needs a
+# paid instance type and pins the service to one instance, which the in-process session needs.
+services:
+  - type: web
+    name: sdlc-session
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: frankfurt
+    numInstances: 1
+    healthCheckPath: /healthz
+    disk:
+      name: sdlc-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: STATE_FILE
+        value: /data/session.json
+      # Render sets PORT itself; the server reads it.
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false

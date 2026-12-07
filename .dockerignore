@@ -1,0 +1,15 @@
+node_modules
+dist
+.git
+.claude
+.venv
+history
+release
+research
+reference
+verification
+tests
+test-output
+docs
+server/data
+**/*.md
